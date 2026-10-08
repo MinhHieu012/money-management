@@ -1,0 +1,312 @@
+import type { UseQueryResult } from '@tanstack/react-query'
+import clsx from 'clsx'
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Inbox, RefreshCw } from 'lucide-react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from 'react'
+import { useId } from 'react'
+import { errorMessage } from '../api/client'
+import type { TransactionType } from '../api/types'
+import { formatNumber, formatPercent, formatSigned, parseMoneyInput } from '../lib/money'
+
+// Small building blocks shared by every page. They are thin wrappers over native
+// elements, so keyboard and screen-reader behaviour comes from the browser.
+
+const BUTTON_VARIANTS = {
+  primary: 'bg-accent text-accent-fg hover:brightness-95',
+  secondary: 'border border-line bg-surface text-fg hover:bg-surface-2',
+  ghost: 'text-fg hover:bg-surface-2',
+  danger: 'bg-expense text-white dark:text-bg hover:brightness-95',
+}
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: keyof typeof BUTTON_VARIANTS
+  size?: 'sm' | 'md'
+  loading?: boolean
+}
+
+export function Button({
+  variant = 'secondary',
+  size = 'md',
+  loading,
+  className,
+  children,
+  disabled,
+  type = 'button',
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={clsx(
+        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50',
+        // 44px tall on touch screens; the compact size only applies from md up.
+        size === 'sm' ? 'h-11 px-3 text-sm md:h-9' : 'h-11 px-4 text-sm',
+        BUTTON_VARIANTS[variant],
+        className,
+      )}
+      {...props}
+    >
+      {loading && <RefreshCw className="size-4 animate-spin" aria-hidden />}
+      {children}
+    </button>
+  )
+}
+
+/** A square button that shows only an icon; `label` is what assistive tech reads. */
+export function IconButton({
+  label,
+  className,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={clsx(
+        'inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted md:size-10 transition hover:bg-surface-2 hover:text-fg disabled:opacity-50',
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
+
+// text-base on phones: iOS Safari zooms the page when a focused field has text under 16px.
+const CONTROL =
+  'h-11 w-full rounded-xl border border-line bg-surface px-3 text-base text-fg md:text-sm placeholder:text-muted disabled:opacity-60 aria-[invalid=true]:border-expense'
+
+export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input className={clsx(CONTROL, className)} {...props} />
+}
+
+export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select className={clsx(CONTROL, 'pr-8', className)} {...props}>
+      {children}
+    </select>
+  )
+}
+
+interface MoneyInputProps
+  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> {
+  value: number | undefined
+  onChange: (value: number | undefined) => void
+  ref?: Ref<HTMLInputElement>
+}
+
+/** A text field that shows thousands separators while typing and reports an integer. */
+export function MoneyInput({ value, onChange, className, ...props }: MoneyInputProps) {
+  return (
+    <div className="relative">
+      <input
+        inputMode="numeric"
+        autoComplete="off"
+        className={clsx(CONTROL, 'tabular pr-8', className)}
+        value={value === undefined ? '' : formatNumber(value)}
+        onChange={(event) => onChange(parseMoneyInput(event.target.value))}
+        {...props}
+      />
+      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted" aria-hidden>
+        đ
+      </span>
+    </div>
+  )
+}
+
+interface FieldProps {
+  label: string
+  error?: string
+  hint?: string
+  className?: string
+  /** Receives the ids to wire the control to its label and messages */
+  children: (control: { id: string; 'aria-invalid': boolean; 'aria-describedby': string | undefined }) => ReactNode
+}
+
+/** Label, control and validation message, connected for assistive tech. */
+export function Field({ label, error, hint, className, children }: FieldProps) {
+  const id = useId()
+  const messageId = `${id}-message`
+  return (
+    <div className={clsx('flex flex-col gap-1.5', className)}>
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
+      {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': error || hint ? messageId : undefined })}
+      {error ? (
+        <p id={messageId} role="alert" className="text-sm text-expense">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={messageId} className="text-sm text-muted">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+interface SegmentedProps<T extends string> {
+  label: string
+  options: readonly { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+  className?: string
+}
+
+/** A row of mutually exclusive choices, built on radio inputs so arrow keys work. */
+export function Segmented<T extends string>({ label, options, value, onChange, className }: SegmentedProps<T>) {
+  const name = useId()
+  return (
+    <fieldset className={clsx('inline-flex max-w-full min-w-0 overflow-x-auto rounded-xl bg-surface-2 p-1', className)}>
+      <legend className="sr-only">{label}</legend>
+      {options.map((option) => (
+        <label
+          key={option.value}
+          className="relative flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-lg px-3 py-1.5 text-sm md:min-h-0 font-medium whitespace-nowrap text-muted transition has-checked:bg-surface has-checked:text-fg has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-fg"
+        >
+          <input
+            type="radio"
+            className="sr-only"
+            name={name}
+            checked={option.value === value}
+            onChange={() => onChange(option.value)}
+          />
+          {option.label}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+/** A panel. Give it a `label` when it has no heading of its own, so it is a named region. */
+export function Card({ className, label, children }: { className?: string; label?: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} className={clsx('@container min-w-0 rounded-2xl border border-line bg-surface p-4 md:p-5', className)}>
+      {children}
+    </section>
+  )
+}
+
+export function CardTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <h2 className="text-base font-semibold">{children}</h2>
+      {action}
+    </div>
+  )
+}
+
+export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+  return (
+    <header className="mb-4 flex flex-wrap items-end justify-between gap-3 md:mb-6">
+      <div>
+        <h1 className="text-xl font-bold md:text-2xl">{title}</h1>
+        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2 max-md:w-full">{actions}</div>}
+    </header>
+  )
+}
+
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={clsx('animate-pulse rounded-xl bg-surface-2', className)} aria-hidden />
+}
+
+/** The circle with a category's emoji, tinted with the category colour. */
+export function CategoryIcon({ icon, color, className }: { icon: string; color: string; className?: string }) {
+  return (
+    <span
+      className={clsx('inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-lg', className)}
+      style={{ backgroundColor: `${color}26` }}
+      aria-hidden
+    >
+      {icon}
+    </span>
+  )
+}
+
+/** An amount with its sign and an arrow, so income and expense differ by more than colour. */
+export function SignedAmount({ type, amount, className }: { type: TransactionType; amount: number; className?: string }) {
+  const Icon = type === 'INCOME' ? ArrowDownLeft : ArrowUpRight
+  return (
+    <span
+      className={clsx(
+        'tabular inline-flex items-center gap-1 font-semibold whitespace-nowrap',
+        type === 'INCOME' ? 'text-income' : 'text-expense',
+        className,
+      )}
+    >
+      <Icon className="size-4" aria-hidden />
+      <span className="sr-only">{type === 'INCOME' ? 'Thu' : 'Chi'}</span>
+      {formatSigned(type, amount)}
+    </span>
+  )
+}
+
+const PROGRESS_COLORS = { ok: 'bg-income', warning: 'bg-warning', exceeded: 'bg-expense' }
+
+export function ProgressBar({ percent, status, label }: { percent: number; status: keyof typeof PROGRESS_COLORS; label: string }) {
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.min(100, Math.round(percent))}
+      aria-valuetext={formatPercent(percent)}
+      className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
+    >
+      <div className={clsx('h-full rounded-full transition-all', PROGRESS_COLORS[status])} style={{ width: `${Math.min(100, percent)}%` }} />
+    </div>
+  )
+}
+
+export function EmptyState({ title, description, action, icon }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+      <span className="mb-1 inline-flex size-12 items-center justify-center rounded-full bg-surface-2 text-muted" aria-hidden>
+        {icon ?? <Inbox className="size-6" />}
+      </span>
+      <p className="font-semibold">{title}</p>
+      {description && <p className="max-w-sm text-sm text-muted">{description}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  )
+}
+
+export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+      <span className="mb-1 inline-flex size-12 items-center justify-center rounded-full bg-surface-2 text-expense" aria-hidden>
+        <AlertTriangle className="size-6" />
+      </span>
+      <p className="font-semibold">Không tải được dữ liệu</p>
+      <p className="max-w-sm text-sm text-muted">{errorMessage(error)}</p>
+      {onRetry && (
+        <Button className="mt-3" onClick={onRetry}>
+          <RefreshCw className="size-4" aria-hidden />
+          Thử lại
+        </Button>
+      )}
+    </div>
+  )
+}
+
+interface QueryViewProps<T> {
+  query: UseQueryResult<T>
+  /** Shown while the first response is on its way */
+  loading: ReactNode
+  children: (data: T) => ReactNode
+}
+
+/** Renders the loading, error or loaded state of a query, so no page forgets one of them. */
+export function QueryView<T>({ query, loading, children }: QueryViewProps<T>) {
+  if (query.data !== undefined) return <>{children(query.data)}</>
+  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  return <>{loading}</>
+}

@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. Components only use the semantic names below, so the two themes
+   differ in this file and nowhere else. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --line: #e4e7ec;
+  --fg: #1b212d;
+  --muted: #667085;
+  --accent: #c8ee44;
+  --accent-fg: #1b212d;
+  --income: #15803d;
+  --expense: #c2372d;
+  --warning: #b45309;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #11141a;
+  --surface: #1a1f29;
+  --surface-2: #242a36;
+  --line: #2e3542;
+  --fg: #f2f4f7;
+  --muted: #98a2b3;
+  --income: #4ade80;
+  --expense: #f87171;
+  --warning: #fbbf24;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-warning: var(--warning);
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* One visible focus style for every interactive element. */
+:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+/* Money columns line up when digits share a width. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The page behind an open dialog does not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Bottom sheets slide up on phones (below md). */
+@media (width < 48rem) {
+  dialog[open] {
+    animation: sheet-up 0.2s ease-out;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

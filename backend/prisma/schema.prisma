@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Money is stored as an integer number of the smallest currency unit (VND has no minor unit).
+// Transaction dates are stored as the local calendar date/time the user entered
+// ("YYYY-MM-DD" / "HH:mm"), so day and month grouping never depends on a timezone.
+// SQLite has no enums: `type` columns are validated in DTOs and by CHECK constraints
+// added by hand in the migration SQL.
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  settings       Settings?
+  categories     Category[]
+  paymentMethods PaymentMethod[]
+  transactions   Transaction[]
+  budgets        Budget[]
+  reminders      Reminder[]
+  dismissals     NotificationDismissal[]
+}
+
+model Settings {
+  userId           Int      @id
+  currency         String   @default("VND")
+  // Comma separated ascending percentages, e.g. "80,100"
+  budgetThresholds String   @default("80,100")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  name       String
+  type       String // EXPENSE | INCOME
+  icon       String
+  color      String
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+  reminders    Reminder[]
+
+  @@unique([userId, type, name])
+}
+
+model PaymentMethod {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  name       String
+  icon       String
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@unique([userId, name])
+}
+
+model Transaction {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  type            String // EXPENSE | INCOME
+  amount          BigInt
+  categoryId      Int
+  paymentMethodId Int
+  date            String // YYYY-MM-DD
+  time            String? // HH:mm
+  note            String?
+  // Lower-cased, diacritics-stripped note for Vietnamese-friendly search
+  searchText      String    @default("")
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  paymentMethod PaymentMethod @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
+
+  @@index([userId, deletedAt, date])
+  @@index([userId, deletedAt, type, date])
+  @@index([userId, deletedAt, categoryId, date])
+}
+
+model Budget {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  month      String // YYYY-MM
+  // "overall" or "category:<id>". Keeps the uniqueness constraint free of NULLs.
+  scope      String
+  categoryId Int?
+  amount     BigInt
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, month, scope])
+}
+
+model Reminder {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  type       String // DAILY | RECURRING_PAYMENT
+  title      String
+  time       String? // HH:mm, DAILY only
+  amount     BigInt? // RECURRING_PAYMENT only
+  dayOfMonth Int? // RECURRING_PAYMENT only
+  categoryId Int?
+  enabled    Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, enabled])
+}
+
+// One row per notification the user has dismissed, e.g. "budget:12:2026-10:90".
+model NotificationDismissal {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  key       String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+}

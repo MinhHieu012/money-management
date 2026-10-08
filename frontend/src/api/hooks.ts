@@ -1,0 +1,181 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { DateRange } from '../lib/date'
+import { nowTime, today } from '../lib/date'
+import { api } from './client'
+import type {
+  AppNotification,
+  BudgetMonth,
+  Category,
+  CategoryStats,
+  Granularity,
+  Page,
+  PaymentMethod,
+  Reminder,
+  ReminderInput,
+  Settings,
+  Summary,
+  Timeseries,
+  Transaction,
+  TransactionInput,
+  TransactionQuery,
+  TransactionType,
+} from './types'
+
+// ---- Queries ----------------------------------------------------------------
+
+export function useCategories(options: { type?: TransactionType; includeArchived?: boolean } = {}) {
+  return useQuery({
+    queryKey: ['categories', options],
+    queryFn: () => api<Category[]>('/categories', { params: options }),
+  })
+}
+
+export function usePaymentMethods() {
+  return useQuery({
+    queryKey: ['payment-methods'],
+    queryFn: () => api<PaymentMethod[]>('/payment-methods'),
+    staleTime: Infinity,
+  })
+}
+
+export function useTransactions(query: TransactionQuery) {
+  return useQuery({
+    queryKey: ['transactions', query],
+    queryFn: () => api<Page<Transaction>>('/transactions', { params: { ...query } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useSummary(range: DateRange) {
+  return useQuery({
+    queryKey: ['statistics', 'summary', range],
+    queryFn: () => api<Summary>('/statistics/summary', { params: { ...range } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCategoryStats(range: DateRange, type: TransactionType = 'EXPENSE') {
+  return useQuery({
+    queryKey: ['statistics', 'categories', range, type],
+    queryFn: () => api<CategoryStats>('/statistics/categories', { params: { ...range, type } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTimeseries(range: DateRange, granularity: Granularity) {
+  return useQuery({
+    queryKey: ['statistics', 'timeseries', range, granularity],
+    queryFn: () => api<Timeseries>('/statistics/timeseries', { params: { ...range, granularity } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useBudgets(month: string) {
+  return useQuery({
+    queryKey: ['budgets', month],
+    queryFn: () => api<BudgetMonth>('/budgets', { params: { month } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useReminders() {
+  return useQuery({ queryKey: ['reminders'], queryFn: () => api<Reminder[]>('/reminders') })
+}
+
+/** Due reminders and budget alerts, re-checked every minute while the app is open. */
+export function useNotifications() {
+  return useQuery({
+    queryKey: ['notifications'],
+    queryFn: () =>
+      api<AppNotification[]>('/notifications', { params: { date: today(), time: nowTime() } }),
+    refetchInterval: 60_000,
+  })
+}
+
+export function useSettings() {
+  return useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/settings') })
+}
+
+// ---- Mutations --------------------------------------------------------------
+
+/**
+ * Almost every write changes totals somewhere else (a transaction moves the dashboard,
+ * budgets and notifications), so a successful mutation simply refetches what is on screen.
+ */
+function useApiMutation<TVariables, TResult = unknown>(fn: (variables: TVariables) => Promise<TResult>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}
+
+const remove = (path: string) => api<void>(path, { method: 'DELETE' })
+
+export const useCreateTransaction = () =>
+  useApiMutation((body: TransactionInput) => api<Transaction>('/transactions', { method: 'POST', body }))
+
+export const useUpdateTransaction = () =>
+  useApiMutation(({ id, ...body }: Partial<TransactionInput> & { id: number }) =>
+    api<Transaction>(`/transactions/${id}`, { method: 'PATCH', body }),
+  )
+
+export const useDeleteTransaction = () => useApiMutation((id: number) => remove(`/transactions/${id}`))
+
+export const useRestoreTransaction = () =>
+  useApiMutation((id: number) => api<Transaction>(`/transactions/${id}/restore`, { method: 'POST' }))
+
+export type CategoryInput = Pick<Category, 'name' | 'type' | 'icon' | 'color'>
+
+export const useCreateCategory = () =>
+  useApiMutation((body: CategoryInput) => api<Category>('/categories', { method: 'POST', body }))
+
+export const useUpdateCategory = () =>
+  useApiMutation(({ id, ...body }: Omit<CategoryInput, 'type'> & { id: number }) =>
+    api<Category>(`/categories/${id}`, { method: 'PATCH', body }),
+  )
+
+export const useArchiveCategory = () =>
+  useApiMutation(({ id, archived }: { id: number; archived: boolean }) =>
+    api<Category>(`/categories/${id}/${archived ? 'archive' : 'restore'}`, { method: 'POST' }),
+  )
+
+export const useDeleteCategory = () =>
+  useApiMutation(({ id, reassignTo }: { id: number; reassignTo?: number }) =>
+    api<void>(`/categories/${id}`, { method: 'DELETE', params: { reassignTo } }),
+  )
+
+export const useCreateBudget = () =>
+  useApiMutation((body: { month: string; categoryId?: number | null; amount: number }) =>
+    api('/budgets', { method: 'POST', body }),
+  )
+
+export const useUpdateBudget = () =>
+  useApiMutation(({ id, amount }: { id: number; amount: number }) =>
+    api(`/budgets/${id}`, { method: 'PATCH', body: { amount } }),
+  )
+
+export const useDeleteBudget = () => useApiMutation((id: number) => remove(`/budgets/${id}`))
+
+export const useCopyBudgets = () =>
+  useApiMutation((body: { fromMonth: string; toMonth: string }) =>
+    api<{ copied: number }>('/budgets/copy', { method: 'POST', body }),
+  )
+
+export const useCreateReminder = () =>
+  useApiMutation((body: ReminderInput) => api<Reminder>('/reminders', { method: 'POST', body }))
+
+export const useUpdateReminder = () =>
+  useApiMutation(({ id, ...body }: Partial<Omit<ReminderInput, 'type'>> & { id: number }) =>
+    api<Reminder>(`/reminders/${id}`, { method: 'PATCH', body }),
+  )
+
+export const useDeleteReminder = () => useApiMutation((id: number) => remove(`/reminders/${id}`))
+
+export const useDismissNotification = () =>
+  useApiMutation((key: string) => api<void>('/notifications/dismiss', { method: 'POST', body: { key } }))
+
+export const useUpdateSettings = () =>
+  useApiMutation((body: Partial<Pick<Settings, 'budgetThresholds'>>) =>
+    api<Settings>('/settings', { method: 'PATCH', body }),
+  )
