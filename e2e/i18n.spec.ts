@@ -19,7 +19,14 @@ test.afterAll(() => {
   expect(consoleErrors, 'no errors in the browser console').toEqual([])
 })
 
-const languageSelect = (page: Page) => page.getByRole('banner').getByRole('combobox')
+const languageButton = (page: Page) => page.getByRole('banner').getByRole('button', { name: /^(Ngôn ngữ|Language)$/ })
+
+/** Picks a language from the menu in the header. */
+async function chooseLanguage(page: Page, name: 'Tiếng Việt' | 'English') {
+  await languageButton(page).click()
+  await page.getByRole('menuitemradio', { name }).click()
+  await expect(page.getByRole('menu')).toBeHidden()
+}
 
 /** A page in a fresh browser profile that reports `locale` as its language. */
 async function openWithLocale(browser: Browser, locale: string, path = '/') {
@@ -41,7 +48,6 @@ test('the first visit follows the browser language and falls back to English', a
     const { context, page } = await openWithLocale(browser, locale)
     await expect(page.getByRole('heading', { level: 1 }), locale).toHaveText(title)
     await expect(page.locator('html'), locale).toHaveAttribute('lang', lang)
-    await expect(languageSelect(page), locale).toHaveValue(lang)
     // Detection alone stores nothing, so the app keeps following the device.
     expect(await page.evaluate(() => localStorage.getItem('language')), locale).toBeNull()
     await context.close()
@@ -56,8 +62,12 @@ test('a chosen language applies at once, beats the device language and survives 
   await page.evaluate(() => Object.assign(window, { notReloaded: true }))
 
   // Both names are offered in their own language, whatever the interface shows.
-  await expect(languageSelect(page).locator('option')).toHaveText(['Tiếng Việt', 'English'])
-  await languageSelect(page).selectOption({ label: 'English' })
+  await languageButton(page).click()
+  await expect(page.getByRole('menuitemradio')).toHaveText(['Tiếng Việt', 'English'])
+  await expect(page.getByRole('menuitemradio', { name: 'Tiếng Việt' })).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toBeHidden()
+  await chooseLanguage(page, 'English')
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Transactions')
   await expect(page.getByRole('navigation', { name: 'Main navigation' }).first()).toBeVisible()
@@ -91,10 +101,12 @@ test('amounts, dates and text the server writes follow the language', async ({ b
 
   await page.getByRole('button', { name: /Notifications, \d+ items? to handle/ }).click()
   await expect(page.getByText('You are over the Mua sắm budget by 100,000đ.')).toBeVisible()
-  // Switching re-asks the server, so the open list changes language too.
-  await languageSelect(page).selectOption('vi')
+  // Switching re-asks the server, so the same notification comes back in the new language.
+  await chooseLanguage(page, 'Tiếng Việt')
+  await page.getByRole('button', { name: /Thông báo, \d+ mục chưa xử lý/ }).click()
   await expect(page.getByText('Bạn đã vượt ngân sách Mua sắm 100.000đ.')).toBeVisible()
-  await languageSelect(page).selectOption('en')
+  await chooseLanguage(page, 'English')
+  await page.getByRole('button', { name: /Notifications, \d+ items? to handle/ }).click()
   await expect(page.getByText('You are over the Mua sắm budget by 100,000đ.')).toBeVisible()
   await page.keyboard.press('Escape')
 
@@ -119,7 +131,7 @@ test('an unreachable API is reported in the current language', async ({ browser 
   await page.goto('/categories')
   await expect(page.getByText('Could not load the data')).toBeVisible()
   await expect(page.getByText('Could not reach the server.')).toBeVisible()
-  await languageSelect(page).selectOption('vi')
+  await chooseLanguage(page, 'Tiếng Việt')
   await expect(page.getByText('Không tải được dữ liệu')).toBeVisible()
   await expect(page.getByText('Không kết nối được máy chủ.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible()

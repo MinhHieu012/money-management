@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   BellRing,
   ChartPie,
+  Check,
   ChevronRight,
   Ellipsis,
   Languages,
@@ -15,7 +16,7 @@ import {
   Tags,
   Wallet,
 } from 'lucide-react'
-import { Suspense, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSummary } from '../api/hooks'
@@ -26,6 +27,7 @@ import { LANGUAGES, setLanguage } from '../i18n'
 import { formatMonthInline, monthOf, monthRange, today } from '../lib/date'
 import { formatCompact, formatMoney } from '../lib/money'
 import { useTheme } from '../lib/theme'
+import { useDismiss } from '../lib/useDismiss'
 import { Modal } from './Modal'
 import { Button, IconButton, Skeleton } from './ui'
 
@@ -215,31 +217,62 @@ function BottomNav() {
 }
 
 /**
- * A native select laid over an icon, so it stays one touch target on a phone and the
- * system picker lists every language by its own name. The current name shows from `md` up.
+ * The language menu: a button in the header that opens a small panel, styled like the
+ * notification list. Each language is listed by its own name, so it reads the same
+ * whatever the interface shows. The current name sits next to the icon from `md` up.
  */
-function LanguageSelect() {
+function LanguageMenu() {
   const { t, i18n } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  useDismiss(containerRef, open, () => setOpen(false))
+  const current = i18n.language as Language
+
   return (
-    <label className="relative inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-medium text-muted transition hover:bg-surface-2 hover:text-fg has-focus-visible:outline-2 has-focus-visible:outline-fg md:h-10">
-      <Languages className="size-5" aria-hidden />
-      <span className="max-md:hidden" aria-hidden>
-        {LANGUAGES[i18n.language as Language]}
-      </span>
-      <select
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
         aria-label={t('language.label')}
         title={t('language.label')}
-        className="absolute inset-0 size-full cursor-pointer text-base opacity-0"
-        value={i18n.language}
-        onChange={(event) => setLanguage(event.target.value as Language)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-medium whitespace-nowrap text-muted transition hover:bg-surface-2 hover:text-fg md:h-10"
       >
-        {Object.entries(LANGUAGES).map(([code, name]) => (
-          <option key={code} value={code} lang={code}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
+        <Languages className="size-5" aria-hidden />
+        <span className="max-md:hidden">{LANGUAGES[current]}</span>
+      </button>
+
+      {open && (
+        <ul
+          role="menu"
+          aria-label={t('language.label')}
+          className="absolute right-0 z-30 mt-2 flex w-44 flex-col rounded-2xl border border-line bg-surface p-2 shadow-xl"
+        >
+          {(Object.keys(LANGUAGES) as Language[]).map((code) => (
+            <li key={code} role="none">
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={code === current}
+                lang={code}
+                onClick={() => {
+                  setLanguage(code)
+                  setOpen(false)
+                }}
+                className={clsx(
+                  'flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm transition hover:bg-surface-2 md:min-h-10',
+                  code === current ? 'font-semibold text-fg' : 'font-medium text-muted hover:text-fg',
+                )}
+              >
+                {LANGUAGES[code]}
+                {code === current && <Check className="size-4" aria-hidden />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -267,7 +300,7 @@ export function AppLayout() {
           {t('common.addTransaction')}
         </Button>
         <NotificationBell />
-        <LanguageSelect />
+        <LanguageMenu />
         <IconButton
           label={resolved === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
           onClick={() => setTheme(resolved === 'dark' ? 'light' : 'dark')}

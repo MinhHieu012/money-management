@@ -8,6 +8,7 @@ import { errorMessage } from '../../api/client'
 import { useDismissNotification, useNotifications } from '../../api/hooks'
 import type { AppNotification } from '../../api/types'
 import { Button, IconButton } from '../../components/ui'
+import { useDismiss } from '../../lib/useDismiss'
 import { useTransactionDialog } from '../transactions/TransactionDialog'
 
 const SEVERITY_DOT = { info: 'bg-muted', warning: 'bg-warning', danger: 'bg-expense' }
@@ -48,19 +49,7 @@ export function NotificationBell() {
 
   useBrowserNotifications(data)
 
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false)
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
+  useDismiss(containerRef, open, () => setOpen(false))
 
   const count = data?.length ?? 0
   const dismissKey = (key: string) => dismiss.mutate(key, { onError: (error) => toast.error(errorMessage(error)) })
