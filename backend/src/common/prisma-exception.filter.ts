@@ -7,14 +7,16 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { Response } from 'express';
+import type { MessageKey } from './i18n';
+import { t } from './i18n';
 
-const ERRORS: Record<string, { status: HttpStatus; message: string }> = {
-  P2002: { status: HttpStatus.CONFLICT, message: 'Dữ liệu này đã tồn tại' },
+const ERRORS: Record<string, { status: HttpStatus; message: MessageKey }> = {
+  P2002: { status: HttpStatus.CONFLICT, message: 'dataExists' },
   P2003: {
     status: HttpStatus.CONFLICT,
-    message: 'Dữ liệu đang được sử dụng ở nơi khác',
+    message: 'dataInUse',
   },
-  P2025: { status: HttpStatus.NOT_FOUND, message: 'Không tìm thấy dữ liệu' },
+  P2025: { status: HttpStatus.NOT_FOUND, message: 'dataNotFound' },
 };
 
 /** Maps known Prisma errors to the same JSON shape Nest uses for HttpExceptions. */
@@ -35,7 +37,7 @@ export class PrismaExceptionFilter implements ExceptionFilter {
     }
     response.status(mapped.status).json({
       statusCode: mapped.status,
-      message: mapped.message,
+      message: t(mapped.message),
       error: HttpStatus[mapped.status],
     });
   }

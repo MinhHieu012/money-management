@@ -1,11 +1,12 @@
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight, Plus, TrendingDown, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useBudgets, useCategoryStats, useSummary, useTimeseries, useTransactions } from '../../api/hooks'
 import { CategoryDonut, SeriesChart } from '../../components/charts'
-import { Button, Card, CardTitle, EmptyState, IconButton, PageHeader, QueryView, Skeleton } from '../../components/ui'
-import { addMonths, formatMonth, monthOf, monthRange, today } from '../../lib/date'
+import { Button, Card, CardTitle, EmptyState, IconButton, PageHeader, QueryView, Rich, Skeleton } from '../../components/ui'
+import { addMonths, formatMonth, formatMonthInline, monthOf, monthRange, today } from '../../lib/date'
 import { formatMoney, formatPercent } from '../../lib/money'
 import { BudgetRow } from '../budgets/BudgetRow'
 import { useTransactionDialog } from '../transactions/TransactionDialog'
@@ -21,14 +22,15 @@ interface ChangeProps {
 }
 
 function Change({ value, upIsGood }: ChangeProps) {
-  if (value === null) return <p className="text-sm text-muted">Chưa có dữ liệu tháng trước</p>
-  if (value === 0) return <p className="text-sm text-muted">Không đổi so với tháng trước</p>
+  const { t } = useTranslation()
+  if (value === null) return <p className="text-sm text-muted">{t('dashboard.changeNoData')}</p>
+  if (value === 0) return <p className="text-sm text-muted">{t('dashboard.changeNone')}</p>
   const up = value > 0
   const Icon = up ? TrendingUp : TrendingDown
   return (
     <p className={clsx('flex flex-wrap items-center gap-x-1 text-sm font-medium', up === upIsGood ? 'text-income' : 'text-expense')}>
       <Icon className="size-4" aria-hidden />
-      {up ? '↑' : '↓'} {formatPercent(Math.abs(value))} <span className="font-normal text-muted">so với tháng trước</span>
+      {up ? '↑' : '↓'} {formatPercent(Math.abs(value))} <span className="font-normal text-muted">{t('dashboard.changeVersus')}</span>
     </p>
   )
 }
@@ -65,6 +67,7 @@ const listSkeleton = (
 )
 
 export function DashboardPage() {
+  const { t } = useTranslation()
   const currentMonth = monthOf(today())
   const [month, setMonth] = useState(currentMonth)
   const range = monthRange(month)
@@ -81,17 +84,17 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="Tổng quan"
-        description="Tháng này bạn kiếm được bao nhiêu, tiêu bao nhiêu và tiền đang đi đâu."
+        title={t('dashboard.title')}
+        description={t('dashboard.description')}
         actions={
           <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1 max-md:w-full">
-            <IconButton label="Tháng trước" onClick={() => setMonth(addMonths(month, -1))}>
+            <IconButton label={t('dashboard.previousMonth')} onClick={() => setMonth(addMonths(month, -1))}>
               <ChevronLeft className="size-5" aria-hidden />
             </IconButton>
             <span className="min-w-32 flex-1 text-center text-sm font-semibold" aria-live="polite">
               {formatMonth(month)}
             </span>
-            <IconButton label="Tháng sau" disabled={month >= currentMonth} onClick={() => setMonth(addMonths(month, 1))}>
+            <IconButton label={t('dashboard.nextMonth')} disabled={month >= currentMonth} onClick={() => setMonth(addMonths(month, 1))}>
               <ChevronRight className="size-5" aria-hidden />
             </IconButton>
           </div>
@@ -100,14 +103,13 @@ export function DashboardPage() {
 
       {isNewUser && (
         <Card className="mb-4 bg-accent/20">
-          <h2 className="text-lg font-bold">Chào mừng bạn 👋</h2>
+          <h2 className="text-lg font-bold">{t('dashboard.welcomeTitle')}</h2>
           <p className="mt-1 mb-4 max-w-xl text-sm text-muted">
-            Hãy ghi lại khoản thu hoặc khoản chi đầu tiên. Tổng quan, thống kê và ngân sách sẽ tự cập nhật theo những
-            gì bạn nhập.
+            {t('dashboard.welcomeBody')}
           </p>
           <Button variant="primary" onClick={() => openTransaction()}>
             <Plus className="size-4" aria-hidden />
-            Thêm giao dịch đầu tiên
+            {t('dashboard.welcomeAction')}
           </Button>
         </Card>
       )}
@@ -127,14 +129,14 @@ export function DashboardPage() {
           <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
             <SummaryCard
               primary
-              label="Số dư"
+              label={t('dashboard.balance')}
               sign={data.balance < 0 ? '− ' : ''}
               amount={Math.abs(data.balance)}
               change={data.change.balance}
               upIsGood
             />
-            <SummaryCard label="Thu nhập" sign={'+ '} amount={data.income} change={data.change.income} upIsGood />
-            <SummaryCard label="Chi tiêu" sign={'− '} amount={data.expense} change={data.change.expense} upIsGood={false} />
+            <SummaryCard label={t('common.income')} sign={'+ '} amount={data.income} change={data.change.income} upIsGood />
+            <SummaryCard label={t('common.expense')} sign={'− '} amount={data.expense} change={data.change.expense} upIsGood={false} />
           </div>
         )}
       </QueryView>
@@ -145,22 +147,22 @@ export function DashboardPage() {
           <CardTitle
             action={
               <Link to="/budgets" className={linkClass}>
-                Quản lý
+                {t('dashboard.budgetsManage')}
               </Link>
             }
           >
-            Ngân sách {formatMonth(month).toLowerCase()}
+            {t('dashboard.budgetsTitle', { month: formatMonthInline(month) })}
           </CardTitle>
           <QueryView query={budgets} loading={listSkeleton}>
             {(data) => {
               const all = [...(data.overall ? [data.overall] : []), ...data.categories]
               return all.length === 0 ? (
                 <EmptyState
-                  title="Chưa đặt ngân sách"
-                  description="Đặt hạn mức chi tiêu để được cảnh báo trước khi tiêu quá tay."
+                  title={t('dashboard.budgetsEmptyTitle')}
+                  description={t('dashboard.budgetsEmptyDescription')}
                   action={
                     <Link to="/budgets" className={linkClass}>
-                      Tạo ngân sách
+                      {t('dashboard.budgetsEmptyAction')}
                     </Link>
                   }
                 />
@@ -179,16 +181,16 @@ export function DashboardPage() {
           <CardTitle
             action={
               <Link to="/transactions" className={linkClass}>
-                Xem tất cả
+                {t('dashboard.recentViewAll')}
               </Link>
             }
           >
-            Giao dịch gần đây
+            {t('dashboard.recentTitle')}
           </CardTitle>
           <QueryView query={recent} loading={listSkeleton}>
             {(page) =>
               page.data.length === 0 ? (
-                <EmptyState title="Chưa có giao dịch" description="Giao dịch bạn thêm sẽ xuất hiện ở đây." />
+                <EmptyState title={t('dashboard.recentEmptyTitle')} description={t('dashboard.recentEmptyDescription')} />
               ) : (
                 <ul className="-mx-2 flex flex-col">
                   {page.data.map((transaction) => (
@@ -201,13 +203,13 @@ export function DashboardPage() {
         </Card>
 
         <Card>
-          <CardTitle>Chi tiêu theo danh mục</CardTitle>
+          <CardTitle>{t('statistics.byCategory')}</CardTitle>
           <QueryView query={categories} loading={<Skeleton className="h-56" />}>
             {(stats) =>
               stats.items.length === 0 ? (
                 <EmptyState
-                  title="Chưa có khoản chi nào"
-                  description={`Các khoản chi trong ${formatMonth(month).toLowerCase()} sẽ được chia theo danh mục ở đây.`}
+                  title={t('dashboard.categoriesEmptyTitle')}
+                  description={t('dashboard.categoriesEmptyDescription', { month: formatMonthInline(month) })}
                 />
               ) : (
                 // Side by side once the card itself is wide enough, whatever the screen size.
@@ -215,11 +217,13 @@ export function DashboardPage() {
                   <CategoryDonut stats={stats} />
                   <div>
                     <p className="mb-3 text-sm text-muted">
-                      Chi nhiều nhất:{' '}
-                      <strong className="text-fg">
-                        {stats.items[0].category.icon} {stats.items[0].category.name}
-                      </strong>{' '}
-                      ({formatPercent(stats.items[0].percent)})
+                      <Rich
+                        i18nKey="dashboard.topCategory"
+                        values={{
+                          name: `${stats.items[0].category.icon} ${stats.items[0].category.name}`,
+                          percent: formatPercent(stats.items[0].percent),
+                        }}
+                      />
                     </p>
                     <ul className="flex flex-col gap-2">
                       {stats.items.slice(0, 6).map((item) => (
@@ -239,14 +243,14 @@ export function DashboardPage() {
         </Card>
 
         <Card>
-          <CardTitle>So sánh 6 tháng gần nhất</CardTitle>
+          <CardTitle>{t('dashboard.sixMonthsTitle')}</CardTitle>
           <QueryView query={monthly} loading={<Skeleton className="h-64" />}>
             {(data) => (
               <SeriesChart
                 points={data.points}
                 granularity="month"
                 series={['income', 'expense']}
-                label="Thu nhập và chi tiêu theo tháng"
+                label={t('dashboard.sixMonthsLabel')}
               />
             )}
           </QueryView>

@@ -7,6 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { localToday, monthOf, monthRange } from '../common/date.util';
 import { toNumber } from '../common/money.util';
+import { t } from '../common/i18n';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.module';
 import { computeBudgetProgress } from './budget-progress';
@@ -92,7 +93,7 @@ export class BudgetsService {
         where: { id: dto.categoryId, userId, type: 'EXPENSE' },
       });
       if (!category) {
-        throw new BadRequestException('Danh mục chi tiêu không tồn tại');
+        throw new BadRequestException(t('expenseCategoryMissing'));
       }
     }
 
@@ -101,7 +102,7 @@ export class BudgetsService {
       where: { userId_month_scope: { userId, month: dto.month, scope } },
     });
     if (existing) {
-      throw new ConflictException('Ngân sách này đã tồn tại trong tháng');
+      throw new ConflictException(t('budgetExists'));
     }
 
     const budget = await this.prisma.budget.create({
@@ -163,7 +164,7 @@ export class BudgetsService {
     const budget = await this.prisma.budget.findFirst({
       where: { id, userId },
     });
-    if (!budget) throw new NotFoundException('Không tìm thấy ngân sách');
+    if (!budget) throw new NotFoundException(t('budgetNotFound'));
     return budget;
   }
 }

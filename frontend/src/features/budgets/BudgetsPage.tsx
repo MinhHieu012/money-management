@@ -1,6 +1,7 @@
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { FormEvent } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
 import { useBudgets, useCategories, useCopyBudgets, useCreateBudget, useDeleteBudget, useUpdateBudget } from '../../api/hooks'
@@ -8,7 +9,7 @@ import type { Budget } from '../../api/types'
 import { useConfirm } from '../../components/confirm'
 import { Modal, ModalActions } from '../../components/Modal'
 import { Button, Card, CardTitle, EmptyState, Field, IconButton, Input, MoneyInput, PageHeader, QueryView, Select, Skeleton } from '../../components/ui'
-import { addMonths, formatMonth, monthOf, today } from '../../lib/date'
+import { addMonths, formatMonth, formatMonthInline, monthOf, today } from '../../lib/date'
 import { MAX_AMOUNT } from '../../lib/money'
 import { BudgetRow } from './BudgetRow'
 
@@ -24,6 +25,7 @@ interface BudgetFormProps {
 }
 
 function BudgetForm({ month, budget, taken, onDone }: BudgetFormProps) {
+  const { t } = useTranslation()
   const categories = useCategories({ type: 'EXPENSE' })
   const create = useCreateBudget()
   const update = useUpdateBudget()
@@ -33,8 +35,8 @@ function BudgetForm({ month, budget, taken, onDone }: BudgetFormProps) {
   const [amount, setAmount] = useState(budget?.amount)
   const [submitted, setSubmitted] = useState(false)
 
-  const amountError = amount === undefined || amount < 1 ? 'Nhập số tiền ngân sách' : amount > MAX_AMOUNT ? 'Số tiền quá lớn' : undefined
-  const scopeError = !budget && scope === '' ? 'Chọn phạm vi ngân sách' : undefined
+  const amountError = amount === undefined || amount < 1 ? t('budgets.errorAmount') : amount > MAX_AMOUNT ? t('validation.amountTooLarge') : undefined
+  const scopeError = !budget && scope === '' ? t('budgets.errorScope') : undefined
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -43,7 +45,7 @@ function BudgetForm({ month, budget, taken, onDone }: BudgetFormProps) {
     try {
       if (budget) await update.mutateAsync({ id: budget.id, amount })
       else await create.mutateAsync({ month, amount, categoryId: scope === OVERALL ? null : Number(scope) })
-      toast.success(budget ? 'Đã cập nhật ngân sách' : 'Đã tạo ngân sách')
+      toast.success(budget ? t('budgets.updated') : t('budgets.created'))
       onDone()
     } catch (error) {
       toast.error(errorMessage(error))
@@ -54,16 +56,16 @@ function BudgetForm({ month, budget, taken, onDone }: BudgetFormProps) {
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
       {budget ? (
         <p className="text-sm text-muted">
-          {budget.category ? `${budget.category.icon} ${budget.category.name}` : 'Tổng ngân sách tháng'} · {formatMonth(month)}
+          {budget.category ? `${budget.category.icon} ${budget.category.name}` : t('budgets.overallName')} · {formatMonth(month)}
         </p>
       ) : (
-        <Field label="Áp dụng cho" error={submitted ? scopeError : undefined}>
+        <Field label={t('budgets.formScope')} error={submitted ? scopeError : undefined}>
           {(control) => (
             <Select {...control} value={scope} onChange={(event) => setScope(event.target.value)}>
               <option value="" disabled>
-                Chọn phạm vi
+                {t('budgets.formScopePlaceholder')}
               </option>
-              {!taken.has(OVERALL) && <option value={OVERALL}>Tổng chi tiêu cả tháng</option>}
+              {!taken.has(OVERALL) && <option value={OVERALL}>{t('budgets.formScopeOverall')}</option>}
               {available.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.icon} {c.name}
@@ -73,13 +75,13 @@ function BudgetForm({ month, budget, taken, onDone }: BudgetFormProps) {
           )}
         </Field>
       )}
-      <Field label="Ngân sách" error={submitted ? amountError : undefined}>
+      <Field label={t('budgets.formAmount')} error={submitted ? amountError : undefined}>
         {(control) => <MoneyInput {...control} value={amount} onChange={setAmount} placeholder="0" autoFocus />}
       </Field>
       <ModalActions>
-        <Button onClick={onDone}>Hủy</Button>
+        <Button onClick={onDone}>{t('common.cancel')}</Button>
         <Button type="submit" variant="primary" loading={create.isPending || update.isPending}>
-          {budget ? 'Lưu thay đổi' : 'Tạo ngân sách'}
+          {budget ? t('common.saveChanges') : t('budgets.formCreate')}
         </Button>
       </ModalActions>
     </form>
@@ -87,6 +89,7 @@ function BudgetForm({ month, budget, taken, onDone }: BudgetFormProps) {
 }
 
 export function BudgetsPage() {
+  const { t } = useTranslation()
   const [month, setMonth] = useState(monthOf(today()))
   const [form, setForm] = useState<{ budget?: Budget } | null>(null)
   const budgets = useBudgets(month)
@@ -97,17 +100,18 @@ export function BudgetsPage() {
   const all = budgets.data ? [...(budgets.data.overall ? [budgets.data.overall] : []), ...budgets.data.categories] : []
   const taken = new Set(all.map((b) => (b.category ? String(b.category.id) : OVERALL)))
 
+  const nameOf = (budget: Budget) => budget.category?.name ?? t('budgets.overallInline')
+
   const deleteBudget = async (budget: Budget) => {
-    const name = budget.category?.name ?? 'tổng tháng'
     const confirmed = await confirm({
-      title: 'Xóa ngân sách?',
-      message: `Ngân sách ${name} của ${formatMonth(month).toLowerCase()} sẽ bị xóa. Các giao dịch không bị ảnh hưởng.`,
-      confirmLabel: 'Xóa',
+      title: t('budgets.deleteTitle'),
+      message: t('budgets.deleteMessage', { name: nameOf(budget), month: formatMonthInline(month) }),
+      confirmLabel: t('common.delete'),
       danger: true,
     })
     if (!confirmed) return
     remove.mutate(budget.id, {
-      onSuccess: () => toast.success('Đã xóa ngân sách'),
+      onSuccess: () => toast.success(t('budgets.deleted')),
       onError: (error) => toast.error(errorMessage(error)),
     })
   }
@@ -117,17 +121,17 @@ export function BudgetsPage() {
       { fromMonth: addMonths(month, -1), toMonth: month },
       {
         onSuccess: ({ copied }) =>
-          copied > 0 ? toast.success(`Đã sao chép ${copied} ngân sách`) : toast.info('Tháng trước không có ngân sách nào để sao chép'),
+          copied > 0 ? toast.success(t('budgets.copied', { count: copied })) : toast.info(t('budgets.nothingToCopy')),
         onError: (error) => toast.error(errorMessage(error)),
       },
     )
 
   const rowActions = (budget: Budget) => (
     <>
-      <IconButton label={`Sửa ngân sách ${budget.category?.name ?? 'tổng tháng'}`} onClick={() => setForm({ budget })}>
+      <IconButton label={t('budgets.editItem', { name: nameOf(budget) })} onClick={() => setForm({ budget })}>
         <Pencil className="size-4" aria-hidden />
       </IconButton>
-      <IconButton label={`Xóa ngân sách ${budget.category?.name ?? 'tổng tháng'}`} onClick={() => void deleteBudget(budget)}>
+      <IconButton label={t('budgets.deleteItem', { name: nameOf(budget) })} onClick={() => void deleteBudget(budget)}>
         <Trash2 className="size-4" aria-hidden />
       </IconButton>
     </>
@@ -136,16 +140,16 @@ export function BudgetsPage() {
   return (
     <>
       <PageHeader
-        title="Ngân sách"
-        description="Đặt hạn mức cho cả tháng và cho từng danh mục chi tiêu."
+        title={t('budgets.title')}
+        description={t('budgets.description')}
         actions={
           <>
             <div className="w-44">
-              <Input type="month" aria-label="Tháng" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+              <Input type="month" aria-label={t('common.month')} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
             </div>
             <Button variant="primary" onClick={() => setForm({})}>
               <Plus className="size-4" aria-hidden />
-              Thêm ngân sách
+              {t('budgets.add')}
             </Button>
           </>
         }
@@ -164,17 +168,17 @@ export function BudgetsPage() {
           all.length === 0 ? (
             <Card>
               <EmptyState
-                title={`Chưa có ngân sách cho ${formatMonth(month).toLowerCase()}`}
-                description="Tạo ngân sách mới, hoặc dùng lại các hạn mức của tháng trước."
+                title={t('budgets.emptyTitle', { month: formatMonthInline(month) })}
+                description={t('budgets.emptyDescription')}
                 action={
                   <div className="flex flex-wrap justify-center gap-2">
                     <Button variant="primary" onClick={() => setForm({})}>
                       <Plus className="size-4" aria-hidden />
-                      Thêm ngân sách
+                      {t('budgets.add')}
                     </Button>
                     <Button onClick={copyFromLastMonth} loading={copy.isPending}>
                       <Copy className="size-4" aria-hidden />
-                      Sao chép từ tháng trước
+                      {t('budgets.copyLastMonth')}
                     </Button>
                   </div>
                 }
@@ -183,19 +187,19 @@ export function BudgetsPage() {
           ) : (
             <div className="flex flex-col gap-4">
               <Card>
-                <CardTitle>Tổng tháng</CardTitle>
+                <CardTitle>{t('budgets.overallTitle')}</CardTitle>
                 {data.overall ? (
                   <ul>
                     <BudgetRow budget={data.overall} actions={rowActions(data.overall)} />
                   </ul>
                 ) : (
-                  <p className="text-sm text-muted">Chưa đặt ngân sách tổng cho tháng này.</p>
+                  <p className="text-sm text-muted">{t('budgets.overallEmpty')}</p>
                 )}
               </Card>
               <Card>
-                <CardTitle>Theo danh mục</CardTitle>
+                <CardTitle>{t('budgets.byCategoryTitle')}</CardTitle>
                 {data.categories.length === 0 ? (
-                  <p className="text-sm text-muted">Chưa đặt ngân sách cho danh mục nào.</p>
+                  <p className="text-sm text-muted">{t('budgets.byCategoryEmpty')}</p>
                 ) : (
                   <ul className="flex flex-col divide-y divide-line">
                     {data.categories.map((budget) => (
@@ -205,15 +209,14 @@ export function BudgetsPage() {
                 )}
               </Card>
               <p className="text-sm text-muted">
-                Cảnh báo được bật khi chi tiêu đạt {data.thresholds.map((t) => `${t}%`).join(', ')} ngân sách. Bạn có thể đổi các
-                ngưỡng này trong Cài đặt.
+                {t('budgets.thresholdsNote', { thresholds: data.thresholds.map((threshold) => `${threshold}%`).join(', ') })}
               </p>
             </div>
           )
         }
       </QueryView>
 
-      <Modal open={form !== null} onClose={() => setForm(null)} title={form?.budget ? 'Sửa ngân sách' : `Thêm ngân sách ${formatMonth(month).toLowerCase()}`}>
+      <Modal open={form !== null} onClose={() => setForm(null)} title={form?.budget ? t('budgets.editTitle') : t('budgets.addTitle', { month: formatMonthInline(month) })}>
         {form && <BudgetForm month={month} budget={form.budget} taken={taken} onDone={() => setForm(null)} />}
       </Modal>
     </>

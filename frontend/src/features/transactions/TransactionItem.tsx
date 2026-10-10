@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Transaction } from '../../api/types'
 import { CategoryIcon, SignedAmount } from '../../components/ui'
 import { formatDate, formatDayShort } from '../../lib/date'
@@ -15,6 +16,7 @@ interface TransactionItemProps {
 
 /** One transaction as a list row: icon, title, where and when, signed amount. */
 export function TransactionItem({ transaction: t, hideDate, onOpen, actions }: TransactionItemProps) {
+  const { t: translate } = useTranslation()
   const title = t.note || t.category.name
   const time = t.time ? ` ${t.time}` : ''
   const details = (
@@ -51,7 +53,7 @@ export function TransactionItem({ transaction: t, hideDate, onOpen, actions }: T
         <button
           type="button"
           onClick={onOpen}
-          aria-label={`Xem chi tiết: ${title}`}
+          aria-label={translate('transactions.viewItem', { title })}
           className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-surface-2"
         >
           {details}

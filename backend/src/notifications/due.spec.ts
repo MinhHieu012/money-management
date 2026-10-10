@@ -1,3 +1,4 @@
+import { parseLanguage, withLanguage } from '../common/i18n';
 import {
   BudgetInput,
   ReminderInput,
@@ -124,5 +125,27 @@ describe('budgetNotifications', () => {
         message: 'Bạn đã vượt ngân sách tổng tháng 100.000đ.',
       },
     ]);
+  });
+
+  it('writes the messages in the language of the request', () => {
+    expect(parseLanguage('en-US,en;q=0.9,vi;q=0.8')).toBe('en');
+    expect(parseLanguage('vi-VN')).toBe('vi');
+    expect(parseLanguage('ja-JP')).toBe('vi');
+    expect(parseLanguage(undefined)).toBe('vi');
+
+    withLanguage('en', () => {
+      expect(
+        reminderNotifications([internet], at('2026-10-09'))[0].message,
+      ).toBe('500,000đ due in 1 day.');
+      expect(
+        reminderNotifications([internet], at('2026-10-12'))[0].message,
+      ).toBe('500,000đ overdue by 2 days.');
+      expect(
+        budgetNotifications([{ ...budget, category: null }])[0],
+      ).toMatchObject({
+        title: 'Budget: monthly total',
+        message: 'You have used 90% of the monthly total budget.',
+      });
+    });
   });
 });

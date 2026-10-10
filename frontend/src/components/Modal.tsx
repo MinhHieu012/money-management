@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ConfirmOptions } from './confirm'
 import { ConfirmContext } from './confirm'
 import { Button, IconButton } from './ui'
@@ -20,6 +21,7 @@ interface ModalProps {
  * sit under the thumb); from `md` up it is a centred panel.
  */
 export function Modal({ open, onClose, title, children }: ModalProps) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -46,7 +48,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
             <h2 id={titleId} className="text-lg font-bold">
               {title}
             </h2>
-            <IconButton label="Đóng" onClick={onClose} className="-mr-2">
+            <IconButton label={t('common.close')} onClick={onClose} className="-mr-2">
               <X className="size-5" aria-hidden />
             </IconButton>
           </div>
@@ -71,6 +73,7 @@ export function ModalActions({ children }: { children: ReactNode }) {
 
 /** Renders the single confirmation dialog that `useConfirm()` drives. */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
   const [options, setOptions] = useState<ConfirmOptions | null>(null)
   const resolver = useRef<(confirmed: boolean) => void>(undefined)
 
@@ -93,9 +96,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       <Modal open={options !== null} onClose={() => settle(false)} title={options?.title ?? ''}>
         <div className="text-sm text-muted">{options?.message}</div>
         <ModalActions>
-          <Button onClick={() => settle(false)}>Hủy</Button>
+          <Button onClick={() => settle(false)}>{t('common.cancel')}</Button>
           <Button variant={options?.danger ? 'danger' : 'primary'} onClick={() => settle(true)} autoFocus>
-            {options?.confirmLabel ?? 'Xác nhận'}
+            {options?.confirmLabel ?? t('common.confirm')}
           </Button>
         </ModalActions>
       </Modal>

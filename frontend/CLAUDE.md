@@ -1,6 +1,6 @@
 # Frontend (React + Vite + Tailwind)
 
-Web client for the money management API. The UI text is Vietnamese; code and comments are English.
+Web client for the money management API. The UI is in Vietnamese and English (i18next); code and comments are English.
 
 ## Commands
 
@@ -22,6 +22,7 @@ Before calling a change done: `npm run lint && npm run build && npm test`, and `
 - `src/components/`: `ui.tsx` (Button, Input, Select, MoneyInput, Field, Segmented, Card, states, `QueryView`), `Modal.tsx`, `confirm.ts`, `charts.tsx`, `AppLayout.tsx`.
 - `src/features/<name>/`: one folder per page, plus the pieces only that page uses.
 - `src/lib/`: `money.ts`, `date.ts`, `theme.ts`, `ThemeProvider.tsx`.
+- `src/i18n/`: `index.ts` (setup, language detection, `setLanguage`), `locales/vi.ts` and `locales/en.ts` (every text the UI shows).
 
 ## Rules
 
@@ -29,6 +30,15 @@ Before calling a change done: `npm run lint && npm run build && npm test`, and `
 - The API returns totals, percentages, budget status and due notifications. Do not recompute them here; format and display only.
 - Amounts are integers. Show them with `formatMoney`, `formatSigned`, `formatCompact`, `formatPercent` from `lib/money.ts`. Collect them with `MoneyInput`, which reports an integer.
 - Dates are `YYYY-MM-DD` strings end to end. Use `lib/date.ts`; do not pass them through `new Date()` for display.
+
+**Text and languages**
+- No user-facing text in components. Add the text to both `i18n/locales/vi.ts` and `en.ts` and read it with `useTranslation()` (`i18n.t` outside React). Keys are typed from `en.ts`, so a missing key fails `tsc`; `i18n/i18n.test.tsx` fails when the two files differ.
+- Keys are grouped by feature (`budgets.deleteTitle`); words several features share live in `common`. Do not build sentences by joining strings: use `{{placeholders}}`, `count` for plurals (`_one` / `_other` in English, `_other` in Vietnamese) and `<Rich>` for a sentence with a bold part.
+- A component that shows text must call `useTranslation()` itself, even when the text comes through `lib/` helpers; that is what re-renders it when the language changes. Text kept outside a component (option lists, zod messages) is stored as a key and translated when rendered.
+- The first visit follows the browser language (`vi*` -> vi, `en*` -> en, anything else -> en). Only a choice made in the header or in Settings is saved (`localStorage.language`).
+- Dates and numbers follow the language through `lib/date.ts` and `lib/money.ts`; the date patterns are in the locale files (`date.*`). The currency stays VND.
+- The API is sent `Accept-Language`, and every query is refetched after a switch, because the server writes the notification and error text.
+- A new language is a new file in `locales/` plus one line in each map at the top of `i18n/index.ts`.
 
 **Server state**
 - All server data goes through hooks in `api/hooks.ts`. Add a hook there instead of calling `api()` from a component.
@@ -57,7 +67,7 @@ Three layouts, switched by Tailwind's default breakpoints. Write the phone layou
 
 | Size | Range | Navigation | Dialogs | Notes |
 |---|---|---|---|---|
-| Phone | below `md` (768px) | Bottom bar (4 pages + "Thêm" sheet) and a floating add button | Bottom sheets with pinned actions | Filters behind a "Bộ lọc" sheet; rows open a detail sheet instead of showing inline icons |
+| Phone | below `md` (768px) | Bottom bar (4 pages + a "more" sheet) and a floating add button | Bottom sheets with pinned actions | Filters behind a sheet; rows open a detail sheet instead of showing inline icons |
 | Tablet | `md` to below `xl` | 96px icon rail | Centred panel | Two-column summary; cards go two-up from `lg` (1024px) |
 | Desktop | `xl` (1280px) and up | 240px sidebar with groups and month balance | Centred panel | |
 
@@ -82,4 +92,6 @@ Three layouts, switched by Tailwind's default breakpoints. Write the phone layou
 
 - `lib/lib.test.ts`: formatting and date range helpers.
 - `features/transactions/TransactionForm.test.tsx`: validation and the submitted payload, with `fetch` stubbed.
+- `i18n/i18n.test.tsx`: both languages have the same keys, language detection, English formats.
+- `../e2e/i18n.spec.ts`: detection per browser locale, switching without a reload, and the layout of every page and dialog in both languages. Runs after `app.spec.ts` and uses its data, so run the whole suite.
 - `../e2e/app.spec.ts`: ordered browser flows on a freshly seeded database. Tests share data, so read the earlier tests before adding one. Locate elements by role and visible text.

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useCategoryStats, useSummary, useTimeseries } from '../../api/hooks'
 import { CategoryDonut, SeriesChart } from '../../components/charts'
 import { Card, CardTitle, EmptyState, Field, Input, PageHeader, QueryView, Segmented, Select, Skeleton } from '../../components/ui'
@@ -6,8 +7,8 @@ import type { DateRange, RangePreset } from '../../lib/date'
 import { RANGE_PRESETS, diffDays, formatDate, presetRange, today } from '../../lib/date'
 import { formatMoney, formatPercent } from '../../lib/money'
 
-const PRESET_OPTIONS = [...RANGE_PRESETS.map((p) => ({ value: p.id, label: p.label })), { value: 'custom', label: 'Tùy chọn' }] as const
 type PresetChoice = RangePreset | 'custom'
+const PRESET_CHOICES: readonly PresetChoice[] = [...RANGE_PRESETS, 'custom']
 
 /** Daily bars stay readable up to about three months; longer ranges are grouped by month. */
 const MAX_DAILY_POINTS = 92
@@ -15,6 +16,7 @@ const MAX_DAILY_POINTS = 92
 const chartSkeleton = <Skeleton className="h-64" />
 
 export function StatisticsPage() {
+  const { t } = useTranslation()
   const [preset, setPreset] = useState<PresetChoice>('month')
   const [custom, setCustom] = useState<DateRange>(() => presetRange('30d'))
   const currentYear = Number(today().slice(0, 4))
@@ -36,18 +38,23 @@ export function StatisticsPage() {
 
   return (
     <>
-      <PageHeader title="Thống kê" description={`Từ ${formatDate(active.from)} đến ${formatDate(active.to)}`} />
+      <PageHeader title={t('statistics.title')} description={t('statistics.range', { from: formatDate(active.from), to: formatDate(active.to) })} />
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <Segmented label="Khoảng thời gian" options={PRESET_OPTIONS} value={preset} onChange={setPreset} />
+        <Segmented
+          label={t('statistics.rangeLabel')}
+          options={PRESET_CHOICES.map((value) => ({ value, label: t(`statistics.presets.${value}`) }))}
+          value={preset}
+          onChange={setPreset}
+        />
         {preset === 'custom' && (
           <div className="flex flex-wrap items-start gap-3">
-            <Field label="Từ ngày">
+            <Field label={t('common.fromDate')}>
               {(control) => (
                 <Input type="date" {...control} value={custom.from} max={custom.to} onChange={(e) => setCustom({ ...custom, from: e.target.value })} />
               )}
             </Field>
-            <Field label="Đến ngày" error={validRange ? undefined : 'Chọn ngày kết thúc không trước ngày bắt đầu'}>
+            <Field label={t('common.toDate')} error={validRange ? undefined : t('statistics.errorRange')}>
               {(control) => (
                 <Input type="date" {...control} value={custom.to} min={custom.from} onChange={(e) => setCustom({ ...custom, to: e.target.value })} />
               )}
@@ -61,15 +68,15 @@ export function StatisticsPage() {
           <Card className="mb-4">
             <dl className="grid gap-4 sm:grid-cols-3">
               <div>
-                <dt className="text-sm text-muted">Thu nhập</dt>
+                <dt className="text-sm text-muted">{t('common.income')}</dt>
                 <dd className="tabular text-xl font-bold">+ {formatMoney(data.income)}</dd>
               </div>
               <div>
-                <dt className="text-sm text-muted">Chi tiêu</dt>
+                <dt className="text-sm text-muted">{t('common.expense')}</dt>
                 <dd className="tabular text-xl font-bold">− {formatMoney(data.expense)}</dd>
               </div>
               <div>
-                <dt className="text-sm text-muted">Chênh lệch</dt>
+                <dt className="text-sm text-muted">{t('statistics.difference')}</dt>
                 <dd className="tabular text-xl font-bold">
                   {data.balance < 0 ? '− ' : ''}
                   {formatMoney(Math.abs(data.balance))}
@@ -82,11 +89,11 @@ export function StatisticsPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardTitle>Chi tiêu theo danh mục</CardTitle>
+          <CardTitle>{t('statistics.byCategory')}</CardTitle>
           <QueryView query={categories} loading={chartSkeleton}>
             {(stats) =>
               stats.items.length === 0 ? (
-                <EmptyState title="Không có khoản chi trong khoảng này" />
+                <EmptyState title={t('statistics.byCategoryEmpty')} />
               ) : (
                 <CategoryDonut stats={stats} />
               )
@@ -95,11 +102,11 @@ export function StatisticsPage() {
         </Card>
 
         <Card>
-          <CardTitle>Danh mục chi nhiều nhất</CardTitle>
+          <CardTitle>{t('statistics.topCategories')}</CardTitle>
           <QueryView query={categories} loading={chartSkeleton}>
             {(stats) =>
               stats.items.length === 0 ? (
-                <EmptyState title="Chưa có dữ liệu để xếp hạng" />
+                <EmptyState title={t('statistics.topCategoriesEmpty')} />
               ) : (
                 <ol className="flex flex-col gap-3">
                   {stats.items.map((item, index) => (
@@ -123,19 +130,19 @@ export function StatisticsPage() {
         </Card>
 
         <Card>
-          <CardTitle>{granularity === 'day' ? 'Chi tiêu theo ngày' : 'Chi tiêu theo tháng'}</CardTitle>
+          <CardTitle>{granularity === 'day' ? t('statistics.byDay') : t('statistics.byMonth')}</CardTitle>
           <QueryView query={spending} loading={chartSkeleton}>
             {(data) => (
-              <SeriesChart points={data.points} granularity={data.granularity} series={['expense']} label="Chi tiêu theo thời gian" />
+              <SeriesChart points={data.points} granularity={data.granularity} series={['expense']} label={t('statistics.overTimeLabel')} />
             )}
           </QueryView>
         </Card>
 
         <Card>
-          <CardTitle>Thu nhập và chi tiêu</CardTitle>
+          <CardTitle>{t('statistics.incomeAndExpense')}</CardTitle>
           <QueryView query={comparison} loading={chartSkeleton}>
             {(data) => (
-              <SeriesChart points={data.points} granularity="month" series={['income', 'expense']} label="Thu nhập so với chi tiêu theo tháng" />
+              <SeriesChart points={data.points} granularity="month" series={['income', 'expense']} label={t('statistics.incomeVersusExpenseLabel')} />
             )}
           </QueryView>
         </Card>
@@ -144,7 +151,7 @@ export function StatisticsPage() {
           <CardTitle
             action={
               <div className="w-28 shrink-0">
-                <Select aria-label="Năm" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+                <Select aria-label={t('statistics.year')} value={year} onChange={(e) => setYear(Number(e.target.value))}>
                   {Array.from({ length: 5 }, (_, i) => currentYear - i).map((y) => (
                     <option key={y} value={y}>
                       {y}
@@ -154,11 +161,11 @@ export function StatisticsPage() {
               </div>
             }
           >
-            Chi tiêu từng tháng trong năm
+            {t('statistics.yearlyTitle')}
           </CardTitle>
           <QueryView query={yearly} loading={chartSkeleton}>
             {(data) => (
-              <SeriesChart points={data.points} granularity="month" series={['expense']} label={`Chi tiêu từng tháng năm ${year}`} />
+              <SeriesChart points={data.points} granularity="month" series={['expense']} label={t('statistics.yearlyLabel', { year })} />
             )}
           </QueryView>
         </Card>

@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Category } from '@prisma/client';
+import { t } from '../common/i18n';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateCategoryDto,
@@ -78,7 +79,7 @@ export class CategoriesService {
       throw new ConflictException({
         statusCode: 409,
         error: 'Conflict',
-        message: `Danh mục đang có ${transactionCount} giao dịch. Hãy lưu trữ danh mục hoặc chuyển giao dịch sang danh mục khác trước khi xóa.`,
+        message: t('categoryInUse', { count: transactionCount }),
         transactionCount,
       });
     }
@@ -90,9 +91,7 @@ export class CategoriesService {
         target.type !== category.type ||
         target.archivedAt
       ) {
-        throw new BadRequestException(
-          'Danh mục nhận giao dịch phải cùng loại, đang hoạt động và khác danh mục bị xóa',
-        );
+        throw new BadRequestException(t('categoryReassignInvalid'));
       }
     }
 
@@ -112,7 +111,7 @@ export class CategoriesService {
     const category = await this.prisma.category.findFirst({
       where: { id, userId },
     });
-    if (!category) throw new NotFoundException('Không tìm thấy danh mục');
+    if (!category) throw new NotFoundException(t('categoryNotFound'));
     return category;
   }
 }
