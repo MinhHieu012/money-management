@@ -2,36 +2,36 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import clsx from 'clsx'
 import { useId } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { errorMessage } from '../../api/client'
 import { useCategories, useCreateTransaction, usePaymentMethods, useUpdateTransaction } from '../../api/hooks'
 import type { Transaction, TransactionInput } from '../../api/types'
 import { ModalActions } from '../../components/Modal'
+import type { TranslationKey } from '../../i18n'
 import { Button, ErrorState, Field, Input, MoneyInput, Segmented, Skeleton } from '../../components/ui'
 import { nowTime, today } from '../../lib/date'
 import { MAX_AMOUNT } from '../../lib/money'
 
+// Messages are translation keys, resolved when shown, so an open form follows a language switch.
+const message = (key: TranslationKey) => key
+
 const schema = z.object({
   type: z.enum(['EXPENSE', 'INCOME']),
   amount: z
-    .number({ error: 'Nhập số tiền' })
+    .number({ error: message('validation.amountRequired') })
     .int()
-    .min(1, 'Số tiền phải lớn hơn 0')
-    .max(MAX_AMOUNT, 'Số tiền quá lớn'),
-  categoryId: z.number({ error: 'Chọn một danh mục' }),
-  paymentMethodId: z.number({ error: 'Chọn một phương thức' }),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Chọn ngày'),
+    .min(1, message('validation.amountPositive'))
+    .max(MAX_AMOUNT, message('validation.amountTooLarge')),
+  categoryId: z.number({ error: message('transactions.errorCategory') }),
+  paymentMethodId: z.number({ error: message('transactions.errorMethod') }),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, message('transactions.errorDate')),
   time: z.string(),
-  note: z.string().max(255, 'Ghi chú tối đa 255 ký tự'),
+  note: z.string().max(255, message('transactions.errorNote')),
 })
 
 type FormValues = z.infer<typeof schema>
-
-const TYPE_OPTIONS = [
-  { value: 'EXPENSE', label: 'Khoản chi' },
-  { value: 'INCOME', label: 'Khoản thu' },
-] as const
 
 const LAST_METHOD_KEY = 'lastPaymentMethodId'
 
@@ -138,6 +138,7 @@ interface LoadedFormProps extends TransactionFormProps {
 }
 
 function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, methods }: LoadedFormProps) {
+  const { t } = useTranslation()
   const create = useCreateTransaction()
   const update = useUpdateTransaction()
   const saving = create.isPending || update.isPending
@@ -165,6 +166,12 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
     },
   })
 
+  const typeOptions = [
+    { value: 'EXPENSE', label: t('transactions.typeExpense') },
+    { value: 'INCOME', label: t('transactions.typeIncome') },
+  ] as const
+  const shown = (key: string | undefined) => (key ? t(key as TranslationKey) : undefined)
+
   const type = useWatch({ control, name: 'type' })
   // An archived category is no longer offered, except on the transaction that already uses it.
   const categoryOptions: ChipOption[] = categories.filter((c) => c.type === type)
@@ -187,7 +194,7 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
       } catch {
         // Remembering the method is a convenience only.
       }
-      toast.success(transaction ? 'Đã cập nhật giao dịch' : 'Đã thêm giao dịch')
+      toast.success(transaction ? t('transactions.updated') : t('transactions.created'))
       onSaved(saved)
     } catch (error) {
       toast.error(errorMessage(error))
@@ -201,9 +208,9 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
         name="type"
         render={({ field }) => (
           <Segmented
-            label="Loại giao dịch"
+            label={t('transactions.typeLabel')}
             className="w-full"
-            options={TYPE_OPTIONS}
+            options={typeOptions}
             value={field.value}
             onChange={(next) => {
               field.onChange(next)
@@ -214,7 +221,7 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
         )}
       />
 
-      <Field label="Số tiền" error={errors.amount?.message}>
+      <Field label={t('common.amount')} error={shown(errors.amount?.message)}>
         {(control_) => (
           <Controller
             control={control}
@@ -240,20 +247,20 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
         name="categoryId"
         render={({ field }) => (
           <Chips
-            legend={type === 'EXPENSE' ? 'Danh mục' : 'Loại thu nhập'}
+            legend={type === 'EXPENSE' ? t('common.category') : t('transactions.formIncomeCategory')}
             options={categoryOptions}
             value={field.value}
             onChange={field.onChange}
-            error={errors.categoryId?.message}
+            error={shown(errors.categoryId?.message)}
           />
         )}
       />
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Ngày" error={errors.date?.message}>
+        <Field label={t('transactions.formDate')} error={shown(errors.date?.message)}>
           {(control_) => <Input type="date" {...control_} {...register('date')} />}
         </Field>
-        <Field label="Giờ">{(control_) => <Input type="time" {...control_} {...register('time')} />}</Field>
+        <Field label={t('transactions.formTime')}>{(control_) => <Input type="time" {...control_} {...register('time')} />}</Field>
       </div>
 
       <Controller
@@ -261,23 +268,23 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
         name="paymentMethodId"
         render={({ field }) => (
           <Chips
-            legend={type === 'EXPENSE' ? 'Phương thức thanh toán' : 'Phương thức nhận tiền'}
+            legend={type === 'EXPENSE' ? t('transactions.formPaymentMethod') : t('transactions.formReceiveMethod')}
             options={methods}
             value={field.value}
             onChange={field.onChange}
-            error={errors.paymentMethodId?.message}
+            error={shown(errors.paymentMethodId?.message)}
           />
         )}
       />
 
-      <Field label="Ghi chú" error={errors.note?.message}>
-        {(control_) => <Input placeholder="Ví dụ: Ăn trưa" maxLength={255} {...control_} {...register('note')} />}
+      <Field label={t('transactions.formNote')} error={shown(errors.note?.message)}>
+        {(control_) => <Input placeholder={t('transactions.formNotePlaceholder')} maxLength={255} {...control_} {...register('note')} />}
       </Field>
 
       <ModalActions>
-        <Button onClick={onCancel}>Hủy</Button>
+        <Button onClick={onCancel}>{t('common.cancel')}</Button>
         <Button type="submit" variant="primary" loading={saving}>
-          {transaction ? 'Lưu thay đổi' : 'Lưu giao dịch'}
+          {transaction ? t('common.saveChanges') : t('transactions.formSave')}
         </Button>
       </ModalActions>
     </form>

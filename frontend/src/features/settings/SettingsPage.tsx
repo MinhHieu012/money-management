@@ -1,21 +1,26 @@
 import clsx from 'clsx'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
 import { usePaymentMethods, useSettings, useUpdateSettings } from '../../api/hooks'
-import { Card, CardTitle, PageHeader, QueryView, Segmented, Skeleton } from '../../components/ui'
+import { Card, CardTitle, PageHeader, QueryView, Rich, Segmented, Skeleton } from '../../components/ui'
+import type { Language } from '../../i18n'
+import { LANGUAGES, setLanguage } from '../../i18n'
 import type { Theme } from '../../lib/theme'
 import { useTheme } from '../../lib/theme'
 
-const THEME_OPTIONS: readonly { value: Theme; label: string }[] = [
-  { value: 'light', label: 'Sáng' },
-  { value: 'dark', label: 'Tối' },
-  { value: 'system', label: 'Theo hệ thống' },
-]
+const LANGUAGE_OPTIONS = Object.entries(LANGUAGES).map(([value, label]) => ({ value: value as Language, label }))
 
 const THRESHOLD_CHOICES = [50, 70, 80, 90, 100]
 
 export function SettingsPage() {
+  const { t, i18n } = useTranslation()
   const { theme, setTheme } = useTheme()
+  const themeOptions: readonly { value: Theme; label: string }[] = [
+    { value: 'light', label: t('settings.themeLight') },
+    { value: 'dark', label: t('settings.themeDark') },
+    { value: 'system', label: t('settings.themeSystem') },
+  ]
   const settings = useSettings()
   const methods = usePaymentMethods()
   const update = useUpdateSettings()
@@ -23,31 +28,36 @@ export function SettingsPage() {
   const toggleThreshold = (current: number[], threshold: number) => {
     const next = current.includes(threshold) ? current.filter((t) => t !== threshold) : [...current, threshold]
     if (next.length === 0) {
-      toast.info('Cần giữ ít nhất một ngưỡng cảnh báo')
+      toast.info(t('settings.thresholdsKeepOne'))
       return
     }
     update.mutate(
       { budgetThresholds: next },
-      { onSuccess: () => toast.success('Đã lưu ngưỡng cảnh báo'), onError: (error) => toast.error(errorMessage(error)) },
+      { onSuccess: () => toast.success(t('settings.thresholdsSaved')), onError: (error) => toast.error(errorMessage(error)) },
     )
   }
 
   return (
     <>
-      <PageHeader title="Cài đặt" />
+      <PageHeader title={t('settings.title')} />
       <div className="flex max-w-2xl flex-col gap-4">
         <Card>
-          <CardTitle>Giao diện</CardTitle>
-          <Segmented label="Giao diện" options={THEME_OPTIONS} value={theme} onChange={setTheme} />
+          <CardTitle>{t('settings.appearance')}</CardTitle>
+          <Segmented label={t('settings.appearance')} options={themeOptions} value={theme} onChange={setTheme} />
         </Card>
 
         <Card>
-          <CardTitle>Ngưỡng cảnh báo ngân sách</CardTitle>
-          <p className="mb-3 text-sm text-muted">Bạn sẽ được cảnh báo khi chi tiêu chạm các mức sau của một ngân sách.</p>
+          <CardTitle>{t('language.label')}</CardTitle>
+          <Segmented label={t('language.label')} options={LANGUAGE_OPTIONS} value={i18n.language as Language} onChange={setLanguage} />
+        </Card>
+
+        <Card>
+          <CardTitle>{t('settings.thresholdsTitle')}</CardTitle>
+          <p className="mb-3 text-sm text-muted">{t('settings.thresholdsDescription')}</p>
           <QueryView query={settings} loading={<Skeleton className="h-10" />}>
             {(data) => (
               <fieldset disabled={update.isPending} className="flex flex-wrap gap-2">
-                <legend className="sr-only">Ngưỡng cảnh báo ngân sách</legend>
+                <legend className="sr-only">{t('settings.thresholdsTitle')}</legend>
                 {THRESHOLD_CHOICES.map((threshold) => {
                   const checked = data.budgetThresholds.includes(threshold)
                   return (
@@ -70,7 +80,7 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <CardTitle>Phương thức thanh toán</CardTitle>
+          <CardTitle>{t('settings.paymentMethods')}</CardTitle>
           <QueryView query={methods} loading={<Skeleton className="h-10" />}>
             {(data) => (
               <ul className="flex flex-wrap gap-2">
@@ -85,10 +95,9 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <CardTitle>Dữ liệu</CardTitle>
+          <CardTitle>{t('settings.dataTitle')}</CardTitle>
           <p className="text-sm text-muted">
-            Đơn vị tiền tệ: <strong className="text-fg">{settings.data?.currency ?? 'VND'}</strong>. Dữ liệu được lưu trên máy
-            của bạn trong một tệp SQLite và không gửi đi đâu khác.
+            <Rich i18nKey="settings.dataDescription" values={{ currency: settings.data?.currency ?? 'VND' }} />
           </p>
         </Card>
       </div>

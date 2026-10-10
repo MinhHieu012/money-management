@@ -1,4 +1,5 @@
 import { diffDays, lastDayOfMonth, monthOf } from '../common/date.util';
+import { t } from '../common/i18n';
 import { formatVnd } from '../common/money.util';
 
 export interface AppNotification {
@@ -56,7 +57,7 @@ export function reminderNotifications(
         type: 'DAILY_REMINDER',
         severity: 'info',
         title: reminder.title,
-        message: 'Hôm nay bạn chưa ghi giao dịch nào.',
+        message: t('noTransactionToday'),
         data: { reminderId: reminder.id },
       });
       continue;
@@ -70,18 +71,19 @@ export function reminderNotifications(
     const daysLeft = diffDays(now.date, dueDate);
     if (daysLeft > UPCOMING_DAYS) continue;
 
-    const when =
+    const amount = formatVnd(reminder.amount);
+    const message =
       daysLeft > 0
-        ? `đến hạn sau ${daysLeft} ngày`
+        ? t('paymentDueIn', { amount, days: daysLeft })
         : daysLeft === 0
-          ? 'đến hạn hôm nay'
-          : `đã quá hạn ${-daysLeft} ngày`;
+          ? t('paymentDueToday', { amount })
+          : t('paymentOverdue', { amount, days: -daysLeft });
     notifications.push({
       key: `recurring:${reminder.id}:${month}`,
       type: 'RECURRING_PAYMENT',
       severity: daysLeft < 0 ? 'danger' : daysLeft === 0 ? 'warning' : 'info',
       title: reminder.title,
-      message: `${formatVnd(reminder.amount)} ${when}.`,
+      message,
       data: {
         reminderId: reminder.id,
         amount: reminder.amount,
@@ -97,17 +99,23 @@ export function budgetNotifications(budgets: BudgetInput[]): AppNotification[] {
   return budgets
     .filter((budget) => budget.reachedThreshold !== null)
     .map((budget) => {
-      const name = budget.category?.name ?? 'tổng tháng';
+      const name = budget.category?.name ?? t('budgetOverallName');
       const exceeded = budget.status === 'exceeded';
       return {
         // A higher threshold has a new key, so it shows again after a dismissal.
         key: `budget:${budget.id}:${exceeded ? 'exceeded' : budget.reachedThreshold}`,
         type: 'BUDGET_ALERT' as const,
         severity: exceeded ? ('danger' as const) : ('warning' as const),
-        title: `Ngân sách ${name}`,
+        title: t('budgetAlertTitle', { name }),
         message: exceeded
-          ? `Bạn đã vượt ngân sách ${name} ${formatVnd(budget.spent - budget.amount)}.`
-          : `Bạn đã sử dụng ${budget.reachedThreshold}% ngân sách ${name}.`,
+          ? t('budgetExceeded', {
+              name,
+              amount: formatVnd(budget.spent - budget.amount),
+            })
+          : t('budgetReached', {
+              name,
+              percent: budget.reachedThreshold ?? 0,
+            }),
         data: { budgetId: budget.id, month: budget.month },
       };
     });

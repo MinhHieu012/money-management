@@ -557,6 +557,34 @@ describe('Money Management API (e2e)', () => {
       });
     });
 
+    it('answers in the language the client asks for', async () => {
+      const key = `recurring:${internetId}:2026-10`;
+      const english = await api
+        .get('/api/v1/notifications?date=2026-10-12&time=09:00')
+        .set('Accept-Language', 'en-US,en;q=0.9')
+        .expect(200);
+      expect(
+        (english.body as Notice[]).find((n) => n.key === key),
+      ).toMatchObject({ message: '500,000đ overdue by 2 days.' });
+
+      // A request with a body keeps its language too, and Vietnamese stays the default.
+      const invalid = {
+        ...expense('Nhà ở', 1000, '2026-10-12'),
+        categoryId: 999_999,
+      };
+      const inEnglish = await api
+        .post('/api/v1/transactions')
+        .set('Accept-Language', 'en')
+        .send(invalid)
+        .expect(400);
+      expect(inEnglish.body).toMatchObject({
+        message: 'The category does not exist',
+      });
+      expect(await post('/transactions', invalid, 400)).toMatchObject({
+        message: 'Danh mục không tồn tại',
+      });
+    });
+
     it('hides a dismissed notification but shows the next occurrence', async () => {
       const key = `recurring:${internetId}:2026-10`;
       await post('/notifications/dismiss', { key }, 204);

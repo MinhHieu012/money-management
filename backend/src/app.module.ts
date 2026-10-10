@@ -1,6 +1,7 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { BudgetsModule } from './budgets/budgets.module';
 import { CategoriesModule } from './categories/categories.module';
+import { languageMiddleware } from './common/i18n';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PaymentMethodsModule } from './payment-methods/payment-methods.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -22,4 +23,10 @@ import { TransactionsModule } from './transactions/transactions.module';
     NotificationsModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  // Registered here rather than with app.use(): module middleware runs after the body
+  // parser, which would otherwise drop the request's language on requests with a body.
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(languageMiddleware).forRoutes('*');
+  }
+}

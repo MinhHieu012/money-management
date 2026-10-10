@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ErrorInfo, ReactNode } from 'react'
 import { Component, lazy } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { AppLayout } from './components/AppLayout'
 import { ConfirmProvider } from './components/Modal'
 import { EmptyState, ErrorState } from './components/ui'
 import { TransactionDialogProvider } from './features/transactions/TransactionDialogProvider'
+import i18n from './i18n'
 import { useTheme } from './lib/theme'
 import { ThemeProvider } from './lib/ThemeProvider'
 
@@ -24,6 +26,9 @@ const queryClient = new QueryClient({
     queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
   },
 })
+
+// The server writes notification and error text in the language of the request, so ask again after a switch.
+i18n.on('languageChanged', () => void queryClient.invalidateQueries())
 
 /** Last line of defence: a rendering bug shows a message with a way out instead of a blank page. */
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: unknown }> {
@@ -48,13 +53,14 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: unknown 
 }
 
 function NotFoundPage() {
+  const { t } = useTranslation()
   return (
     <EmptyState
-      title="Không tìm thấy trang"
-      description="Đường dẫn này không tồn tại."
+      title={t('errors.notFoundTitle')}
+      description={t('errors.notFoundDescription')}
       action={
         <Link to="/" className="font-semibold underline underline-offset-4">
-          Về trang tổng quan
+          {t('errors.notFoundHome')}
         </Link>
       }
     />
@@ -63,7 +69,17 @@ function NotFoundPage() {
 
 function ThemedToaster() {
   const { resolved } = useTheme()
-  return <Toaster theme={resolved} position="top-center" richColors closeButton />
+  const { t } = useTranslation()
+  return (
+    <Toaster
+      theme={resolved}
+      position="top-center"
+      richColors
+      closeButton
+      containerAriaLabel={t('notifications.title')}
+      toastOptions={{ closeButtonAriaLabel: t('common.close') }}
+    />
+  )
 }
 
 export default function App() {

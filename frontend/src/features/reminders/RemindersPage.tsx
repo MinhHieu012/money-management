@@ -1,6 +1,7 @@
 import { BellRing, CalendarClock, Clock, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { FormEvent } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
 import { useCategories, useCreateReminder, useDeleteReminder, useReminders, useUpdateReminder } from '../../api/hooks'
@@ -10,12 +11,8 @@ import { Modal, ModalActions } from '../../components/Modal'
 import { Button, Card, CardTitle, EmptyState, Field, IconButton, Input, MoneyInput, PageHeader, QueryView, Segmented, Select, Skeleton } from '../../components/ui'
 import { formatMoney } from '../../lib/money'
 
-const TYPE_OPTIONS = [
-  { value: 'RECURRING_PAYMENT', label: 'Thanh toán định kỳ' },
-  { value: 'DAILY', label: 'Nhắc hằng ngày' },
-] as const
-
 function ReminderForm({ reminder, onDone }: { reminder?: Reminder; onDone: () => void }) {
+  const { t } = useTranslation()
   const categories = useCategories({ type: 'EXPENSE' })
   const create = useCreateReminder()
   const update = useUpdateReminder()
@@ -30,10 +27,10 @@ function ReminderForm({ reminder, onDone }: { reminder?: Reminder; onDone: () =>
 
   const day = Number(dayOfMonth)
   const errors = {
-    title: title.trim() === '' ? 'Nhập nội dung nhắc nhở' : undefined,
-    time: type === 'DAILY' && time === '' ? 'Chọn giờ nhắc' : undefined,
-    amount: type === 'RECURRING_PAYMENT' && (amount === undefined || amount < 1) ? 'Nhập số tiền' : undefined,
-    dayOfMonth: type === 'RECURRING_PAYMENT' && !(Number.isInteger(day) && day >= 1 && day <= 31) ? 'Nhập ngày từ 1 đến 31' : undefined,
+    title: title.trim() === '' ? t('reminders.errorTitle') : undefined,
+    time: type === 'DAILY' && time === '' ? t('reminders.errorTime') : undefined,
+    amount: type === 'RECURRING_PAYMENT' && (amount === undefined || amount < 1) ? t('validation.amountRequired') : undefined,
+    dayOfMonth: type === 'RECURRING_PAYMENT' && !(Number.isInteger(day) && day >= 1 && day <= 31) ? t('reminders.errorDayOfMonth') : undefined,
   }
 
   const submit = async (event: FormEvent) => {
@@ -47,7 +44,7 @@ function ReminderForm({ reminder, onDone }: { reminder?: Reminder; onDone: () =>
     try {
       if (reminder) await update.mutateAsync({ id: reminder.id, ...fields })
       else await create.mutateAsync({ type, ...fields })
-      toast.success(reminder ? 'Đã cập nhật nhắc nhở' : 'Đã tạo nhắc nhở')
+      toast.success(reminder ? t('reminders.updated') : t('reminders.created'))
       onDone()
     } catch (error) {
       toast.error(errorMessage(error))
@@ -58,32 +55,43 @@ function ReminderForm({ reminder, onDone }: { reminder?: Reminder; onDone: () =>
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
-      {!reminder && <Segmented label="Loại nhắc nhở" options={TYPE_OPTIONS} value={type} onChange={setType} className="w-full" />}
+      {!reminder && (
+        <Segmented
+          label={t('reminders.typeLabel')}
+          options={[
+            { value: 'RECURRING_PAYMENT', label: t('reminders.typeRecurring') },
+            { value: 'DAILY', label: t('reminders.typeDaily') },
+          ]}
+          value={type}
+          onChange={setType}
+          className="w-full"
+        />
+      )}
 
-      <Field label="Nội dung" error={shown(errors.title)}>
+      <Field label={t('reminders.formTitle')} error={shown(errors.title)}>
         {(control) => (
-          <Input {...control} value={title} maxLength={100} autoFocus placeholder={type === 'DAILY' ? 'Nhắc bạn nhập chi tiêu hôm nay' : 'Ví dụ: Internet'} onChange={(e) => setTitle(e.target.value)} />
+          <Input {...control} value={title} maxLength={100} autoFocus placeholder={type === 'DAILY' ? t('reminders.formTitleDailyPlaceholder') : t('reminders.formTitleRecurringPlaceholder')} onChange={(e) => setTitle(e.target.value)} />
         )}
       </Field>
 
       {type === 'DAILY' ? (
-        <Field label="Giờ nhắc" error={shown(errors.time)} hint="Chỉ nhắc khi hôm đó bạn chưa ghi giao dịch nào.">
+        <Field label={t('reminders.formTime')} error={shown(errors.time)} hint={t('reminders.formTimeHint')}>
           {(control) => <Input type="time" {...control} value={time} onChange={(e) => setTime(e.target.value)} />}
         </Field>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Số tiền" error={shown(errors.amount)}>
+            <Field label={t('common.amount')} error={shown(errors.amount)}>
               {(control) => <MoneyInput {...control} value={amount} onChange={setAmount} placeholder="0" />}
             </Field>
-            <Field label="Ngày hằng tháng" error={shown(errors.dayOfMonth)}>
+            <Field label={t('reminders.formDayOfMonth')} error={shown(errors.dayOfMonth)}>
               {(control) => <Input type="number" min={1} max={31} {...control} value={dayOfMonth} onChange={(e) => setDayOfMonth(e.target.value)} />}
             </Field>
           </div>
-          <Field label="Danh mục" hint="Dùng để điền sẵn khi bạn ghi nhận khoản thanh toán.">
+          <Field label={t('common.category')} hint={t('reminders.formCategoryHint')}>
             {(control) => (
               <Select {...control} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                <option value="">Không chọn</option>
+                <option value="">{t('reminders.formNoCategory')}</option>
                 {categories.data?.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.icon} {c.name}
@@ -96,9 +104,9 @@ function ReminderForm({ reminder, onDone }: { reminder?: Reminder; onDone: () =>
       )}
 
       <ModalActions>
-        <Button onClick={onDone}>Hủy</Button>
+        <Button onClick={onDone}>{t('common.cancel')}</Button>
         <Button type="submit" variant="primary" loading={create.isPending || update.isPending}>
-          {reminder ? 'Lưu thay đổi' : 'Tạo nhắc nhở'}
+          {reminder ? t('common.saveChanges') : t('reminders.formCreate')}
         </Button>
       </ModalActions>
     </form>
@@ -107,26 +115,26 @@ function ReminderForm({ reminder, onDone }: { reminder?: Reminder; onDone: () =>
 
 /** Lets the user turn on system notifications, which only fire while the app is open in a tab. */
 function BrowserNotificationCard() {
+  const { t } = useTranslation()
   const supported = 'Notification' in window
   const [permission, setPermission] = useState(supported ? Notification.permission : 'denied')
 
   return (
     <Card className="mb-4">
-      <CardTitle>Thông báo trình duyệt</CardTitle>
+      <CardTitle>{t('reminders.browserTitle')}</CardTitle>
       <p className="mb-3 max-w-2xl text-sm text-muted">
-        Nhắc nhở luôn hiện ở biểu tượng chuông phía trên. Nếu bật thêm thông báo trình duyệt, bạn sẽ thấy thông báo của hệ
-        điều hành khi ứng dụng đang mở trong một tab. Khi đã đóng tab thì chưa thể nhận thông báo.
+        {t('reminders.browserDescription')}
       </p>
       {!supported ? (
-        <p className="text-sm">Trình duyệt này không hỗ trợ thông báo.</p>
+        <p className="text-sm">{t('reminders.browserUnsupported')}</p>
       ) : permission === 'granted' ? (
-        <p className="text-sm font-medium text-income">✓ Đã bật thông báo trình duyệt.</p>
+        <p className="text-sm font-medium text-income">{t('reminders.browserGranted')}</p>
       ) : permission === 'denied' ? (
-        <p className="text-sm">Thông báo đang bị chặn. Hãy cho phép lại trong phần cài đặt trang của trình duyệt.</p>
+        <p className="text-sm">{t('reminders.browserDenied')}</p>
       ) : (
         <Button onClick={() => void Notification.requestPermission().then(setPermission)}>
           <BellRing className="size-4" aria-hidden />
-          Bật thông báo trình duyệt
+          {t('reminders.browserEnable')}
         </Button>
       )}
     </Card>
@@ -134,6 +142,7 @@ function BrowserNotificationCard() {
 }
 
 export function RemindersPage() {
+  const { t } = useTranslation()
   const reminders = useReminders()
   const update = useUpdateReminder()
   const remove = useDeleteReminder()
@@ -144,23 +153,23 @@ export function RemindersPage() {
 
   const deleteReminder = async (reminder: Reminder) => {
     const confirmed = await confirm({
-      title: 'Xóa nhắc nhở?',
-      message: `Nhắc nhở "${reminder.title}" sẽ bị xóa.`,
-      confirmLabel: 'Xóa',
+      title: t('reminders.deleteTitle'),
+      message: t('reminders.deleteMessage', { title: reminder.title }),
+      confirmLabel: t('common.delete'),
       danger: true,
     })
-    if (confirmed) remove.mutate(reminder.id, { onSuccess: () => toast.success('Đã xóa nhắc nhở'), onError })
+    if (confirmed) remove.mutate(reminder.id, { onSuccess: () => toast.success(t('reminders.deleted')), onError })
   }
 
   return (
     <>
       <PageHeader
-        title="Nhắc nhở"
-        description="Nhắc ghi chi tiêu mỗi ngày và các khoản phải trả hằng tháng."
+        title={t('reminders.title')}
+        description={t('reminders.description')}
         actions={
           <Button variant="primary" onClick={() => setForm({})}>
             <Plus className="size-4" aria-hidden />
-            Thêm nhắc nhở
+            {t('reminders.add')}
           </Button>
         }
       />
@@ -179,7 +188,7 @@ export function RemindersPage() {
         >
           {(data) =>
             data.length === 0 ? (
-              <EmptyState title="Chưa có nhắc nhở" description="Thêm khoản thanh toán định kỳ như tiền nhà, Internet để không bị quên." />
+              <EmptyState title={t('reminders.emptyTitle')} description={t('reminders.emptyDescription')} />
             ) : (
               <ul className="flex flex-col divide-y divide-line">
                 {data.map((reminder) => {
@@ -193,8 +202,8 @@ export function RemindersPage() {
                         <p className="font-medium break-words">{reminder.title}</p>
                         <p className="text-sm break-words text-muted">
                           {reminder.type === 'DAILY'
-                            ? `Hằng ngày lúc ${reminder.time}`
-                            : `${formatMoney(reminder.amount ?? 0)} · ngày ${reminder.dayOfMonth} hằng tháng${reminder.category ? ` · ${reminder.category.name}` : ''}`}
+                            ? t('reminders.summaryDaily', { time: reminder.time ?? '' })
+                            : `${t('reminders.summaryRecurring', { amount: formatMoney(reminder.amount ?? 0), day: reminder.dayOfMonth ?? 1 })}${reminder.category ? ` · ${reminder.category.name}` : ''}`}
                         </p>
                       </div>
                       {/* On phones the controls take their own line, so the text keeps the full width. */}
@@ -206,13 +215,13 @@ export function RemindersPage() {
                           checked={reminder.enabled}
                           onChange={(e) => update.mutate({ id: reminder.id, enabled: e.target.checked }, { onError })}
                         />
-                        <span>Bật</span>
+                        <span>{t('reminders.enabled')}</span>
                         <span className="sr-only">: {reminder.title}</span>
                       </label>
-                      <IconButton label={`Sửa nhắc nhở ${reminder.title}`} onClick={() => setForm({ reminder })}>
+                      <IconButton label={t('reminders.editItem', { title: reminder.title })} onClick={() => setForm({ reminder })}>
                         <Pencil className="size-4" aria-hidden />
                       </IconButton>
-                      <IconButton label={`Xóa nhắc nhở ${reminder.title}`} onClick={() => void deleteReminder(reminder)}>
+                      <IconButton label={t('reminders.deleteItem', { title: reminder.title })} onClick={() => void deleteReminder(reminder)}>
                         <Trash2 className="size-4" aria-hidden />
                       </IconButton>
                       </div>
@@ -225,7 +234,7 @@ export function RemindersPage() {
         </QueryView>
       </Card>
 
-      <Modal open={form !== null} onClose={() => setForm(null)} title={form?.reminder ? 'Sửa nhắc nhở' : 'Thêm nhắc nhở'}>
+      <Modal open={form !== null} onClose={() => setForm(null)} title={form?.reminder ? t('reminders.editTitle') : t('reminders.add')}>
         {form && <ReminderForm reminder={form.reminder} onDone={() => setForm(null)} />}
       </Modal>
     </>

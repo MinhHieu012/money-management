@@ -1,6 +1,8 @@
 // Dates travel as "YYYY-MM-DD" strings and months as "YYYY-MM", exactly as the API
 // stores them. These helpers pick which range to ask for and how to show it.
 
+import i18n from '../i18n'
+
 const pad = (n: number) => String(n).padStart(2, '0')
 const DAY_MS = 86_400_000
 
@@ -41,16 +43,9 @@ export function monthRange(month: string): DateRange {
   return { from: `${month}-01`, to: `${month}-${pad(lastDay)}` }
 }
 
-export const RANGE_PRESETS = [
-  { id: '7d', label: '7 ngày' },
-  { id: '30d', label: '30 ngày' },
-  { id: 'month', label: 'Tháng này' },
-  { id: '3m', label: '3 tháng' },
-  { id: '6m', label: '6 tháng' },
-  { id: '1y', label: '1 năm' },
-] as const
+export const RANGE_PRESETS = ['7d', '30d', 'month', '3m', '6m', '1y'] as const
 
-export type RangePreset = (typeof RANGE_PRESETS)[number]['id']
+export type RangePreset = (typeof RANGE_PRESETS)[number]
 
 /** Day presets end today; month presets cover whole calendar months up to the current one. */
 export function presetRange(preset: RangePreset, now = today()): DateRange {
@@ -75,38 +70,50 @@ export function presetRange(preset: RangePreset, now = today()): DateRange {
   }
 }
 
+// Display. The patterns live in the translation files (`date.*`), so each language
+// reads naturally: "08/10/2026" and "Tháng 10/2026" in Vietnamese, "Oct 8, 2026" and
+// "October 2026" in English. Dates are parsed and printed in UTC, so the day never shifts.
+
+/** What a pattern can use: the date itself for `datetime(...)`, and its parts for a hand-written pattern. */
+function dateValues(date: string) {
+  const [yyyy, mm, dd] = date.split('-')
+  return { date: new Date(`${date}T00:00:00Z`), dd, mm, m: Number(mm), yyyy }
+}
+
 /** "2026-10-08" -> "08/10/2026" */
 export function formatDate(date: string): string {
-  const [y, m, d] = date.split('-')
-  return `${d}/${m}/${y}`
+  return i18n.t('date.full', dateValues(date))
 }
 
 /** "2026-10-08" -> "08/10" */
 export function formatDayShort(date: string): string {
-  const [, m, d] = date.split('-')
-  return `${d}/${m}`
+  return i18n.t('date.short', dateValues(date))
 }
-
-const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy']
 
 /** Heading for a day in a list: "Hôm nay, 08/10/2026", "Hôm qua, …", "Thứ Ba, …" */
 export function formatDayHeading(date: string, now = today()): string {
-  const day =
+  const label =
     date === now
-      ? 'Hôm nay'
+      ? i18n.t('date.today')
       : date === addDays(now, -1)
-        ? 'Hôm qua'
-        : WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]
-  return `${day}, ${formatDate(date)}`
+        ? i18n.t('date.yesterday')
+        : i18n.t('date.weekday', dateValues(date))
+  return i18n.t('date.dayHeading', { label, date: formatDate(date) })
 }
+
+const monthValues = (month: string) => dateValues(`${month}-01`)
 
 /** "2026-10" -> "Tháng 10/2026" */
 export function formatMonth(month: string): string {
-  const [y, m] = month.split('-')
-  return `Tháng ${Number(m)}/${y}`
+  return i18n.t('date.month', monthValues(month))
+}
+
+/** The month as it reads inside a sentence: "2026-10" -> "tháng 10/2026" */
+export function formatMonthInline(month: string): string {
+  return i18n.t('date.monthInline', monthValues(month))
 }
 
 /** "2026-10" -> "T10" */
 export function formatMonthShort(month: string): string {
-  return `T${Number(month.split('-')[1])}`
+  return i18n.t('date.monthShort', monthValues(month))
 }

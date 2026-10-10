@@ -1,3 +1,5 @@
+import i18n, { currentLanguage } from '../i18n'
+
 const BASE_URL: string = import.meta.env.VITE_API_URL || '/api/v1'
 
 export class ApiError extends Error {
@@ -30,17 +32,23 @@ function buildUrl(path: string, params?: Params): string {
   return `${BASE_URL}${path}${qs ? `?${qs}` : ''}`
 }
 
-/** Calls the API and returns the parsed body. Every failure becomes an ApiError with a message fit to show the user. */
+/**
+ * Calls the API and returns the parsed body. Every failure becomes an ApiError with a message fit to show the user.
+ * The interface language goes along, so messages the server writes (errors, notifications) come back in it.
+ */
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   let response: Response
   try {
     response = await fetch(buildUrl(path, options.params), {
       method: options.method ?? 'GET',
-      headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: {
+        'Accept-Language': currentLanguage(),
+        ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     })
   } catch {
-    throw new ApiError(0, 'Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.')
+    throw new ApiError(0, i18n.t('errors.network'))
   }
 
   const text = await response.text()
@@ -55,11 +63,16 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     const errorBody = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
     const raw = errorBody.message
     const message = Array.isArray(raw) ? raw.join('; ') : typeof raw === 'string' ? raw : ''
-    throw new ApiError(response.status, message || `Máy chủ trả về lỗi ${response.status}`, errorBody)
+    throw new ApiError(response.status, message, errorBody)
   }
   return body as T
 }
 
+/** Text for an error. The app's own messages are translated when shown, so they follow a language switch. */
 export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Đã có lỗi xảy ra'
+  if (error instanceof ApiError) {
+    if (error.status === 0) return i18n.t('errors.network')
+    return error.message || i18n.t('errors.server', { status: error.status })
+  }
+  return error instanceof Error ? error.message : i18n.t('errors.unknown')
 }

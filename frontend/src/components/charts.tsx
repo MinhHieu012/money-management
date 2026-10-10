@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Bar, BarChart, CartesianGrid, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { CategoryStats, Granularity, SeriesPoint } from '../api/types'
 import { formatDate, formatDayShort, formatMonth, formatMonthShort } from '../lib/date'
@@ -13,15 +14,16 @@ const TOOLTIP_STYLE = {
 }
 const AXIS_TICK = { fill: 'var(--muted)', fontSize: 12 }
 const SERIES = {
-  income: { name: 'Thu nhập', color: 'var(--income)' },
-  expense: { name: 'Chi tiêu', color: 'var(--expense)' },
-}
+  income: { name: 'common.income', color: 'var(--income)' },
+  expense: { name: 'common.expense', color: 'var(--expense)' },
+} as const
 
 const shortLabel = (granularity: Granularity) => (granularity === 'day' ? formatDayShort : formatMonthShort)
 const longLabel = (granularity: Granularity) => (granularity === 'day' ? formatDate : formatMonth)
 
 /** Donut of spending per category with the total in the middle. Pair it with a text list of the same data. */
 export function CategoryDonut({ stats }: { stats: CategoryStats }) {
+  const { t } = useTranslation()
   const data = stats.items.map((item) => ({
     name: item.category.name,
     value: item.amount,
@@ -36,7 +38,7 @@ export function CategoryDonut({ stats }: { stats: CategoryStats }) {
         </PieChart>
       </ResponsiveContainer>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-xs text-muted">Tổng</span>
+        <span className="text-xs text-muted">{t('statistics.chartTotal')}</span>
         <span className="tabular text-lg font-bold">{formatCompact(stats.total)}</span>
       </div>
     </div>
@@ -54,6 +56,7 @@ interface SeriesChartProps {
 
 /** Bars per day or month. A visually hidden table carries the same numbers for assistive tech. */
 export function SeriesChart({ points, granularity, series, label }: SeriesChartProps) {
+  const { t } = useTranslation()
   const short = shortLabel(granularity)
   const long = longLabel(granularity)
   return (
@@ -72,7 +75,7 @@ export function SeriesChart({ points, granularity, series, label }: SeriesChartP
             />
             {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 13 }} />}
             {series.map((key) => (
-              <Bar key={key} dataKey={key} name={SERIES[key].name} fill={SERIES[key].color} radius={[4, 4, 0, 0]} maxBarSize={32} isAnimationActive={false} />
+              <Bar key={key} dataKey={key} name={t(SERIES[key].name)} fill={SERIES[key].color} radius={[4, 4, 0, 0]} maxBarSize={32} isAnimationActive={false} />
             ))}
           </BarChart>
         </ResponsiveContainer>
@@ -81,10 +84,10 @@ export function SeriesChart({ points, granularity, series, label }: SeriesChartP
         <caption>{label}</caption>
         <thead>
           <tr>
-            <th scope="col">Kỳ</th>
+            <th scope="col">{t('statistics.chartPeriod')}</th>
             {series.map((key) => (
               <th key={key} scope="col">
-                {SERIES[key].name}
+                {t(SERIES[key].name)}
               </th>
             ))}
           </tr>

@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
@@ -23,6 +24,7 @@ import {
   Input,
   PageHeader,
   QueryView,
+  Rich,
   Segmented,
   Select,
   SignedAmount,
@@ -36,18 +38,9 @@ import { TransactionItem } from './TransactionItem'
 
 const PAGE_SIZE = 20
 
-const TYPE_OPTIONS = [
-  { value: '', label: 'Tất cả' },
-  { value: 'EXPENSE', label: 'Chi' },
-  { value: 'INCOME', label: 'Thu' },
-] as const
+type TypeFilter = '' | TransactionType
 
-const SORT_OPTIONS: { value: TransactionSort; label: string }[] = [
-  { value: 'date_desc', label: 'Mới nhất' },
-  { value: 'date_asc', label: 'Cũ nhất' },
-  { value: 'amount_desc', label: 'Số tiền giảm dần' },
-  { value: 'amount_asc', label: 'Số tiền tăng dần' },
-]
+const SORTS: TransactionSort[] = ['date_desc', 'date_asc', 'amount_desc', 'amount_asc']
 
 /** Everything that narrows the list. The search text is handled apart from the rest on phones. */
 const FILTER_KEYS = ['type', 'from', 'to', 'categoryId', 'paymentMethodId'] as const
@@ -60,8 +53,9 @@ interface DetailDialogProps {
 }
 
 function DetailDialog({ transaction: t, onClose, onEdit, onDelete }: DetailDialogProps) {
+  const { t: translate } = useTranslation()
   return (
-    <Modal open={t !== null} onClose={onClose} title="Chi tiết giao dịch">
+    <Modal open={t !== null} onClose={onClose} title={translate('transactions.detailTitle')}>
       {t && (
         <>
           <div className="mb-5 flex items-center gap-3">
@@ -72,29 +66,29 @@ function DetailDialog({ transaction: t, onClose, onEdit, onDelete }: DetailDialo
             </div>
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
-            <dt className="text-muted">Loại</dt>
-            <dd>{t.type === 'INCOME' ? 'Khoản thu' : 'Khoản chi'}</dd>
-            <dt className="text-muted">Danh mục</dt>
+            <dt className="text-muted">{translate('transactions.detailType')}</dt>
+            <dd>{t.type === 'INCOME' ? translate('transactions.typeIncome') : translate('transactions.typeExpense')}</dd>
+            <dt className="text-muted">{translate('common.category')}</dt>
             <dd>{t.category.name}</dd>
-            <dt className="text-muted">Thời gian</dt>
+            <dt className="text-muted">{translate('transactions.detailTime')}</dt>
             <dd>
               {formatDate(t.date)} {t.time ?? ''}
             </dd>
-            <dt className="text-muted">Phương thức</dt>
+            <dt className="text-muted">{translate('transactions.detailMethod')}</dt>
             <dd>
               {t.paymentMethod.icon} {t.paymentMethod.name}
             </dd>
-            <dt className="text-muted">Ghi chú</dt>
+            <dt className="text-muted">{translate('transactions.formNote')}</dt>
             <dd className="break-words">{t.note || '—'}</dd>
           </dl>
           <ModalActions>
             <Button onClick={() => onDelete(t)}>
               <Trash2 className="size-4" aria-hidden />
-              Xóa
+              {translate('common.delete')}
             </Button>
             <Button variant="primary" onClick={() => onEdit(t)}>
               <Pencil className="size-4" aria-hidden />
-              Sửa
+              {translate('common.edit')}
             </Button>
           </ModalActions>
         </>
@@ -115,6 +109,7 @@ function groupByDate(transactions: Transaction[]): { date: string; items: Transa
 }
 
 export function TransactionsPage() {
+  const { t: translate } = useTranslation()
   // Filters live in the URL, so a filtered view survives reloads and the back button.
   const [params, setParams] = useSearchParams()
   const [detail, setDetail] = useState<Transaction | null>(null)
@@ -181,23 +176,23 @@ export function TransactionsPage() {
 
   const deleteTransaction = async (t: Transaction) => {
     const confirmed = await confirm({
-      title: 'Xóa giao dịch?',
+      title: translate('transactions.deleteTitle'),
       message: (
-        <>
-          <strong className="text-fg">{t.note || t.category.name}</strong> ({formatSigned(t.type, t.amount)}) sẽ bị xóa
-          khỏi danh sách và các thống kê.
-        </>
+        <Rich
+          i18nKey="transactions.deleteMessage"
+          values={{ title: t.note || t.category.name, amount: formatSigned(t.type, t.amount) }}
+        />
       ),
-      confirmLabel: 'Xóa',
+      confirmLabel: translate('common.delete'),
       danger: true,
     })
     if (!confirmed) return
     try {
       await remove.mutateAsync(t.id)
       setDetail(null)
-      toast.success('Đã xóa giao dịch', {
+      toast.success(translate('transactions.deleted'), {
         action: {
-          label: 'Hoàn tác',
+          label: translate('transactions.undo'),
           onClick: () => restore.mutate(t.id, { onError: (error) => toast.error(errorMessage(error)) }),
         },
       })
@@ -216,8 +211,8 @@ export function TransactionsPage() {
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
       <Input
         type="search"
-        aria-label="Tìm theo ghi chú hoặc danh mục"
-        placeholder="Tìm giao dịch"
+        aria-label={translate('transactions.searchLabel')}
+        placeholder={translate('transactions.searchPlaceholder')}
         className="pl-9"
         value={search}
         onChange={(event) => onSearch(event.target.value)}
@@ -227,9 +222,13 @@ export function TransactionsPage() {
 
   const typeFilter = (
     <Segmented
-      label="Loại giao dịch"
-      options={TYPE_OPTIONS}
-      value={(params.get('type') ?? '') as (typeof TYPE_OPTIONS)[number]['value']}
+      label={translate('transactions.typeLabel')}
+      options={[
+        { value: '', label: translate('common.all') },
+        { value: 'EXPENSE', label: translate('common.expenseShort') },
+        { value: 'INCOME', label: translate('common.incomeShort') },
+      ]}
+      value={(params.get('type') ?? '') as TypeFilter}
       onChange={(value) => setParam('type', value)}
       className="max-md:w-full"
     />
@@ -238,7 +237,7 @@ export function TransactionsPage() {
   // The same fields serve the inline bar on wide screens and the bottom sheet on phones.
   const filterFields = (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      <Field label="Tháng" className="max-md:col-span-2">
+      <Field label={translate('common.month')} className="max-md:col-span-2">
         {(control) => (
           <Input
             type="month"
@@ -248,35 +247,34 @@ export function TransactionsPage() {
           />
         )}
       </Field>
-      <Field label="Từ ngày">
+      <Field label={translate('common.fromDate')}>
         {(control) => (
           <Input type="date" {...control} value={query.from ?? ''} max={query.to} onChange={(event) => setParam('from', event.target.value)} />
         )}
       </Field>
-      <Field label="Đến ngày">
+      <Field label={translate('common.toDate')}>
         {(control) => (
           <Input type="date" {...control} value={query.to ?? ''} min={query.from} onChange={(event) => setParam('to', event.target.value)} />
         )}
       </Field>
-      <Field label="Danh mục" className="max-md:col-span-2">
+      <Field label={translate('common.category')} className="max-md:col-span-2">
         {(control) => (
           <Select {...control} value={params.get('categoryId') ?? ''} onChange={(event) => setParam('categoryId', event.target.value)}>
-            <option value="">Tất cả</option>
+            <option value="">{translate('common.all')}</option>
             {categories.data
               ?.filter((c) => !query.type || c.type === query.type)
               .map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.icon} {c.name}
-                  {c.archived ? ' (đã lưu trữ)' : ''}
+                  {c.archived ? translate('transactions.archivedOption', { name: `${c.icon} ${c.name}` }) : `${c.icon} ${c.name}`}
                 </option>
               ))}
           </Select>
         )}
       </Field>
-      <Field label="Phương thức" className="max-md:col-span-2">
+      <Field label={translate('transactions.detailMethod')} className="max-md:col-span-2">
         {(control) => (
           <Select {...control} value={params.get('paymentMethodId') ?? ''} onChange={(event) => setParam('paymentMethodId', event.target.value)}>
-            <option value="">Tất cả</option>
+            <option value="">{translate('common.all')}</option>
             {methods.data?.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.icon} {m.name}
@@ -285,12 +283,12 @@ export function TransactionsPage() {
           </Select>
         )}
       </Field>
-      <Field label="Sắp xếp" className="max-md:col-span-2">
+      <Field label={translate('transactions.sortLabel')} className="max-md:col-span-2">
         {(control) => (
           <Select {...control} value={query.sort} onChange={(event) => setParam('sort', event.target.value === 'date_desc' ? '' : event.target.value)}>
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
+            {SORTS.map((sort) => (
+              <option key={sort} value={sort}>
+                {translate(`transactions.sort.${sort}`)}
               </option>
             ))}
           </Select>
@@ -309,10 +307,10 @@ export function TransactionsPage() {
       actions={
         isWide && (
           <>
-            <IconButton label={`Sửa: ${t.note || t.category.name}`} onClick={() => editTransaction(t)}>
+            <IconButton label={translate('transactions.editItem', { title: t.note || t.category.name })} onClick={() => editTransaction(t)}>
               <Pencil className="size-4" aria-hidden />
             </IconButton>
-            <IconButton label={`Xóa: ${t.note || t.category.name}`} onClick={() => void deleteTransaction(t)}>
+            <IconButton label={translate('transactions.deleteItem', { title: t.note || t.category.name })} onClick={() => void deleteTransaction(t)}>
               <Trash2 className="size-4" aria-hidden />
             </IconButton>
           </>
@@ -323,7 +321,7 @@ export function TransactionsPage() {
 
   return (
     <>
-      <PageHeader title="Giao dịch" description="Toàn bộ lịch sử thu chi của bạn." />
+      <PageHeader title={translate('transactions.title')} description={translate('transactions.description')} />
 
       {isWide ? (
         <Card className="mb-4">
@@ -335,7 +333,7 @@ export function TransactionsPage() {
           {hasFilters && (
             <Button size="sm" variant="ghost" className="mt-3" onClick={clearFilters}>
               <X className="size-4" aria-hidden />
-              Xóa bộ lọc
+              {translate('transactions.clearFilters')}
             </Button>
           )}
         </Card>
@@ -344,28 +342,28 @@ export function TransactionsPage() {
           {searchBox}
           <Button onClick={() => setSheetOpen(true)} aria-haspopup="dialog" className="shrink-0">
             <SlidersHorizontal className="size-4" aria-hidden />
-            Bộ lọc
+            {translate('transactions.filters')}
             {activeFilters > 0 && (
               <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-fg px-1.5 text-xs text-bg">
                 {activeFilters}
-                <span className="sr-only"> đang áp dụng</span>
+                <span className="sr-only"> {translate('transactions.filtersApplied')}</span>
               </span>
             )}
           </Button>
         </div>
       )}
 
-      <Modal open={sheetOpen && !isWide} onClose={() => setSheetOpen(false)} title="Bộ lọc">
+      <Modal open={sheetOpen && !isWide} onClose={() => setSheetOpen(false)} title={translate('transactions.filters')}>
         <div className="flex flex-col gap-4">
           {typeFilter}
           {filterFields}
         </div>
         <ModalActions>
           <Button onClick={clearFilters} disabled={!hasFilters}>
-            Xóa bộ lọc
+            {translate('transactions.clearFilters')}
           </Button>
           <Button variant="primary" onClick={() => setSheetOpen(false)}>
-            Xem kết quả
+            {translate('transactions.showResults')}
           </Button>
         </ModalActions>
       </Modal>
@@ -386,18 +384,18 @@ export function TransactionsPage() {
             if (data.length === 0) {
               return hasFilters ? (
                 <EmptyState
-                  title="Không có giao dịch phù hợp"
-                  description="Thử đổi từ khóa hoặc nới bộ lọc."
-                  action={<Button onClick={clearFilters}>Xóa bộ lọc</Button>}
+                  title={translate('transactions.noMatchTitle')}
+                  description={translate('transactions.noMatchDescription')}
+                  action={<Button onClick={clearFilters}>{translate('transactions.clearFilters')}</Button>}
                 />
               ) : (
                 <EmptyState
-                  title="Chưa có giao dịch nào"
-                  description="Ghi lại khoản thu hoặc khoản chi đầu tiên để bắt đầu theo dõi."
+                  title={translate('transactions.emptyTitle')}
+                  description={translate('transactions.emptyDescription')}
                   action={
                     <Button variant="primary" onClick={() => openTransaction()}>
                       <Plus className="size-4" aria-hidden />
-                      Thêm giao dịch
+                      {translate('common.addTransaction')}
                     </Button>
                   }
                 />
@@ -406,7 +404,7 @@ export function TransactionsPage() {
             return (
               <>
                 <p className="mb-2 text-sm text-muted" aria-live="polite">
-                  {meta.total} giao dịch
+                  {translate('transactions.count', { count: meta.total })}
                 </p>
                 {sortedByDate ? (
                   <div className="flex flex-col gap-3">
@@ -421,14 +419,14 @@ export function TransactionsPage() {
                   <ul className="-mx-2 flex flex-col">{data.map(row)}</ul>
                 )}
                 {pageCount > 1 && (
-                  <nav aria-label="Phân trang" className="mt-4 flex items-center justify-center gap-3">
-                    <IconButton label="Trang trước" disabled={page <= 1} onClick={() => setParam('page', String(page - 1))}>
+                  <nav aria-label={translate('transactions.pagination')} className="mt-4 flex items-center justify-center gap-3">
+                    <IconButton label={translate('transactions.previousPage')} disabled={page <= 1} onClick={() => setParam('page', String(page - 1))}>
                       <ChevronLeft className="size-5" aria-hidden />
                     </IconButton>
                     <span className="text-sm">
-                      Trang {meta.page} / {pageCount}
+                      {translate('transactions.pageOf', { page: meta.page, total: pageCount })}
                     </span>
-                    <IconButton label="Trang sau" disabled={page >= pageCount} onClick={() => setParam('page', String(page + 1))}>
+                    <IconButton label={translate('transactions.nextPage')} disabled={page >= pageCount} onClick={() => setParam('page', String(page + 1))}>
                       <ChevronRight className="size-5" aria-hidden />
                     </IconButton>
                   </nav>

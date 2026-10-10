@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { FormEvent } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ApiError, errorMessage } from '../../api/client'
 import {
@@ -15,19 +16,17 @@ import {
 import type { Category, TransactionType } from '../../api/types'
 import { useConfirm } from '../../components/confirm'
 import { Modal, ModalActions } from '../../components/Modal'
-import { Button, Card, CategoryIcon, EmptyState, Field, IconButton, Input, PageHeader, QueryView, Segmented, Select, Skeleton } from '../../components/ui'
+import { Button, Card, CategoryIcon, EmptyState, Field, IconButton, Input, PageHeader, QueryView, Rich, Segmented, Select, Skeleton } from '../../components/ui'
 import { formatMonth, monthOf, monthRange, today } from '../../lib/date'
 import { formatMoney } from '../../lib/money'
 
-const TYPE_OPTIONS = [
-  { value: 'EXPENSE', label: 'Chi tiêu' },
-  { value: 'INCOME', label: 'Thu nhập' },
-] as const
+const NAME_MAX = 50
 
 const ICONS = ['🍜', '☕', '🛒', '🚗', '⛽', '🏠', '💡', '🛍️', '👕', '💊', '🏥', '🎮', '🎬', '✈️', '📚', '🎓', '💰', '📈', '💼', '🎁', '💵', '🐶', '👶', '💪', '📱', '🧾', '🎉', '📦']
 const COLORS = ['#F97316', '#EF4444', '#EC4899', '#8B5CF6', '#3B82F6', '#14B8A6', '#22C55E', '#EAB308', '#92400E', '#64748B']
 
 function CategoryForm({ category, type, onDone }: { category?: Category; type: TransactionType; onDone: () => void }) {
+  const { t } = useTranslation()
   const create = useCreateCategory()
   const update = useUpdateCategory()
   const [name, setName] = useState(category?.name ?? '')
@@ -35,7 +34,7 @@ function CategoryForm({ category, type, onDone }: { category?: Category; type: T
   const [color, setColor] = useState(category?.color ?? COLORS[0])
   const [submitted, setSubmitted] = useState(false)
 
-  const nameError = name.trim() === '' ? 'Nhập tên danh mục' : name.trim().length > 50 ? 'Tên tối đa 50 ký tự' : undefined
+  const nameError = name.trim() === '' ? t('categories.errorName') : name.trim().length > NAME_MAX ? t('categories.errorNameLength', { max: NAME_MAX }) : undefined
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -45,10 +44,10 @@ function CategoryForm({ category, type, onDone }: { category?: Category; type: T
     try {
       if (category) await update.mutateAsync({ id: category.id, ...values })
       else await create.mutateAsync({ ...values, type })
-      toast.success(category ? 'Đã cập nhật danh mục' : 'Đã tạo danh mục')
+      toast.success(category ? t('categories.updated') : t('categories.created'))
       onDone()
     } catch (error) {
-      toast.error(error instanceof ApiError && error.status === 409 ? 'Đã có danh mục trùng tên (có thể đang được lưu trữ)' : errorMessage(error))
+      toast.error(error instanceof ApiError && error.status === 409 ? t('categories.errorDuplicate') : errorMessage(error))
     }
   }
 
@@ -56,13 +55,13 @@ function CategoryForm({ category, type, onDone }: { category?: Category; type: T
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
         <CategoryIcon icon={icon} color={color} className="size-12 text-2xl" />
-        <Field label="Tên danh mục" error={submitted ? nameError : undefined} className="flex-1">
-          {(control) => <Input {...control} value={name} maxLength={50} autoFocus onChange={(e) => setName(e.target.value)} />}
+        <Field label={t('categories.formName')} error={submitted ? nameError : undefined} className="flex-1">
+          {(control) => <Input {...control} value={name} maxLength={NAME_MAX} autoFocus onChange={(e) => setName(e.target.value)} />}
         </Field>
       </div>
 
       <fieldset>
-        <legend className="mb-1.5 text-sm font-medium">Biểu tượng</legend>
+        <legend className="mb-1.5 text-sm font-medium">{t('categories.formIcon')}</legend>
         <div className="flex flex-wrap gap-1.5">
           {ICONS.map((option) => (
             <label
@@ -72,7 +71,7 @@ function CategoryForm({ category, type, onDone }: { category?: Category; type: T
                 option === icon ? 'border-fg bg-surface-2' : 'border-transparent hover:bg-surface-2',
               )}
             >
-              <input type="radio" name="icon" className="sr-only" aria-label={`Biểu tượng ${option}`} checked={option === icon} onChange={() => setIcon(option)} />
+              <input type="radio" name="icon" className="sr-only" aria-label={t('categories.formIconOption', { icon: option })} checked={option === icon} onChange={() => setIcon(option)} />
               <span aria-hidden>{option}</span>
             </label>
           ))}
@@ -80,7 +79,7 @@ function CategoryForm({ category, type, onDone }: { category?: Category; type: T
       </fieldset>
 
       <fieldset>
-        <legend className="mb-1.5 text-sm font-medium">Màu</legend>
+        <legend className="mb-1.5 text-sm font-medium">{t('categories.formColor')}</legend>
         <div className="flex flex-wrap items-center gap-2">
           {COLORS.map((option) => (
             <label
@@ -91,17 +90,17 @@ function CategoryForm({ category, type, onDone }: { category?: Category; type: T
               )}
               style={{ backgroundColor: option }}
             >
-              <input type="radio" name="color" className="sr-only" aria-label={`Màu ${option}`} checked={option === color} onChange={() => setColor(option)} />
+              <input type="radio" name="color" className="sr-only" aria-label={t('categories.formColorOption', { color: option })} checked={option === color} onChange={() => setColor(option)} />
             </label>
           ))}
-          <input type="color" aria-label="Màu tùy chọn" value={color} onChange={(e) => setColor(e.target.value)} className="size-8 cursor-pointer rounded-full bg-transparent" />
+          <input type="color" aria-label={t('categories.formCustomColor')} value={color} onChange={(e) => setColor(e.target.value)} className="size-8 cursor-pointer rounded-full bg-transparent" />
         </div>
       </fieldset>
 
       <ModalActions>
-        <Button onClick={onDone}>Hủy</Button>
+        <Button onClick={onDone}>{t('common.cancel')}</Button>
         <Button type="submit" variant="primary" loading={create.isPending || update.isPending}>
-          {category ? 'Lưu thay đổi' : 'Tạo danh mục'}
+          {category ? t('common.saveChanges') : t('categories.formCreate')}
         </Button>
       </ModalActions>
     </form>
@@ -117,6 +116,7 @@ interface InUseDialogProps {
 
 /** A category with transactions is never deleted outright: archive it, or move the transactions first. */
 function InUseForm({ target, others, onDone }: InUseDialogProps) {
+  const { t } = useTranslation()
   const archive = useArchiveCategory()
   const remove = useDeleteCategory()
   const [reassignTo, setReassignTo] = useState('')
@@ -134,28 +134,25 @@ function InUseForm({ target, others, onDone }: InUseDialogProps) {
   return (
     <div className="flex flex-col gap-5 text-sm">
       <p className="text-muted">
-        <strong className="text-fg">
-          {category.icon} {category.name}
-        </strong>{' '}
-        đang có {transactionCount} giao dịch, nên không thể xóa ngay. Hãy chọn một trong hai cách:
+        <Rich i18nKey="categories.inUseIntro" count={transactionCount} values={{ name: `${category.icon} ${category.name}` }} />
       </p>
 
       <div className="rounded-xl border border-line p-4">
-        <p className="font-semibold">Lưu trữ danh mục</p>
-        <p className="mt-1 mb-3 text-muted">Danh mục ẩn khỏi form nhập, các giao dịch cũ và thống kê giữ nguyên. Có thể khôi phục bất cứ lúc nào.</p>
-        <Button loading={archive.isPending} onClick={() => void run(archive.mutateAsync({ id: category.id, archived: true }), 'Đã lưu trữ danh mục')}>
+        <p className="font-semibold">{t('categories.archiveTitle')}</p>
+        <p className="mt-1 mb-3 text-muted">{t('categories.archiveDescription')}</p>
+        <Button loading={archive.isPending} onClick={() => void run(archive.mutateAsync({ id: category.id, archived: true }), t('categories.archived'))}>
           <Archive className="size-4" aria-hidden />
-          Lưu trữ
+          {t('categories.archiveAction')}
         </Button>
       </div>
 
       <div className="rounded-xl border border-line p-4">
-        <p className="font-semibold">Chuyển giao dịch rồi xóa</p>
-        <p className="mt-1 mb-3 text-muted">Toàn bộ giao dịch được chuyển sang danh mục khác, sau đó danh mục này bị xóa hẳn.</p>
+        <p className="font-semibold">{t('categories.reassignTitle')}</p>
+        <p className="mt-1 mb-3 text-muted">{t('categories.reassignDescription')}</p>
         <div className="flex flex-wrap gap-2">
-          <Select aria-label="Danh mục nhận giao dịch" className="min-w-40 flex-1" value={reassignTo} onChange={(e) => setReassignTo(e.target.value)}>
+          <Select aria-label={t('categories.reassignLabel')} className="min-w-40 flex-1" value={reassignTo} onChange={(e) => setReassignTo(e.target.value)}>
             <option value="" disabled>
-              Chọn danh mục nhận
+              {t('categories.reassignPlaceholder')}
             </option>
             {others.map((c) => (
               <option key={c.id} value={c.id}>
@@ -167,10 +164,10 @@ function InUseForm({ target, others, onDone }: InUseDialogProps) {
             variant="danger"
             disabled={reassignTo === ''}
             loading={remove.isPending}
-            onClick={() => void run(remove.mutateAsync({ id: category.id, reassignTo: Number(reassignTo) }), 'Đã chuyển giao dịch và xóa danh mục')}
+            onClick={() => void run(remove.mutateAsync({ id: category.id, reassignTo: Number(reassignTo) }), t('categories.reassigned'))}
           >
             <Trash2 className="size-4" aria-hidden />
-            Chuyển và xóa
+            {t('categories.reassignAction')}
           </Button>
         </div>
       </div>
@@ -179,6 +176,7 @@ function InUseForm({ target, others, onDone }: InUseDialogProps) {
 }
 
 export function CategoriesPage() {
+  const { t } = useTranslation()
   const [type, setType] = useState<TransactionType>('EXPENSE')
   const [form, setForm] = useState<{ category?: Category } | null>(null)
   const [inUse, setInUse] = useState<InUseDialogProps['target'] | null>(null)
@@ -193,23 +191,15 @@ export function CategoriesPage() {
 
   const deleteCategory = async (category: Category) => {
     const confirmed = await confirm({
-      title: 'Xóa danh mục?',
-      message: (
-        <>
-          Bạn sắp xóa danh mục{' '}
-          <strong className="text-fg">
-            {category.icon} {category.name}
-          </strong>
-          .
-        </>
-      ),
-      confirmLabel: 'Xóa',
+      title: t('categories.deleteTitle'),
+      message: <Rich i18nKey="categories.deleteMessage" values={{ name: `${category.icon} ${category.name}` }} />,
+      confirmLabel: t('common.delete'),
       danger: true,
     })
     if (!confirmed) return
     try {
       await remove.mutateAsync({ id: category.id })
-      toast.success('Đã xóa danh mục')
+      toast.success(t('categories.deleted'))
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         setInUse({ category, transactionCount: Number(error.body.transactionCount) })
@@ -222,23 +212,32 @@ export function CategoriesPage() {
   const restore = (category: Category) =>
     archive.mutate(
       { id: category.id, archived: false },
-      { onSuccess: () => toast.success('Đã khôi phục danh mục'), onError: (error) => toast.error(errorMessage(error)) },
+      { onSuccess: () => toast.success(t('categories.restored')), onError: (error) => toast.error(errorMessage(error)) },
     )
 
   return (
     <>
       <PageHeader
-        title="Danh mục"
-        description="Nhóm các khoản thu chi để biết tiền đến từ đâu và đi đâu."
+        title={t('categories.title')}
+        description={t('categories.description')}
         actions={
           <Button variant="primary" onClick={() => setForm({})}>
             <Plus className="size-4" aria-hidden />
-            Thêm danh mục
+            {t('categories.add')}
           </Button>
         }
       />
 
-      <Segmented label="Loại danh mục" options={TYPE_OPTIONS} value={type} onChange={setType} className="mb-4" />
+      <Segmented
+        label={t('categories.typeLabel')}
+        options={[
+          { value: 'EXPENSE', label: t('common.expense') },
+          { value: 'INCOME', label: t('common.income') },
+        ]}
+        value={type}
+        onChange={setType}
+        className="mb-4"
+      />
 
       <QueryView
         query={categories}
@@ -257,7 +256,7 @@ export function CategoriesPage() {
             <>
               {active.length === 0 ? (
                 <Card>
-                  <EmptyState title="Chưa có danh mục nào" description="Tạo danh mục để phân loại giao dịch." />
+                  <EmptyState title={t('categories.emptyTitle')} description={t('categories.emptyDescription')} />
                 </Card>
               ) : (
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -270,10 +269,10 @@ export function CategoriesPage() {
                           {formatMonth(month)}: {formatMoney(amountOf(category.id))}
                         </p>
                       </div>
-                      <IconButton label={`Sửa danh mục ${category.name}`} onClick={() => setForm({ category })}>
+                      <IconButton label={t('categories.editItem', { name: category.name })} onClick={() => setForm({ category })}>
                         <Pencil className="size-4" aria-hidden />
                       </IconButton>
-                      <IconButton label={`Xóa danh mục ${category.name}`} onClick={() => void deleteCategory(category)}>
+                      <IconButton label={t('categories.deleteItem', { name: category.name })} onClick={() => void deleteCategory(category)}>
                         <Trash2 className="size-4" aria-hidden />
                       </IconButton>
                     </li>
@@ -283,7 +282,7 @@ export function CategoriesPage() {
 
               {archived.length > 0 && (
                 <section className="mt-8">
-                  <h2 className="mb-3 text-base font-semibold">Đã lưu trữ</h2>
+                  <h2 className="mb-3 text-base font-semibold">{t('categories.archivedTitle')}</h2>
                   <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {archived.map((category) => (
                       <li key={category.id} className="flex min-w-0 items-center gap-3 rounded-2xl border border-dashed border-line p-4">
@@ -291,7 +290,7 @@ export function CategoriesPage() {
                         <p className="min-w-0 flex-1 truncate font-medium text-muted">{category.name}</p>
                         <Button size="sm" onClick={() => restore(category)}>
                           <ArchiveRestore className="size-4" aria-hidden />
-                          Khôi phục
+                          {t('categories.restore')}
                         </Button>
                       </li>
                     ))}
@@ -299,7 +298,7 @@ export function CategoriesPage() {
                 </section>
               )}
 
-              <Modal open={inUse !== null} onClose={() => setInUse(null)} title="Danh mục đang được sử dụng">
+              <Modal open={inUse !== null} onClose={() => setInUse(null)} title={t('categories.inUseTitle')}>
                 {inUse && (
                   <InUseForm
                     target={inUse}
@@ -313,7 +312,7 @@ export function CategoriesPage() {
         }}
       </QueryView>
 
-      <Modal open={form !== null} onClose={() => setForm(null)} title={form?.category ? 'Sửa danh mục' : `Thêm danh mục ${type === 'EXPENSE' ? 'chi tiêu' : 'thu nhập'}`}>
+      <Modal open={form !== null} onClose={() => setForm(null)} title={form?.category ? t('categories.editTitle') : type === 'EXPENSE' ? t('categories.addExpenseTitle') : t('categories.addIncomeTitle')}>
         {form && <CategoryForm category={form.category} type={type} onDone={() => setForm(null)} />}
       </Modal>
     </>

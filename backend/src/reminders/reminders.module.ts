@@ -31,6 +31,7 @@ import type { ReminderType } from '../common/constants';
 import { CurrentUserId } from '../common/current-user.decorator';
 import { toNumber } from '../common/money.util';
 import { IsTime } from '../common/validators';
+import { t } from '../common/i18n';
 import { PrismaService } from '../prisma/prisma.service';
 
 export class CreateReminderDto {
@@ -125,7 +126,7 @@ export class RemindersService {
     const current = await this.prisma.reminder.findFirst({
       where: { id, userId },
     });
-    if (!current) throw new NotFoundException('Không tìm thấy nhắc nhở');
+    if (!current) throw new NotFoundException(t('reminderNotFound'));
 
     const data = await this.normalize(userId, current.type as ReminderType, {
       time: dto.time === undefined ? current.time : dto.time,
@@ -154,7 +155,7 @@ export class RemindersService {
     const { count } = await this.prisma.reminder.deleteMany({
       where: { id, userId },
     });
-    if (count === 0) throw new NotFoundException('Không tìm thấy nhắc nhở');
+    if (count === 0) throw new NotFoundException(t('reminderNotFound'));
   }
 
   /** Checks the fields each reminder type requires and drops the ones it does not use. */
@@ -168,7 +169,7 @@ export class RemindersService {
   ) {
     if (type === 'DAILY') {
       if (!fields.time) {
-        throw new BadRequestException('Nhắc nhở hằng ngày cần có giờ nhắc');
+        throw new BadRequestException(t('reminderDailyNeedsTime'));
       }
       return {
         time: fields.time,
@@ -180,16 +181,14 @@ export class RemindersService {
     }
 
     if (!fields.amount || !fields.dayOfMonth) {
-      throw new BadRequestException(
-        'Khoản thanh toán định kỳ cần có số tiền và ngày trong tháng',
-      );
+      throw new BadRequestException(t('reminderRecurringNeedsFields'));
     }
     if (fields.categoryId != null) {
       const category = await this.prisma.category.findFirst({
         where: { id: fields.categoryId, userId, type: 'EXPENSE' },
       });
       if (!category) {
-        throw new BadRequestException('Danh mục chi tiêu không tồn tại');
+        throw new BadRequestException(t('expenseCategoryMissing'));
       }
     }
     return {

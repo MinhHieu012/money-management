@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Modal } from '../../components/Modal'
 import type { OpenTransactionOptions } from './TransactionDialog'
 import { TransactionDialogContext } from './TransactionDialog'
 import { TransactionForm } from './TransactionForm'
 
 export function TransactionDialogProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
   const [options, setOptions] = useState<OpenTransactionOptions | null>(null)
   const open = useCallback((next: OpenTransactionOptions = {}) => setOptions(next), [])
   const close = () => setOptions(null)
@@ -16,7 +18,7 @@ export function TransactionDialogProvider({ children }: { children: ReactNode })
       <Modal
         open={options !== null}
         onClose={close}
-        title={options?.transaction ? 'Sửa giao dịch' : 'Thêm giao dịch'}
+        title={options?.transaction ? t('transactions.editTitle') : t('transactions.addTitle')}
       >
         {options && (
           <TransactionForm

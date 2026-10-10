@@ -21,7 +21,7 @@ Before calling a change done: `npm run lint && npm run build && npm test && npm 
 ## Layout
 
 - `src/<feature>/`: one folder per resource. Larger features split into `*.dto.ts`, `*.service.ts`, `*.controller.ts`, `*.module.ts`; small ones (settings, reminders, notifications, payment-methods) keep everything in `*.module.ts`.
-- `src/common/`: `date.util.ts`, `money.util.ts`, `text.util.ts`, `validators.ts`, `prisma-exception.filter.ts`, `current-user.decorator.ts`, `constants.ts`.
+- `src/common/`: `i18n.ts`, `date.util.ts`, `money.util.ts`, `text.util.ts`, `validators.ts`, `prisma-exception.filter.ts`, `current-user.decorator.ts`, `constants.ts`.
 - `src/app.setup.ts`: global prefix, `ValidationPipe`, exception filter. Used by both `main.ts` and the e2e tests, so put global behaviour there, not in `main.ts`.
 - `src/prisma/seed.service.ts`: seeds the local user and defaults when the database has no user.
 
@@ -46,7 +46,7 @@ Before calling a change done: `npm run lint && npm run build && npm test && npm 
 - Every body and query has a DTO class with class-validator decorators. The pipe runs with `whitelist`, `forbidNonWhitelisted` and implicit conversion.
 - Implicit conversion turns the string `"false"` into `true`. For boolean query params read the raw value in `@Transform` (see `ListCategoriesQueryDto`).
 - Use `IsLocalDate()`, `IsMonth()`, `IsTime()` from `common/validators.ts` for date fields.
-- Throw Nest HTTP exceptions with a Vietnamese message the UI can show. Prisma `P2002/P2003/P2025` are mapped to 409/409/404 by the filter.
+- Throw Nest HTTP exceptions with a message the UI can show, taken from `t('key')` in `common/i18n.ts`. Add the text there in Vietnamese and English; the request's `Accept-Language` picks one, and Vietnamese is the default when the header is missing. Prisma `P2002/P2003/P2025` are mapped to 409/409/404 by the filter.
 
 **Data rules worth knowing**
 - Transactions are soft-deleted (`deletedAt`). Every read and every aggregate must include `deletedAt: null`.

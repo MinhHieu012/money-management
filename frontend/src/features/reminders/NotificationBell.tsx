@@ -1,16 +1,17 @@
 import clsx from 'clsx'
 import { Bell, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
 import { useDismissNotification, useNotifications } from '../../api/hooks'
 import type { AppNotification } from '../../api/types'
 import { Button, IconButton } from '../../components/ui'
+import { useDismiss } from '../../lib/useDismiss'
 import { useTransactionDialog } from '../transactions/TransactionDialog'
 
 const SEVERITY_DOT = { info: 'bg-muted', warning: 'bg-warning', danger: 'bg-expense' }
-const SEVERITY_LABEL = { info: 'Thông tin', warning: 'Cảnh báo', danger: 'Khẩn cấp' }
 const SEEN_KEY = 'notifiedKeys'
 
 /**
@@ -39,6 +40,7 @@ function useBrowserNotifications(notifications: AppNotification[] | undefined) {
 }
 
 export function NotificationBell() {
+  const { t } = useTranslation()
   const { data, isError } = useNotifications()
   const dismiss = useDismissNotification()
   const openTransaction = useTransactionDialog()
@@ -47,19 +49,7 @@ export function NotificationBell() {
 
   useBrowserNotifications(data)
 
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false)
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
+  useDismiss(containerRef, open, () => setOpen(false))
 
   const count = data?.length ?? 0
   const dismissKey = (key: string) => dismiss.mutate(key, { onError: (error) => toast.error(errorMessage(error)) })
@@ -68,7 +58,7 @@ export function NotificationBell() {
     if (n.type === 'BUDGET_ALERT') {
       return (
         <Link to="/budgets" onClick={() => setOpen(false)} className="text-sm font-semibold underline">
-          Xem ngân sách
+          {t('notifications.viewBudgets')}
         </Link>
       )
     }
@@ -92,7 +82,7 @@ export function NotificationBell() {
           })
         }}
       >
-        {isPayment ? 'Ghi nhận thanh toán' : 'Thêm giao dịch'}
+        {isPayment ? t('notifications.recordPayment') : t('common.addTransaction')}
       </Button>
     )
   }
@@ -100,7 +90,7 @@ export function NotificationBell() {
   return (
     <div ref={containerRef} className="relative">
       <IconButton
-        label={count ? `Thông báo, ${count} mục chưa xử lý` : 'Thông báo'}
+        label={count ? t('notifications.titleWithCount', { count }) : t('notifications.title')}
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((value) => !value)}
@@ -119,14 +109,14 @@ export function NotificationBell() {
 
       {open && (
         <section
-          aria-label="Thông báo"
+          aria-label={t('notifications.title')}
           // Pinned to the screen edges on phones; anchored under the bell from md up.
           className="z-30 max-h-[70dvh] overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-xl max-md:fixed max-md:inset-x-3 max-md:top-16 md:absolute md:right-0 md:mt-2 md:w-88"
         >
-          <h2 className="px-3 py-2 text-sm font-bold">Thông báo</h2>
-          {isError && <p className="px-3 py-4 text-sm text-muted">Không tải được thông báo.</p>}
+          <h2 className="px-3 py-2 text-sm font-bold">{t('notifications.title')}</h2>
+          {isError && <p className="px-3 py-4 text-sm text-muted">{t('notifications.loadFailed')}</p>}
           {!isError && count === 0 && (
-            <p className="px-3 py-6 text-center text-sm text-muted">Không có nhắc nhở nào cần xử lý.</p>
+            <p className="px-3 py-6 text-center text-sm text-muted">{t('notifications.empty')}</p>
           )}
           <ul className="flex flex-col">
             {data?.map((n) => (
@@ -134,13 +124,13 @@ export function NotificationBell() {
                 <span className={clsx('mt-1.5 size-2 shrink-0 rounded-full', SEVERITY_DOT[n.severity])} aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">
-                    <span className="sr-only">{SEVERITY_LABEL[n.severity]}: </span>
+                    <span className="sr-only">{t(`notifications.severity.${n.severity}`)}: </span>
                     {n.title}
                   </p>
                   <p className="mt-0.5 text-sm text-muted">{n.message}</p>
                   <div className="mt-2">{action(n)}</div>
                 </div>
-                <IconButton label={`Bỏ qua: ${n.title}`} onClick={() => dismissKey(n.key)} className="-mt-1 -mr-1">
+                <IconButton label={t('notifications.dismiss', { title: n.title })} onClick={() => dismissKey(n.key)} className="-mt-1 -mr-1">
                   <X className="size-4" aria-hidden />
                 </IconButton>
               </li>

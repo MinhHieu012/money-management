@@ -6,6 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { toNumber } from '../common/money.util';
 import { normalizeText } from '../common/text.util';
+import { t } from '../common/i18n';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateTransactionDto,
@@ -166,7 +167,7 @@ export class TransactionsService {
     const existing = await this.prisma.transaction.findFirst({
       where: { id, userId },
     });
-    if (!existing) throw new NotFoundException('Không tìm thấy giao dịch');
+    if (!existing) throw new NotFoundException(t('transactionNotFound'));
     const restored = await this.prisma.transaction.update({
       where: { id },
       data: { deletedAt: null },
@@ -180,7 +181,7 @@ export class TransactionsService {
       where: { id, userId, deletedAt: null },
       include,
     });
-    if (!transaction) throw new NotFoundException('Không tìm thấy giao dịch');
+    if (!transaction) throw new NotFoundException(t('transactionNotFound'));
     return transaction;
   }
 
@@ -197,15 +198,15 @@ export class TransactionsService {
         where: { id: paymentMethodId, userId },
       }),
     ]);
-    if (!category) throw new BadRequestException('Danh mục không tồn tại');
+    if (!category) throw new BadRequestException(t('categoryMissing'));
     if (category.type !== type) {
-      throw new BadRequestException('Danh mục không cùng loại với giao dịch');
+      throw new BadRequestException(t('categoryTypeMismatch'));
     }
     if (category.archivedAt && !options.allowArchivedCategory) {
-      throw new BadRequestException('Danh mục đã được lưu trữ');
+      throw new BadRequestException(t('categoryArchived'));
     }
     if (!paymentMethod) {
-      throw new BadRequestException('Phương thức thanh toán không tồn tại');
+      throw new BadRequestException(t('paymentMethodMissing'));
     }
   }
 }

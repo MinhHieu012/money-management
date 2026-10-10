@@ -4,8 +4,10 @@ import {
   ArrowLeftRight,
   BellRing,
   ChartPie,
+  Check,
   ChevronRight,
   Ellipsis,
+  Languages,
   LayoutDashboard,
   Moon,
   Plus,
@@ -14,58 +16,63 @@ import {
   Tags,
   Wallet,
 } from 'lucide-react'
-import { Suspense, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSummary } from '../api/hooks'
 import { NotificationBell } from '../features/reminders/NotificationBell'
 import { useTransactionDialog } from '../features/transactions/TransactionDialog'
-import { formatMonth, monthOf, monthRange, today } from '../lib/date'
+import type { Language, TranslationKey } from '../i18n'
+import { LANGUAGES, setLanguage } from '../i18n'
+import { formatMonthInline, monthOf, monthRange, today } from '../lib/date'
 import { formatCompact, formatMoney } from '../lib/money'
 import { useTheme } from '../lib/theme'
+import { useDismiss } from '../lib/useDismiss'
 import { Modal } from './Modal'
 import { Button, IconButton, Skeleton } from './ui'
 
 interface NavItem {
   to: string
-  label: string
+  label: TranslationKey
   icon: LucideIcon
 }
 
-// The four destinations used every day. On phones they are the bottom bar; the rest sit behind "Thêm".
+// The four destinations used every day. On phones they are the bottom bar; the rest sit behind "more".
 const PRIMARY: NavItem[] = [
-  { to: '/', label: 'Tổng quan', icon: LayoutDashboard },
-  { to: '/transactions', label: 'Giao dịch', icon: ArrowLeftRight },
-  { to: '/statistics', label: 'Thống kê', icon: ChartPie },
-  { to: '/budgets', label: 'Ngân sách', icon: Wallet },
+  { to: '/', label: 'nav.dashboard', icon: LayoutDashboard },
+  { to: '/transactions', label: 'nav.transactions', icon: ArrowLeftRight },
+  { to: '/statistics', label: 'nav.statistics', icon: ChartPie },
+  { to: '/budgets', label: 'nav.budgets', icon: Wallet },
 ]
 const SECONDARY: NavItem[] = [
-  { to: '/reminders', label: 'Nhắc nhở', icon: BellRing },
-  { to: '/categories', label: 'Danh mục', icon: Tags },
-  { to: '/settings', label: 'Cài đặt', icon: Settings },
+  { to: '/reminders', label: 'nav.reminders', icon: BellRing },
+  { to: '/categories', label: 'nav.categories', icon: Tags },
+  { to: '/settings', label: 'nav.settings', icon: Settings },
 ]
 
 // Sidebar grouping: looking at money, planning it, setting the app up.
-const NAV_GROUPS = [
-  { label: 'Theo dõi', items: PRIMARY.slice(0, 3) },
-  { label: 'Kế hoạch', items: [PRIMARY[3], SECONDARY[0]] },
-  { label: 'Thiết lập', items: SECONDARY.slice(1) },
+const NAV_GROUPS: { label: TranslationKey; items: NavItem[] }[] = [
+  { label: 'nav.groupTrack', items: PRIMARY.slice(0, 3) },
+  { label: 'nav.groupPlan', items: [PRIMARY[3], SECONDARY[0]] },
+  { label: 'nav.groupSetup', items: SECONDARY.slice(1) },
 ]
 
 /** This month's balance, always in view at the bottom of the full sidebar. */
 function MonthBalance() {
+  const { t } = useTranslation()
   const month = monthOf(today())
   const { data } = useSummary(monthRange(month))
   if (!data) return null
   return (
     <div className="mt-auto hidden rounded-2xl bg-surface-2 p-4 xl:block">
-      <p className="text-xs text-muted">Số dư {formatMonth(month).toLowerCase()}</p>
+      <p className="text-xs text-muted">{t('nav.monthBalance', { month: formatMonthInline(month) })}</p>
       <p className="tabular mt-1 text-lg font-bold">
         {data.balance < 0 ? '− ' : ''}
         {formatMoney(Math.abs(data.balance))}
       </p>
       <p className="tabular mt-2 flex justify-between gap-2 text-xs text-muted">
-        <span>Thu {formatCompact(data.income)}</span>
-        <span>Chi {formatCompact(data.expense)}</span>
+        <span>{t('nav.monthIncome', { amount: formatCompact(data.income) })}</span>
+        <span>{t('nav.monthExpense', { amount: formatCompact(data.expense) })}</span>
       </p>
     </div>
   )
@@ -87,14 +94,15 @@ function Logo({ className }: { className?: string }) {
  * Desktop (xl): the full sidebar with group headings and the month balance.
  */
 function Sidebar() {
+  const { t } = useTranslation()
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-24 flex-col gap-5 border-r border-line bg-surface px-2 py-4 md:flex xl:w-60 xl:gap-6 xl:p-4">
       <Logo className="justify-center xl:justify-start xl:px-2" />
-      <nav aria-label="Điều hướng chính" className="flex flex-col gap-3 overflow-y-auto xl:gap-5">
+      <nav aria-label={t('nav.main')} className="flex flex-col gap-3 overflow-y-auto xl:gap-5">
         {NAV_GROUPS.map((group) => (
           <div key={group.label} className="flex flex-col gap-0.5">
             <p className="hidden px-3 pb-1 text-xs font-semibold tracking-wide text-muted uppercase xl:block">
-              {group.label}
+              {t(group.label)}
             </p>
             {group.items.map(({ to, label, icon: Icon }) => (
               <NavLink
@@ -125,7 +133,7 @@ function Sidebar() {
                     >
                       <Icon className="size-[18px]" />
                     </span>
-                    {label}
+                    {t(label)}
                   </>
                 )}
               </NavLink>
@@ -140,13 +148,15 @@ function Sidebar() {
 
 /** Phone navigation: four destinations and a "more" sheet, within thumb reach and above the home indicator. */
 function BottomNav() {
+  const { t } = useTranslation()
   const [moreOpen, setMoreOpen] = useState(false)
   const { pathname } = useLocation()
   const inMore = SECONDARY.some((item) => pathname.startsWith(item.to))
 
   const tab = (active: boolean) =>
     clsx(
-      'flex min-h-16 flex-col items-center justify-center gap-0.5 py-1 text-xs',
+      // Equal widths while the labels are short; a longer label ("Transactions") takes the room it needs from the others.
+      'flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs whitespace-nowrap',
       active ? 'font-semibold text-fg' : 'font-medium text-muted',
     )
   const pill = (active: boolean) =>
@@ -155,8 +165,8 @@ function BottomNav() {
   return (
     <>
       <nav
-        aria-label="Điều hướng chính"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        aria-label={t('nav.main')}
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {PRIMARY.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => tab(isActive)}>
@@ -165,7 +175,7 @@ function BottomNav() {
                 <span className={pill(isActive)} aria-hidden>
                   <Icon className="size-5" />
                 </span>
-                {label}
+                {t(label)}
               </>
             )}
           </NavLink>
@@ -174,11 +184,11 @@ function BottomNav() {
           <span className={pill(inMore)} aria-hidden>
             <Ellipsis className="size-5" />
           </span>
-          Thêm
+          {t('nav.more')}
         </button>
       </nav>
 
-      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title="Thêm">
+      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title={t('nav.more')}>
         <ul className="-mx-2 flex flex-col">
           {SECONDARY.map(({ to, label, icon: Icon }) => (
             <li key={to}>
@@ -195,7 +205,7 @@ function BottomNav() {
                 <span className="inline-flex size-10 items-center justify-center rounded-xl bg-surface-2" aria-hidden>
                   <Icon className="size-5" />
                 </span>
-                <span className="flex-1">{label}</span>
+                <span className="flex-1">{t(label)}</span>
                 <ChevronRight className="size-5 text-muted" aria-hidden />
               </NavLink>
             </li>
@@ -206,7 +216,68 @@ function BottomNav() {
   )
 }
 
+/**
+ * The language menu: a button in the header that opens a small panel, styled like the
+ * notification list. Each language is listed by its own name, so it reads the same
+ * whatever the interface shows. The current name sits next to the icon from `md` up.
+ */
+function LanguageMenu() {
+  const { t, i18n } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  useDismiss(containerRef, open, () => setOpen(false))
+  const current = i18n.language as Language
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        aria-label={t('language.label')}
+        title={t('language.label')}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-medium whitespace-nowrap text-muted transition hover:bg-surface-2 hover:text-fg md:h-10"
+      >
+        <Languages className="size-5" aria-hidden />
+        <span className="max-md:hidden">{LANGUAGES[current]}</span>
+      </button>
+
+      {open && (
+        <ul
+          role="menu"
+          aria-label={t('language.label')}
+          className="absolute right-0 z-30 mt-2 flex w-44 flex-col rounded-2xl border border-line bg-surface p-2 shadow-xl"
+        >
+          {(Object.keys(LANGUAGES) as Language[]).map((code) => (
+            <li key={code} role="none">
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={code === current}
+                lang={code}
+                onClick={() => {
+                  setLanguage(code)
+                  setOpen(false)
+                }}
+                className={clsx(
+                  'flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm transition hover:bg-surface-2 md:min-h-10',
+                  code === current ? 'font-semibold text-fg' : 'font-medium text-muted hover:text-fg',
+                )}
+              >
+                {LANGUAGES[code]}
+                {code === current && <Check className="size-4" aria-hidden />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 export function AppLayout() {
+  const { t } = useTranslation()
   const { resolved, setTheme } = useTheme()
   const openTransaction = useTransactionDialog()
 
@@ -216,7 +287,7 @@ export function AppLayout() {
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
       >
-        Bỏ qua điều hướng
+        {t('nav.skip')}
       </a>
 
       <Sidebar />
@@ -226,11 +297,12 @@ export function AppLayout() {
         <div className="flex-1" />
         <Button variant="primary" className="max-md:hidden" onClick={() => openTransaction()}>
           <Plus className="size-4" aria-hidden />
-          Thêm giao dịch
+          {t('common.addTransaction')}
         </Button>
         <NotificationBell />
+        <LanguageMenu />
         <IconButton
-          label={resolved === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+          label={resolved === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
           onClick={() => setTheme(resolved === 'dark' ? 'light' : 'dark')}
         >
           {resolved === 'dark' ? <Sun className="size-5" aria-hidden /> : <Moon className="size-5" aria-hidden />}
@@ -246,7 +318,7 @@ export function AppLayout() {
 
       <button
         type="button"
-        aria-label="Thêm giao dịch"
+        aria-label={t('common.addTransaction')}
         onClick={() => openTransaction()}
         className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg transition active:scale-95 md:hidden"
       >

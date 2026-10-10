@@ -3,8 +3,10 @@ import clsx from 'clsx'
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Inbox, RefreshCw } from 'lucide-react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from 'react'
 import { useId } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { errorMessage } from '../api/client'
 import type { TransactionType } from '../api/types'
+import type { TranslationKey } from '../i18n'
 import { formatNumber, formatPercent, formatSigned, parseMoneyInput } from '../lib/money'
 
 // Small building blocks shared by every page. They are thin wrappers over native
@@ -213,6 +215,29 @@ export function PageHeader({ title, description, actions }: { title: string; des
   )
 }
 
+interface RichProps {
+  i18nKey: TranslationKey
+  values?: Record<string, string | number>
+  count?: number
+}
+
+/**
+ * A translated sentence with an emphasised part: `<b>…</b>` in the translation becomes bold.
+ * Values are escaped before the markup is read, so a name like "<3 Coffee" cannot break it.
+ */
+export function Rich({ i18nKey, values, count }: RichProps) {
+  return (
+    <Trans
+      i18nKey={i18nKey}
+      values={values}
+      count={count}
+      tOptions={{ interpolation: { escapeValue: true } }}
+      shouldUnescape
+      components={{ b: <strong className="text-fg" /> }}
+    />
+  )
+}
+
 export function Skeleton({ className }: { className?: string }) {
   return <div className={clsx('animate-pulse rounded-xl bg-surface-2', className)} aria-hidden />
 }
@@ -232,6 +257,7 @@ export function CategoryIcon({ icon, color, className }: { icon: string; color: 
 
 /** An amount with its sign and an arrow, so income and expense differ by more than colour. */
 export function SignedAmount({ type, amount, className }: { type: TransactionType; amount: number; className?: string }) {
+  const { t } = useTranslation()
   const Icon = type === 'INCOME' ? ArrowDownLeft : ArrowUpRight
   return (
     <span
@@ -242,7 +268,7 @@ export function SignedAmount({ type, amount, className }: { type: TransactionTyp
       )}
     >
       <Icon className="size-4" aria-hidden />
-      <span className="sr-only">{type === 'INCOME' ? 'Thu' : 'Chi'}</span>
+      <span className="sr-only">{type === 'INCOME' ? t('common.incomeShort') : t('common.expenseShort')}</span>
       {formatSigned(type, amount)}
     </span>
   )
@@ -280,17 +306,18 @@ export function EmptyState({ title, description, action, icon }: { title: string
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const { t } = useTranslation()
   return (
     <div role="alert" className="flex flex-col items-center gap-2 px-4 py-10 text-center">
       <span className="mb-1 inline-flex size-12 items-center justify-center rounded-full bg-surface-2 text-expense" aria-hidden>
         <AlertTriangle className="size-6" />
       </span>
-      <p className="font-semibold">Không tải được dữ liệu</p>
+      <p className="font-semibold">{t('errors.loadFailed')}</p>
       <p className="max-w-sm text-sm text-muted">{errorMessage(error)}</p>
       {onRetry && (
         <Button className="mt-3" onClick={onRetry}>
           <RefreshCw className="size-4" aria-hidden />
-          Thử lại
+          {t('common.retry')}
         </Button>
       )}
     </div>
