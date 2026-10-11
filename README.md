@@ -45,8 +45,9 @@ money-management/
 │       ├── api/             client fetch, kiểu dữ liệu, hook TanStack Query
 │       ├── components/      ui, Modal, charts, AppLayout
 │       ├── features/        dashboard, transactions, statistics, budgets, categories, reminders, settings
-│       └── lib/             định dạng tiền, ngày, theme
-├── e2e/                     Playwright test cho các luồng chính
+│       ├── lib/             định dạng tiền, ngày, theme (danh sách theme, ThemeProvider)
+│       └── themes.css       design token của từng theme, cho cả chế độ sáng và tối
+├── e2e/                     Playwright test cho các luồng chính, ngôn ngữ và theme
 └── playwright.config.ts
 ```
 
@@ -113,11 +114,20 @@ Chuyển sang PostgreSQL: đổi `provider` trong `schema.prisma`, đổi `DATAB
 |---|---|
 | `npm test -w backend` | Unit test: tiện ích ngày/tiền, tiến độ ngân sách, logic thông báo |
 | `npm run test:e2e -w backend` | 45 test gọi API thật trên một SQLite mới tạo từ migration |
-| `npm test -w frontend` | Định dạng tiền/ngày và form giao dịch |
+| `npm test -w frontend` | Định dạng tiền/ngày, form giao dịch, bản dịch, token và độ tương phản của từng theme |
 | `npm test` | Cả ba nhóm trên |
-| `npm run test:ui` | Playwright: các luồng chính trên trình duyệt |
+| `npm run test:ui` | Playwright: các luồng chính, hai ngôn ngữ và từng theme ở mọi kích thước màn hình |
 
 `npm run test:ui` tự khởi động một API riêng (cổng 3100, `backend/prisma/e2e.db`) và một Vite riêng (cổng 5174), không đụng tới database dev. Cấu hình đang dùng Chrome cài sẵn trên máy; nếu muốn dùng Chromium của Playwright thì chạy `npx playwright install chromium` và bỏ dòng `channel` trong `playwright.config.ts`.
+
+## Giao diện (theme)
+
+Trong **Cài đặt → Giao diện** có hai lựa chọn độc lập, lưu riêng trên từng trình duyệt:
+
+- **Phong cách**: Mặc định, Terminal (monospace, viền rõ, không bóng), Tối giản, Kính mờ (nền mờ trong suốt), Nhẹ nhàng (màu dịu, bo tròn).
+- **Chế độ màu**: Sáng, Tối hoặc Theo hệ thống. Theme nào cũng có đủ hai chế độ.
+
+Theme chỉ đổi cách hiển thị: mỗi theme là một bộ CSS variable trong `frontend/src/themes.css`, được chọn bằng thuộc tính `data-theme` trên `<html>`. Component không biết theme nào đang bật, và dữ liệu, phép tính, API không liên quan tới theme. Cách thêm theme mới và danh sách token nằm trong `frontend/CLAUDE.md`, mục **Themes**.
 
 ## API
 

@@ -21,7 +21,8 @@ Before calling a change done: `npm run lint && npm run build && npm test`, and `
 - `src/api/`: `client.ts` (fetch wrapper, `ApiError`), `types.ts` (response shapes), `hooks.ts` (every TanStack Query hook).
 - `src/components/`: `ui.tsx` (Button, Input, Select, MoneyInput, Field, Segmented, Card, states, `QueryView`), `Modal.tsx`, `confirm.ts`, `charts.tsx`, `AppLayout.tsx`.
 - `src/features/<name>/`: one folder per page, plus the pieces only that page uses.
-- `src/lib/`: `money.ts`, `date.ts`, `theme.ts`, `ThemeProvider.tsx`.
+- `src/lib/`: `money.ts`, `date.ts`, `theme.ts` (theme registry, `useTheme`), `ThemeProvider.tsx`.
+- `src/themes.css`: the design tokens of every theme, light and dark. `src/index.css` maps them to Tailwind utilities.
 - `src/i18n/`: `index.ts` (setup, language detection, `setLanguage`), `locales/vi.ts` and `locales/en.ts` (every text the UI shows).
 
 ## Rules
@@ -43,7 +44,7 @@ Before calling a change done: `npm run lint && npm run build && npm test`, and `
 **Server state**
 - All server data goes through hooks in `api/hooks.ts`. Add a hook there instead of calling `api()` from a component.
 - Mutations use `useApiMutation`, which refetches every active query on success. That is deliberate: a transaction changes the dashboard, budgets and notifications at once.
-- Client state is local `useState`, the URL (`useSearchParams` for transaction filters) or `localStorage` (theme, last payment method). There is no global store.
+- Client state is local `useState`, the URL (`useSearchParams` for transaction filters) or `localStorage` (design theme, colour mode, language, last payment method). There is no global store.
 
 **Every data view handles three states**
 - Wrap query results in `<QueryView query={...} loading={<Skeleton/>}>`: it renders the skeleton, an error with a retry button, or the data.
@@ -51,7 +52,7 @@ Before calling a change done: `npm run lint && npm run build && npm test`, and `
 - Report mutation failures with `toast.error(errorMessage(error))`.
 
 **Components**
-- Build on the primitives in `components/ui.tsx`. Styling uses the semantic tokens from `index.css` (`bg-surface`, `text-muted`, `border-line`, `text-income`, `text-expense`, `bg-accent`), never raw colours, so both themes keep working.
+- Build on the primitives in `components/ui.tsx`. Styling uses the semantic tokens (`bg-surface`, `text-muted`, `border-line`, `text-income`, `text-expense`, `bg-accent`), never raw colours, shadows or fonts, so every theme and both colour modes keep working. See **Themes** below.
 - Modals use `<Modal>` (native `<dialog>`). Confirm destructive actions with `useConfirm()`. Open the transaction form with `useTransactionDialog()`.
 - Forms: the transaction form uses react-hook-form + zod; small forms use `useState` with errors shown after the first submit. Either way, wrap controls in `<Field>` so labels and error messages are connected.
 - A file that exports a component must export only components (fast refresh). Hooks and contexts live in a sibling `.ts` file (`confirm.ts`, `theme.ts`, `TransactionDialog.ts`).
@@ -79,10 +80,29 @@ Three layouts, switched by Tailwind's default breakpoints. Write the phone layou
 - Anything fixed to the bottom adds `env(safe-area-inset-bottom)`; `main` has bottom padding on phones so the bar and the add button never cover the last row. Use `dvh`, not `vh`.
 - Grid and flex children that hold long text need `min-w-0`. Fixed widths on `Input`/`Select` go on a wrapper because the control itself is `w-full`. A visually hidden input inside a scrolling row needs a `relative` parent, or it widens the page.
 
+**Themes**
+
+Two independent choices, both held by `ThemeProvider` and read with `useTheme()`; no component keeps its own copy.
+
+| | Values | On `<html>` | `localStorage` |
+|---|---|---|---|
+| Design theme | `default`, `terminal`, `minimal`, `glass`, `soft` (`THEMES` in `lib/theme.ts`) | `data-theme="<id>"` | `uiTheme` |
+| Colour mode | `light`, `dark`, `system` | the `dark` class | `theme` (the key predates design themes) |
+
+- Every theme has both colour modes. `index.html` applies both before first paint. A saved theme id the app does not know shows the default and is not overwritten; blocked storage means the choice lasts for the session.
+- A theme changes presentation only: tokens in `themes.css`, nothing else. It must not touch layout metrics (spacing, control heights, breakpoints), data, routes or requests. That is why the responsive rules above hold in every theme.
+- Do not write theme-specific code in components (`theme === 'glass' ? ...`). If a theme needs something to look different, add a token to the default block in `themes.css`, override it in that theme, and use it through a utility in `index.css`.
+- To add a theme: an entry in `THEMES`, a light and a dark block in `themes.css` (every colour, as hex), and its name and description in both locale files (`settings.themeName`, `settings.themeDescription`). `tsc` fails on a missing translation; `lib/theme.test.tsx` fails on a missing or unreadable colour.
+- Libraries: Recharts takes colours as `var(--token)` strings and the bar radius from `THEMES[id].chart`; sonner's CSS variables are pointed at the tokens in `App.tsx`.
+
 **Design tokens**
-- Colours: the semantic variables in `index.css` (`bg`, `surface`, `surface-2`, `line`, `fg`, `muted`, `accent`, `income`, `expense`, `warning`), each defined for light and dark.
-- Spacing and type: Tailwind's scale. Page gutter `px-4` / `md:px-6`; card padding `p-4` / `md:p-5`; gaps between cards `gap-3` / `md:gap-4`; page title `text-xl` / `md:text-2xl`; body `text-sm` and `text-base`, nothing below `text-xs`.
-- Radius: `rounded-xl` for controls and rows, `rounded-2xl` for cards, `rounded-t-3xl` for sheets, `rounded-full` for pills.
+- Colours (`themes.css`, each defined per theme for light and dark): `bg` page, `surface` cards and navigation, `surface-2` hover, chips and tracks, `pop` menus, dialogs and tooltips, `field` inputs and secondary buttons, `line` borders of controls and dividers, `card-line` borders of cards, `fg`, `muted`, `accent` / `accent-fg`, `income`, `expense` / `on-expense`, `warning`, `ring` focus outline, `scrim` behind dialogs, `shade` shadow colour.
+- Surfaces: a card-like container uses the `panel` utility plus a border width (`panel rounded-2xl border`); it sets the surface, card border, card shadow and backdrop blur together. Menus and dialogs use `bg-pop shadow-pop border-line`. Controls use `bg-field border-line`.
+- Elevation: `shadow-control` (selected segment), `shadow-card` (via `panel`), `shadow-float` (floating add button), `shadow-pop` (menus, dialogs). Not Tailwind's `shadow-sm`/`-lg`/`-xl`, which ignore the theme.
+- Radius: `rounded-lg` for small inner parts, `rounded-xl` for controls and rows, `rounded-2xl` for cards, `rounded-t-3xl` for sheets, `rounded-pill` for pills, dots and progress bars. Each maps to a theme token (`--r-*`); `rounded-full` does not follow the theme.
+- Type: one family per theme (`--font-body`, the `font-sans` utility). Numbers use `.tabular`.
+- Decorations: `deco-title` on page titles and `deco-heading` on card titles draw a theme's prefix through `::before` (the Terminal prompt). They are CSS-only and hidden from assistive tech.
+- Spacing and type scale: Tailwind's, the same in every theme. Page gutter `px-4` / `md:px-6`; card padding `p-4` / `md:p-5`; gaps between cards `gap-3` / `md:gap-4`; page title `text-xl` / `md:text-2xl`; body `text-sm` and `text-base`, nothing below `text-xs`.
 - Control height: 44px (`h-11`); compact 36px (`md:h-9`) only from `md` up.
 
 **For the future React Native app**
@@ -93,5 +113,7 @@ Three layouts, switched by Tailwind's default breakpoints. Write the phone layou
 - `lib/lib.test.ts`: formatting and date range helpers.
 - `features/transactions/TransactionForm.test.tsx`: validation and the submitted payload, with `fetch` stubbed.
 - `i18n/i18n.test.tsx`: both languages have the same keys, language detection, English formats.
+- `lib/theme.test.tsx`: every theme in `themes.css` defines every colour for both modes with readable contrast (WCAG AA for text); the provider restores, falls back and survives blocked storage.
+- `../e2e/themes.spec.ts`: the picker in Settings, persistence, the money flows in each theme, and the layout of every page and dialog in each theme at every supported size. Runs last and uses the data of `app.spec.ts`. It also writes screenshots of every theme to `test-results/themes/` to look at.
 - `../e2e/i18n.spec.ts`: detection per browser locale, switching without a reload, and the layout of every page and dialog in both languages. Runs after `app.spec.ts` and uses its data, so run the whole suite.
 - `../e2e/app.spec.ts`: ordered browser flows on a freshly seeded database. Tests share data, so read the earlier tests before adding one. Locate elements by role and visible text.

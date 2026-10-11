@@ -39,11 +39,11 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
       onClose={onClose}
       // A click that lands on the dialog element itself is a click on the backdrop.
       onClick={(event) => event.target === ref.current && onClose()}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-full overflow-y-auto rounded-t-3xl border border-line bg-surface p-0 text-fg shadow-xl md:m-auto md:max-h-[calc(100dvh-2rem)] md:max-w-lg md:rounded-2xl"
+      className="m-0 mt-auto max-h-[92dvh] w-full max-w-full overflow-y-auto rounded-t-3xl border border-line bg-pop p-0 text-fg shadow-pop md:m-auto md:max-h-[calc(100dvh-2rem)] md:max-w-lg md:rounded-2xl"
     >
       {open && (
         <div className="px-5 pt-2 pb-5 md:p-6">
-          <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line md:hidden" aria-hidden />
+          <div className="mx-auto mb-2 h-1 w-10 rounded-pill bg-line md:hidden" aria-hidden />
           <div className="mb-4 flex items-center justify-between gap-3 md:mb-5">
             <h2 id={titleId} className="text-lg font-bold">
               {title}
@@ -65,7 +65,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
  */
 export function ModalActions({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 -mx-5 mt-6 -mb-5 flex gap-2 border-t border-line bg-surface px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] *:flex-1 md:static md:m-0 md:mt-6 md:justify-end md:border-0 md:p-0 md:*:flex-none">
+    <div className="sticky bottom-0 -mx-5 mt-6 -mb-5 flex gap-2 border-t border-line bg-pop px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] *:flex-1 md:static md:m-0 md:mt-6 md:justify-end md:border-0 md:p-0 md:*:flex-none">
       {children}
     </div>
   )

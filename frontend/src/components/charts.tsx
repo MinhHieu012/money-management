@@ -3,12 +3,14 @@ import { Bar, BarChart, CartesianGrid, Legend, Pie, PieChart, ResponsiveContaine
 import type { CategoryStats, Granularity, SeriesPoint } from '../api/types'
 import { formatDate, formatDayShort, formatMonth, formatMonthShort } from '../lib/date'
 import { formatCompact, formatMoney } from '../lib/money'
+import { THEMES, useTheme } from '../lib/theme'
 
-// Colours come from the CSS variables in index.css, so charts follow the theme.
+// Colours, radius and type come from the CSS variables in themes.css, so charts follow the theme.
+// The one value Recharts needs as a number, the bar radius, comes from the theme registry.
 const TOOLTIP_STYLE = {
-  background: 'var(--surface)',
+  background: 'var(--pop)',
   border: '1px solid var(--line)',
-  borderRadius: 12,
+  borderRadius: 'var(--r-control)',
   color: 'var(--fg)',
   fontSize: 13,
 }
@@ -57,6 +59,7 @@ interface SeriesChartProps {
 /** Bars per day or month. A visually hidden table carries the same numbers for assistive tech. */
 export function SeriesChart({ points, granularity, series, label }: SeriesChartProps) {
   const { t } = useTranslation()
+  const { barRadius } = THEMES[useTheme().theme].chart
   const short = shortLabel(granularity)
   const long = longLabel(granularity)
   return (
@@ -75,7 +78,7 @@ export function SeriesChart({ points, granularity, series, label }: SeriesChartP
             />
             {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 13 }} />}
             {series.map((key) => (
-              <Bar key={key} dataKey={key} name={t(SERIES[key].name)} fill={SERIES[key].color} radius={[4, 4, 0, 0]} maxBarSize={32} isAnimationActive={false} />
+              <Bar key={key} dataKey={key} name={t(SERIES[key].name)} fill={SERIES[key].color} radius={[barRadius, barRadius, 0, 0]} maxBarSize={32} isAnimationActive={false} />
             ))}
           </BarChart>
         </ResponsiveContainer>

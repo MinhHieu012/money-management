@@ -1,0 +1,339 @@
+/* Design tokens for every theme. A theme is selected with `data-theme` on <html> and the
+   colour mode with the `dark` class, so the two are independent: each theme defines every
+   colour for both modes. Tokens that do not depend on the mode (type, radius, elevation,
+   effects) are set once per theme; a theme that leaves one out gets the default's.
+
+   Selectors also match `data-theme` on any element, so a theme can be shown inside
+   another (the previews in Settings).
+
+   Colours are hex (#rrggbbaa for transparency); themes.test.ts reads this file to check
+   that every theme is complete and that its text colours are readable. Ids are listed in
+   lib/theme.ts. */
+
+/* ---- Default: the original look ---- */
+:root,
+[data-theme] {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --pop: #ffffff;
+  --field: #ffffff;
+  --line: #e4e7ec;
+  --card-line: #e4e7ec;
+  --fg: #1b212d;
+  --muted: #667085;
+  --accent: #c8ee44;
+  --accent-fg: #1b212d;
+  --income: #15803d;
+  --expense: #c2372d;
+  --on-expense: #ffffff;
+  --warning: #b45309;
+  --ring: #1b212d;
+  --scrim: #00000080;
+  --shade: #0000001a;
+
+  --bg-image: none;
+  --font-body: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Radius: small inner parts, controls and rows, cards, bottom sheets, pills. */
+  --r-inner: 0.5rem;
+  --r-control: 0.75rem;
+  --r-card: 1rem;
+  --r-sheet: 1.5rem;
+  --r-pill: 9999px;
+  /* Elevation: a selected segment, cards, the floating add button, menus and dialogs. */
+  --elev-control: 0 1px 3px 0 var(--shade), 0 1px 2px -1px var(--shade);
+  --elev-card: 0 0 #0000;
+  --elev-float: 0 10px 15px -3px var(--shade), 0 4px 6px -4px var(--shade);
+  --elev-pop: 0 20px 25px -5px var(--shade), 0 8px 10px -6px var(--shade);
+  /* Backdrop filters behind cards and navigation, and behind an open dialog. */
+  --surface-blur: none;
+  --scrim-blur: none;
+  /* Text decorations before a page title, before a card title and after a page title. */
+  --deco-title: none;
+  --deco-heading: none;
+  --deco-cursor: none;
+}
+
+.dark,
+.dark [data-theme] {
+  --bg: #11141a;
+  --surface: #1a1f29;
+  --surface-2: #242a36;
+  --pop: #1a1f29;
+  --field: #1a1f29;
+  --line: #2e3542;
+  --card-line: #2e3542;
+  --fg: #f2f4f7;
+  --muted: #98a2b3;
+  --accent: #c8ee44;
+  --accent-fg: #1b212d;
+  --income: #4ade80;
+  --expense: #f87171;
+  --on-expense: #11141a;
+  --warning: #fbbf24;
+  --ring: #f2f4f7;
+  --scrim: #00000080;
+  --shade: #0000001a;
+}
+
+/* ---- Terminal: monospace, sharp corners, visible borders, no shadows ---- */
+[data-theme='terminal'] {
+  --bg: #f3f0e6;
+  --surface: #faf8f1;
+  --surface-2: #e9e5d6;
+  --pop: #faf8f1;
+  --field: #fffdf7;
+  --line: #b9b39c;
+  --card-line: #b9b39c;
+  --fg: #1c261d;
+  --muted: #56604f;
+  --accent: #1f7a3a;
+  --accent-fg: #ffffff;
+  --income: #1a7334;
+  --expense: #b3261e;
+  --on-expense: #ffffff;
+  --warning: #8a5a00;
+  --ring: #1f7a3a;
+  --scrim: #1c261d80;
+  --shade: #00000000;
+
+  --font-body: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace;
+  --r-inner: 0;
+  --r-control: 2px;
+  --r-card: 2px;
+  --r-sheet: 4px;
+  --r-pill: 0;
+  --elev-control: 0 0 0 1px var(--line);
+  --elev-float: 0 0 0 1px var(--bg);
+  --elev-pop: 0 0 0 1px var(--bg);
+  /* The empty alternative text keeps screen readers from announcing the symbols. */
+  --deco-title: '$ ' / '';
+  --deco-heading: '> ' / '';
+  --deco-cursor: '_' / '';
+}
+
+.dark[data-theme='terminal'],
+.dark [data-theme='terminal'] {
+  --bg: #0a0e0b;
+  --surface: #0f1511;
+  --surface-2: #18221b;
+  --pop: #0f1511;
+  --field: #0a0e0b;
+  --line: #2a4732;
+  --card-line: #2a4732;
+  --fg: #d6ead8;
+  --muted: #84a08b;
+  --accent: #3ddc63;
+  --accent-fg: #04140a;
+  --income: #4ade80;
+  --expense: #ff7b72;
+  --on-expense: #0a0e0b;
+  --warning: #f2cc60;
+  --ring: #3ddc63;
+  --scrim: #000000b3;
+  --shade: #00000000;
+}
+
+/* ---- Minimal: white page, flat tinted blocks, one ink colour, system type ---- */
+[data-theme='minimal'] {
+  --bg: #ffffff;
+  --surface: #f6f6f7;
+  --surface-2: #ececee;
+  --pop: #ffffff;
+  --field: #ffffff;
+  --line: #dcdce0;
+  --card-line: #00000000;
+  --fg: #111113;
+  --muted: #62626b;
+  --accent: #111113;
+  --accent-fg: #ffffff;
+  --income: #14753a;
+  --expense: #c0322b;
+  --on-expense: #ffffff;
+  --warning: #a35200;
+  --ring: #111113;
+  --scrim: #11111366;
+  --shade: #00000014;
+
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --r-inner: 0.25rem;
+  --r-control: 0.375rem;
+  --r-card: 0.5rem;
+  --r-sheet: 0.75rem;
+  --elev-control: 0 0 0 1px var(--shade);
+  --elev-float: 0 4px 12px -2px var(--shade), 0 2px 4px -2px var(--shade);
+  --elev-pop: 0 12px 28px -8px var(--shade), 0 4px 8px -4px var(--shade);
+}
+
+.dark[data-theme='minimal'],
+.dark [data-theme='minimal'] {
+  --bg: #0c0c0d;
+  --surface: #161618;
+  --surface-2: #222225;
+  --pop: #161618;
+  --field: #0c0c0d;
+  --line: #2e2e33;
+  --card-line: #00000000;
+  --fg: #f4f4f5;
+  --muted: #a0a0ab;
+  --accent: #f4f4f5;
+  --accent-fg: #0c0c0d;
+  --income: #4ade80;
+  --expense: #f87171;
+  --on-expense: #0c0c0d;
+  --warning: #fbbf24;
+  --ring: #f4f4f5;
+  --scrim: #000000a6;
+  --shade: #00000066;
+}
+
+/* ---- Glass: translucent blurred panels over a soft colour wash ---- */
+[data-theme='glass'] {
+  --bg: #e3e8f6;
+  --surface: #ffffff99;
+  --surface-2: #1f2a5c14;
+  /* Menus and dialogs stay nearly opaque: they sit over busy content, and a blur nested
+     inside the blurred header would have nothing behind it to blur. */
+  --pop: #f8fafff2;
+  --field: #ffffffa6;
+  --line: #1f2a5c2e;
+  --card-line: #ffffffb3;
+  --fg: #141a33;
+  --muted: #474f6e;
+  --accent: #4f46e5;
+  --accent-fg: #ffffff;
+  --income: #0a6530;
+  --expense: #a81d17;
+  --on-expense: #ffffff;
+  --warning: #7f4406;
+  --ring: #4f46e5;
+  --scrim: #141a3366;
+  --shade: #1f2a5c1f;
+
+  --bg-image:
+    radial-gradient(60rem 40rem at 10% -10%, #a5b4fcd9, transparent 60%),
+    radial-gradient(50rem 40rem at 100% 0%, #f9a8d4b3, transparent 60%),
+    radial-gradient(60rem 50rem at 60% 110%, #7dd3fcb3, transparent 60%);
+  --r-inner: 0.625rem;
+  --r-control: 0.875rem;
+  --r-card: 1.25rem;
+  --r-sheet: 1.75rem;
+  --elev-control: 0 1px 3px 0 var(--shade);
+  --elev-card: 0 8px 32px -8px var(--shade);
+  --elev-float: 0 10px 24px -4px var(--shade);
+  --elev-pop: 0 24px 48px -12px var(--shade), 0 8px 16px -8px var(--shade);
+  --surface-blur: blur(18px) saturate(1.5);
+  --scrim-blur: blur(4px);
+}
+
+.dark[data-theme='glass'],
+.dark [data-theme='glass'] {
+  --bg: #0b0e1f;
+  --surface: #ffffff14;
+  --surface-2: #ffffff1a;
+  --pop: #161a33f2;
+  --field: #ffffff0f;
+  --line: #ffffff33;
+  --card-line: #ffffff2e;
+  --fg: #f2f4ff;
+  --muted: #b6bcdc;
+  --accent: #a5a6ff;
+  --accent-fg: #0b0e1f;
+  --income: #6ee7a0;
+  --expense: #ff9a9a;
+  --on-expense: #0b0e1f;
+  --warning: #ffd479;
+  --ring: #f2f4ff;
+  --scrim: #050712a6;
+  --shade: #00000059;
+
+  --bg-image:
+    radial-gradient(60rem 40rem at 10% -10%, #4338ca8c, transparent 60%),
+    radial-gradient(50rem 40rem at 100% 0%, #be185d59, transparent 60%),
+    radial-gradient(60rem 50rem at 60% 110%, #0e749066, transparent 60%);
+}
+
+/* Without backdrop blur, or when the user asks for less transparency, the panels turn solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-theme='glass'] {
+    --surface: #f4f6fd;
+    --field: #ffffff;
+    --pop: #f8faff;
+  }
+  .dark[data-theme='glass'],
+  .dark [data-theme='glass'] {
+    --surface: #1a1e38;
+    --field: #14172e;
+    --pop: #161a33;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme='glass'] {
+    --surface: #f4f6fd;
+    --field: #ffffff;
+    --pop: #f8faff;
+    --surface-blur: none;
+    --scrim-blur: none;
+  }
+  .dark[data-theme='glass'],
+  .dark [data-theme='glass'] {
+    --surface: #1a1e38;
+    --field: #14172e;
+    --pop: #161a33;
+  }
+}
+
+/* ---- Soft: warm muted colours, large radii, layered gentle shadows, rounded type ---- */
+[data-theme='soft'] {
+  --bg: #f4f1ec;
+  --surface: #fffdfb;
+  --surface-2: #ebe6df;
+  --pop: #fffdfb;
+  --field: #faf7f3;
+  --line: #e0d9cf;
+  --card-line: #00000000;
+  --fg: #37323c;
+  --muted: #6b6470;
+  --accent: #6a5ae0;
+  --accent-fg: #ffffff;
+  --income: #17764b;
+  --expense: #c0304a;
+  --on-expense: #ffffff;
+  --warning: #915208;
+  --ring: #6a5ae0;
+  --scrim: #37323c66;
+  --shade: #7a685029;
+
+  --font-body: 'Nunito', 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --r-inner: 0.75rem;
+  --r-control: 1rem;
+  --r-card: 1.5rem;
+  --r-sheet: 2rem;
+  --elev-control: 0 1px 2px var(--shade), 0 2px 6px var(--shade);
+  --elev-card: 0 1px 2px var(--shade), 0 8px 24px -6px var(--shade);
+  --elev-float: 0 6px 16px -2px var(--shade), 0 14px 32px -8px var(--shade);
+  --elev-pop: 0 12px 32px -6px var(--shade), 0 24px 56px -12px var(--shade);
+}
+
+.dark[data-theme='soft'],
+.dark [data-theme='soft'] {
+  --bg: #1d1b22;
+  --surface: #28252e;
+  --surface-2: #34303b;
+  --pop: #2c2933;
+  --field: #221f28;
+  --line: #423d4a;
+  --card-line: #00000000;
+  --fg: #f1eef5;
+  --muted: #b0a9b8;
+  --accent: #a99bff;
+  --accent-fg: #1a1722;
+  --income: #6fdba6;
+  --expense: #ff94a8;
+  --on-expense: #1d1b22;
+  --warning: #f5c66f;
+  --ring: #a99bff;
+  --scrim: #0c0a10a6;
+  --shade: #00000059;
+}

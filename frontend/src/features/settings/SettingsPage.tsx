@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
@@ -6,17 +7,75 @@ import { usePaymentMethods, useSettings, useUpdateSettings } from '../../api/hoo
 import { Card, CardTitle, PageHeader, QueryView, Rich, Segmented, Skeleton } from '../../components/ui'
 import type { Language } from '../../i18n'
 import { LANGUAGES, setLanguage } from '../../i18n'
-import type { Theme } from '../../lib/theme'
-import { useTheme } from '../../lib/theme'
+import type { ColorMode, ThemeId } from '../../lib/theme'
+import { THEME_IDS, useTheme } from '../../lib/theme'
 
 const LANGUAGE_OPTIONS = Object.entries(LANGUAGES).map(([value, label]) => ({ value: value as Language, label }))
 
 const THRESHOLD_CHOICES = [50, 70, 80, 90, 100]
 
+/**
+ * A small mock of the app drawn with another theme's tokens. `data-theme` scopes the
+ * tokens to this element, so the preview is the real theme, in the current colour mode.
+ */
+function ThemePreview({ id }: { id: ThemeId }) {
+  return (
+    <span data-theme={id} className="app-bg flex h-24 gap-1.5 overflow-hidden rounded-lg border border-line p-1.5 font-sans text-fg" aria-hidden>
+      <span className="panel flex w-5 flex-col items-center gap-1 rounded-lg border py-1.5">
+        <span className="size-2.5 rounded-lg bg-accent" />
+        <span className="h-0.5 w-2.5 rounded-pill bg-muted" />
+        <span className="h-0.5 w-2.5 rounded-pill bg-muted" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="panel flex flex-1 flex-col justify-between rounded-lg border p-1.5">
+          <span className="deco-heading tabular text-xs leading-none font-bold">Aa 123</span>
+          <span className="flex items-end gap-1">
+            <span className="h-4 w-2 rounded-t-lg bg-income" />
+            <span className="h-2.5 w-2 rounded-t-lg bg-expense" />
+            <span className="ml-auto h-1 w-8 rounded-pill bg-surface-2" />
+          </span>
+        </span>
+        <span className="flex gap-1">
+          <span className="h-3 w-8 rounded-lg bg-accent" />
+          <span className="h-3 w-8 rounded-lg border border-line bg-field" />
+        </span>
+      </span>
+    </span>
+  )
+}
+
+/** The design themes as a radio group of cards, so click, arrow keys and screen readers all work. */
+function ThemePicker() {
+  const { t } = useTranslation()
+  const { theme, setTheme } = useTheme()
+  return (
+    <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <legend className="mb-2 text-sm font-medium">{t('settings.theme')}</legend>
+      {THEME_IDS.map((id) => (
+        <label
+          key={id}
+          className={clsx(
+            'relative flex cursor-pointer flex-col gap-2 rounded-xl border p-2 transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
+            id === theme ? 'border-fg bg-surface-2' : 'border-line hover:bg-surface-2',
+          )}
+        >
+          <input type="radio" name="theme" className="sr-only" checked={id === theme} onChange={() => setTheme(id)} />
+          <ThemePreview id={id} />
+          <span className="flex min-h-5 items-center justify-between gap-2 px-1 text-sm font-semibold">
+            {t(`settings.themeName.${id}`)}
+            {id === theme && <Check className="size-4 shrink-0" aria-hidden />}
+          </span>
+          <span className="px-1 pb-1 text-xs text-muted">{t(`settings.themeDescription.${id}`)}</span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
 export function SettingsPage() {
   const { t, i18n } = useTranslation()
-  const { theme, setTheme } = useTheme()
-  const themeOptions: readonly { value: Theme; label: string }[] = [
+  const { mode, setMode } = useTheme()
+  const modeOptions: readonly { value: ColorMode; label: string }[] = [
     { value: 'light', label: t('settings.themeLight') },
     { value: 'dark', label: t('settings.themeDark') },
     { value: 'system', label: t('settings.themeSystem') },
@@ -43,7 +102,11 @@ export function SettingsPage() {
       <div className="flex max-w-2xl flex-col gap-4">
         <Card>
           <CardTitle>{t('settings.appearance')}</CardTitle>
-          <Segmented label={t('settings.appearance')} options={themeOptions} value={theme} onChange={setTheme} />
+          <ThemePicker />
+          <p className="mt-5 mb-2 text-sm font-medium" aria-hidden>
+            {t('settings.colorMode')}
+          </p>
+          <Segmented label={t('settings.colorMode')} options={modeOptions} value={mode} onChange={setMode} />
         </Card>
 
         <Card>
@@ -64,7 +127,7 @@ export function SettingsPage() {
                     <label
                       key={threshold}
                       className={clsx(
-                        'tabular cursor-pointer rounded-xl border px-4 py-2 text-sm font-medium transition has-focus-visible:outline-2 has-focus-visible:outline-fg',
+                        'tabular cursor-pointer rounded-xl border px-4 py-2 text-sm font-medium transition has-focus-visible:outline-2 has-focus-visible:outline-ring',
                         checked ? 'border-fg bg-fg text-bg' : 'border-line hover:bg-surface-2',
                       )}
                     >

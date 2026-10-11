@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
+import { addTransaction } from './helpers'
 
 // The flows a first-time user goes through, in order, against a freshly seeded database.
 // Flow tests run at the default desktop size; the responsive tests at the end resize the page.
@@ -18,24 +18,6 @@ test.beforeEach(({ page }) => {
 test.afterAll(() => {
   expect(consoleErrors, 'no errors in the browser console').toEqual([])
 })
-
-interface NewTransaction {
-  type?: 'Khoản chi' | 'Khoản thu'
-  amount: string
-  category: string
-  note: string
-}
-
-async function addTransaction(page: Page, { type = 'Khoản chi', amount, category, note }: NewTransaction) {
-  await page.getByRole('button', { name: 'Thêm giao dịch', exact: true }).first().click()
-  const dialog = page.getByRole('dialog', { name: 'Thêm giao dịch' })
-  await dialog.locator('label', { hasText: type }).click()
-  await dialog.getByLabel('Số tiền').fill(amount)
-  await dialog.locator('label', { hasText: category }).click()
-  await dialog.getByLabel('Ghi chú').fill(note)
-  await dialog.getByRole('button', { name: 'Lưu giao dịch' }).click()
-  await expect(dialog).toBeHidden()
-}
 
 test('a new user sees guidance instead of an empty screen', async ({ page }) => {
   await page.goto('/')

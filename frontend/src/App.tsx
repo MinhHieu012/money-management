@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { ErrorInfo, ReactNode } from 'react'
+import type { CSSProperties, ErrorInfo, ReactNode } from 'react'
 import { Component, lazy } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
@@ -67,6 +67,29 @@ function NotFoundPage() {
   )
 }
 
+// Sonner draws toasts from its own CSS variables; pointing them at the theme tokens keeps
+// toasts in step with whichever theme and colour mode is showing.
+const tint = (token: string, percent: number) => `color-mix(in srgb, var(--${token}) ${percent}%, var(--pop))`
+const TOAST_STYLE = {
+  fontFamily: 'var(--font-body)',
+  '--border-radius': 'var(--r-control)',
+  '--normal-bg': 'var(--pop)',
+  '--normal-border': 'var(--line)',
+  '--normal-text': 'var(--fg)',
+  '--success-bg': tint('income', 12),
+  '--success-border': tint('income', 35),
+  '--success-text': 'var(--income)',
+  '--error-bg': tint('expense', 12),
+  '--error-border': tint('expense', 35),
+  '--error-text': 'var(--expense)',
+  '--warning-bg': tint('warning', 12),
+  '--warning-border': tint('warning', 35),
+  '--warning-text': 'var(--warning)',
+  '--info-bg': tint('muted', 12),
+  '--info-border': tint('muted', 35),
+  '--info-text': 'var(--fg)',
+} as CSSProperties
+
 function ThemedToaster() {
   const { resolved } = useTheme()
   const { t } = useTranslation()
@@ -76,6 +99,7 @@ function ThemedToaster() {
       position="top-center"
       richColors
       closeButton
+      style={TOAST_STYLE}
       containerAriaLabel={t('notifications.title')}
       toastOptions={{ closeButtonAriaLabel: t('common.close') }}
     />

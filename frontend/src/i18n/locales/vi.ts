@@ -337,6 +337,22 @@ export default {
   settings: {
     title: 'Cài đặt',
     appearance: 'Giao diện',
+    theme: 'Phong cách',
+    themeName: {
+      default: 'Mặc định',
+      terminal: 'Terminal',
+      minimal: 'Tối giản',
+      glass: 'Kính mờ',
+      soft: 'Nhẹ nhàng',
+    },
+    themeDescription: {
+      default: 'Giao diện gốc của ứng dụng',
+      terminal: 'Kiểu dòng lệnh cho lập trình viên',
+      minimal: 'Gọn gàng, tập trung vào số liệu',
+      glass: 'Lớp kính trong trên nền màu',
+      soft: 'Màu dịu, bo tròn mềm mại',
+    },
+    colorMode: 'Chế độ màu',
     themeLight: 'Sáng',
     themeDark: 'Tối',
     themeSystem: 'Theo hệ thống',

@@ -344,7 +344,7 @@ export function TransactionsPage() {
             <SlidersHorizontal className="size-4" aria-hidden />
             {translate('transactions.filters')}
             {activeFilters > 0 && (
-              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-fg px-1.5 text-xs text-bg">
+              <span className="inline-flex min-w-5 items-center justify-center rounded-pill bg-fg px-1.5 text-xs text-bg">
                 {activeFilters}
                 <span className="sr-only"> {translate('transactions.filtersApplied')}</span>
               </span>

@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: './src/test-setup.ts',
       include: ['src/**/*.test.{ts,tsx}'],
+      // Stylesheets load as empty strings in tests, except the tokens that lib/theme.test.tsx reads.
+      css: { include: [/themes\.css/] },
     },
   }
 })

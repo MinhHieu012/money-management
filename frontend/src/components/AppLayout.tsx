@@ -96,7 +96,7 @@ function Logo({ className }: { className?: string }) {
 function Sidebar() {
   const { t } = useTranslation()
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-24 flex-col gap-5 border-r border-line bg-surface px-2 py-4 md:flex xl:w-60 xl:gap-6 xl:p-4">
+    <aside className="fixed inset-y-0 left-0 z-30 panel hidden w-24 flex-col gap-5 border-r px-1 py-4 md:flex xl:w-60 xl:gap-6 xl:p-4">
       <Logo className="justify-center xl:justify-start xl:px-2" />
       <nav aria-label={t('nav.main')} className="flex flex-col gap-3 overflow-y-auto xl:gap-5">
         {NAV_GROUPS.map((group) => (
@@ -111,7 +111,8 @@ function Sidebar() {
                 end={to === '/'}
                 className={({ isActive }) =>
                   clsx(
-                    'group relative flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-xs whitespace-nowrap transition xl:flex-row xl:gap-3 xl:px-3 xl:text-sm',
+                    // The rail gives a label its full width: a 12-letter one in a monospace theme needs 87 of the 96px.
+                    'group relative flex flex-col items-center gap-1 rounded-xl py-2 text-center text-xs whitespace-nowrap transition xl:flex-row xl:gap-3 xl:px-3 xl:text-sm',
                     isActive
                       ? 'font-semibold text-fg xl:bg-surface-2'
                       : 'font-medium text-muted hover:bg-surface-2 hover:text-fg',
@@ -122,7 +123,7 @@ function Sidebar() {
                   <>
                     {/* The current page is bold as well as marked, so it does not rely on colour alone. */}
                     {isActive && (
-                      <span className="absolute inset-y-2 left-0 hidden w-1 rounded-full bg-accent xl:block" aria-hidden />
+                      <span className="absolute inset-y-2 left-0 hidden w-1 rounded-pill bg-accent xl:block" aria-hidden />
                     )}
                     <span
                       className={clsx(
@@ -166,7 +167,7 @@ function BottomNav() {
     <>
       <nav
         aria-label={t('nav.main')}
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 panel z-30 flex border-t pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {PRIMARY.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => tab(isActive)}>
@@ -247,7 +248,7 @@ function LanguageMenu() {
         <ul
           role="menu"
           aria-label={t('language.label')}
-          className="absolute right-0 z-30 mt-2 flex w-44 flex-col rounded-2xl border border-line bg-surface p-2 shadow-xl"
+          className="absolute right-0 z-30 mt-2 flex w-44 flex-col rounded-2xl border border-line bg-pop p-2 shadow-pop"
         >
           {(Object.keys(LANGUAGES) as Language[]).map((code) => (
             <li key={code} role="none">
@@ -278,14 +279,14 @@ function LanguageMenu() {
 
 export function AppLayout() {
   const { t } = useTranslation()
-  const { resolved, setTheme } = useTheme()
+  const { resolved, setMode } = useTheme()
   const openTransaction = useTransactionDialog()
 
   return (
     <div className="min-h-dvh md:pl-24 xl:pl-60">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-pop focus:px-3 focus:py-2"
       >
         {t('nav.skip')}
       </a>
@@ -303,7 +304,7 @@ export function AppLayout() {
         <LanguageMenu />
         <IconButton
           label={resolved === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
-          onClick={() => setTheme(resolved === 'dark' ? 'light' : 'dark')}
+          onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')}
         >
           {resolved === 'dark' ? <Sun className="size-5" aria-hidden /> : <Moon className="size-5" aria-hidden />}
         </IconButton>
@@ -320,7 +321,7 @@ export function AppLayout() {
         type="button"
         aria-label={t('common.addTransaction')}
         onClick={() => openTransaction()}
-        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg transition active:scale-95 md:hidden"
+        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 items-center justify-center rounded-pill bg-accent text-accent-fg shadow-float transition active:scale-95 md:hidden"
       >
         <Plus className="size-7" aria-hidden />
       </button>

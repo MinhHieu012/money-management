@@ -67,7 +67,7 @@ function CategoryForm({ category, type, onDone }: { category?: Category; type: T
             <label
               key={option}
               className={clsx(
-                'flex size-10 cursor-pointer items-center justify-center rounded-xl border text-lg has-focus-visible:outline-2 has-focus-visible:outline-fg',
+                'flex size-10 cursor-pointer items-center justify-center rounded-xl border text-lg has-focus-visible:outline-2 has-focus-visible:outline-ring',
                 option === icon ? 'border-fg bg-surface-2' : 'border-transparent hover:bg-surface-2',
               )}
             >
@@ -85,7 +85,7 @@ function CategoryForm({ category, type, onDone }: { category?: Category; type: T
             <label
               key={option}
               className={clsx(
-                'size-8 cursor-pointer rounded-full border-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fg',
+                'size-8 cursor-pointer rounded-pill border-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                 option === color ? 'border-fg' : 'border-transparent',
               )}
               style={{ backgroundColor: option }}
@@ -93,7 +93,7 @@ function CategoryForm({ category, type, onDone }: { category?: Category; type: T
               <input type="radio" name="color" className="sr-only" aria-label={t('categories.formColorOption', { color: option })} checked={option === color} onChange={() => setColor(option)} />
             </label>
           ))}
-          <input type="color" aria-label={t('categories.formCustomColor')} value={color} onChange={(e) => setColor(e.target.value)} className="size-8 cursor-pointer rounded-full bg-transparent" />
+          <input type="color" aria-label={t('categories.formCustomColor')} value={color} onChange={(e) => setColor(e.target.value)} className="size-8 cursor-pointer rounded-pill bg-transparent" />
         </div>
       </fieldset>
 
@@ -261,7 +261,7 @@ export function CategoriesPage() {
               ) : (
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {active.map((category) => (
-                    <li key={category.id} className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+                    <li key={category.id} className="panel flex min-w-0 items-center gap-3 rounded-2xl border p-4">
                       <CategoryIcon icon={category.icon} color={category.color} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{category.name}</p>

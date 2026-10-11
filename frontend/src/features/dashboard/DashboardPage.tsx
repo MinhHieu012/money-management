@@ -87,7 +87,7 @@ export function DashboardPage() {
         title={t('dashboard.title')}
         description={t('dashboard.description')}
         actions={
-          <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1 max-md:w-full">
+          <div className="flex items-center gap-1 rounded-xl border border-line bg-field p-1 max-md:w-full">
             <IconButton label={t('dashboard.previousMonth')} onClick={() => setMonth(addMonths(month, -1))}>
               <ChevronLeft className="size-5" aria-hidden />
             </IconButton>
@@ -228,7 +228,7 @@ export function DashboardPage() {
                     <ul className="flex flex-col gap-2">
                       {stats.items.slice(0, 6).map((item) => (
                         <li key={item.category.id} className="flex items-center gap-2 text-sm">
-                          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.category.color }} aria-hidden />
+                          <span className="size-2.5 shrink-0 rounded-pill" style={{ backgroundColor: item.category.color }} aria-hidden />
                           <span className="min-w-0 flex-1 truncate">{item.category.name}</span>
                           <span className="tabular text-muted">{formatPercent(item.percent)}</span>
                           <span className="tabular w-28 text-right font-medium">{formatMoney(item.amount)}</span>

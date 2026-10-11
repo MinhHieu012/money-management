@@ -14,9 +14,9 @@ import { formatNumber, formatPercent, formatSigned, parseMoneyInput } from '../l
 
 const BUTTON_VARIANTS = {
   primary: 'bg-accent text-accent-fg hover:brightness-95',
-  secondary: 'border border-line bg-surface text-fg hover:bg-surface-2',
+  secondary: 'border border-line bg-field text-fg hover:bg-surface-2',
   ghost: 'text-fg hover:bg-surface-2',
-  danger: 'bg-expense text-white dark:text-bg hover:brightness-95',
+  danger: 'bg-expense text-on-expense hover:brightness-95',
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -80,7 +80,7 @@ export function IconButton({
 
 // text-base on phones: iOS Safari zooms the page when a focused field has text under 16px.
 const CONTROL =
-  'h-11 w-full rounded-xl border border-line bg-surface px-3 text-base text-fg md:text-sm placeholder:text-muted disabled:opacity-60 aria-[invalid=true]:border-expense'
+  'h-11 w-full rounded-xl border border-line bg-field px-3 text-base text-fg md:text-sm placeholder:text-muted disabled:opacity-60 aria-[invalid=true]:border-expense'
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={clsx(CONTROL, className)} {...props} />
@@ -169,7 +169,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
       {options.map((option) => (
         <label
           key={option.value}
-          className="relative flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-lg px-3 py-1.5 text-sm md:min-h-0 font-medium whitespace-nowrap text-muted transition has-checked:bg-surface has-checked:text-fg has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-fg"
+          className="relative flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-lg px-3 py-1.5 text-sm md:min-h-0 font-medium whitespace-nowrap text-muted transition has-checked:bg-surface has-checked:text-fg has-checked:shadow-control has-focus-visible:outline-2 has-focus-visible:outline-ring"
         >
           <input
             type="radio"
@@ -188,7 +188,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
 /** A panel. Give it a `label` when it has no heading of its own, so it is a named region. */
 export function Card({ className, label, children }: { className?: string; label?: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className={clsx('@container min-w-0 rounded-2xl border border-line bg-surface p-4 md:p-5', className)}>
+    <section aria-label={label} className={clsx('@container panel min-w-0 rounded-2xl border p-4 md:p-5', className)}>
       {children}
     </section>
   )
@@ -197,7 +197,7 @@ export function Card({ className, label, children }: { className?: string; label
 export function CardTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="text-base font-semibold">{children}</h2>
+      <h2 className="deco-heading text-base font-semibold">{children}</h2>
       {action}
     </div>
   )
@@ -207,7 +207,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <header className="mb-4 flex flex-wrap items-end justify-between gap-3 md:mb-6">
       <div>
-        <h1 className="text-xl font-bold md:text-2xl">{title}</h1>
+        <h1 className="deco-title text-xl font-bold md:text-2xl">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2 max-md:w-full">{actions}</div>}
@@ -228,7 +228,9 @@ interface RichProps {
 export function Rich({ i18nKey, values, count }: RichProps) {
   return (
     <Trans
-      i18nKey={i18nKey}
+      // The prop above already limits callers to real keys. Letting Trans re-derive its own
+      // types from the whole key union exceeds what TypeScript can represent (TS2590).
+      i18nKey={i18nKey as never}
       values={values}
       count={count}
       tOptions={{ interpolation: { escapeValue: true } }}
@@ -285,9 +287,9 @@ export function ProgressBar({ percent, status, label }: { percent: number; statu
       aria-valuemax={100}
       aria-valuenow={Math.min(100, Math.round(percent))}
       aria-valuetext={formatPercent(percent)}
-      className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
+      className="h-2 w-full overflow-hidden rounded-pill bg-surface-2"
     >
-      <div className={clsx('h-full rounded-full transition-all', PROGRESS_COLORS[status])} style={{ width: `${Math.min(100, percent)}%` }} />
+      <div className={clsx('h-full rounded-pill transition-all', PROGRESS_COLORS[status])} style={{ width: `${Math.min(100, percent)}%` }} />
     </div>
   )
 }
@@ -295,7 +297,7 @@ export function ProgressBar({ percent, status, label }: { percent: number; statu
 export function EmptyState({ title, description, action, icon }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-      <span className="mb-1 inline-flex size-12 items-center justify-center rounded-full bg-surface-2 text-muted" aria-hidden>
+      <span className="mb-1 inline-flex size-12 items-center justify-center rounded-pill bg-surface-2 text-muted" aria-hidden>
         {icon ?? <Inbox className="size-6" />}
       </span>
       <p className="font-semibold">{title}</p>
@@ -309,7 +311,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   const { t } = useTranslation()
   return (
     <div role="alert" className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-      <span className="mb-1 inline-flex size-12 items-center justify-center rounded-full bg-surface-2 text-expense" aria-hidden>
+      <span className="mb-1 inline-flex size-12 items-center justify-center rounded-pill bg-surface-2 text-expense" aria-hidden>
         <AlertTriangle className="size-6" />
       </span>
       <p className="font-semibold">{t('errors.loadFailed')}</p>

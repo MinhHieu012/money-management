@@ -340,6 +340,22 @@ export default {
   settings: {
     title: 'Settings',
     appearance: 'Appearance',
+    theme: 'Theme',
+    themeName: {
+      default: 'Default',
+      terminal: 'Terminal',
+      minimal: 'Minimal',
+      glass: 'Glass',
+      soft: 'Soft',
+    },
+    themeDescription: {
+      default: 'The original look of the app',
+      terminal: 'Command-line style for developers',
+      minimal: 'Clean, with the numbers up front',
+      glass: 'Frosted panels over colour',
+      soft: 'Gentle colours and round shapes',
+    },
+    colorMode: 'Color mode',
     themeLight: 'Light',
     themeDark: 'Dark',
     themeSystem: 'System',

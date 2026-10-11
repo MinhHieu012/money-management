@@ -99,7 +99,7 @@ export function NotificationBell() {
         <Bell className="size-5" aria-hidden />
         {count > 0 && (
           <span
-            className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-expense px-1 text-[10px] leading-4 font-bold text-white dark:text-bg"
+            className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-pill bg-expense px-1 text-[10px] leading-4 font-bold text-on-expense"
             aria-hidden
           >
             {count}
@@ -111,7 +111,7 @@ export function NotificationBell() {
         <section
           aria-label={t('notifications.title')}
           // Pinned to the screen edges on phones; anchored under the bell from md up.
-          className="z-30 max-h-[70dvh] overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-xl max-md:fixed max-md:inset-x-3 max-md:top-16 md:absolute md:right-0 md:mt-2 md:w-88"
+          className="z-30 max-h-[70dvh] overflow-y-auto rounded-2xl border border-line bg-pop p-2 shadow-pop max-md:fixed max-md:inset-x-3 max-md:top-16 md:absolute md:right-0 md:mt-2 md:w-88"
         >
           <h2 className="px-3 py-2 text-sm font-bold">{t('notifications.title')}</h2>
           {isError && <p className="px-3 py-4 text-sm text-muted">{t('notifications.loadFailed')}</p>}
@@ -121,7 +121,7 @@ export function NotificationBell() {
           <ul className="flex flex-col">
             {data?.map((n) => (
               <li key={n.key} className="flex gap-3 rounded-xl px-3 py-3 hover:bg-surface-2">
-                <span className={clsx('mt-1.5 size-2 shrink-0 rounded-full', SEVERITY_DOT[n.severity])} aria-hidden />
+                <span className={clsx('mt-1.5 size-2 shrink-0 rounded-pill', SEVERITY_DOT[n.severity])} aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">
                     <span className="sr-only">{t(`notifications.severity.${n.severity}`)}: </span>
