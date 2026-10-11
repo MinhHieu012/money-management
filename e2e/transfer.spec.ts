@@ -221,6 +221,12 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   expect((await sheetRows(offered.path, 'Transactions')).rows).toEqual([HEADER])
   await dialog.locator('input[type=file]').setInputFiles(file)
   await expect(dialog.getByText('import.xlsx')).toBeVisible()
+  // A category the app does not have is created by default; without the option its row is refused.
+  const createMissing = dialog.getByRole('checkbox', { name: 'Tạo danh mục và phương thức thanh toán chưa có' })
+  await expect(createMissing).toBeChecked()
+  await expect(dialog.getByText('Danh mục sẽ được tạo: Không có')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Nhập 26 giao dịch' })).toBeEnabled()
+  await createMissing.uncheck()
   await expect(stat('Số dòng')).toHaveText('27')
   await expect(stat('Hợp lệ')).toHaveText('25')
   await expect(stat('Lỗi')).toHaveText('2')
@@ -251,6 +257,7 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   // The same file again: every good row is now a duplicate, and nothing can be imported.
   await page.getByRole('button', { name: 'Nhập Excel' }).click()
   await dialog.locator('input[type=file]').setInputFiles(file)
+  await createMissing.uncheck()
   await expect(stat('Trùng lặp')).toHaveText('25')
   await expect(dialog.getByText('Không có dòng nào trong file này nhập được.')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Nhập 0 giao dịch' })).toBeDisabled()
