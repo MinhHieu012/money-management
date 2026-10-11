@@ -72,7 +72,7 @@ const vi = {
   ].join('\n'),
   backupInvalidJson: 'File không phải là JSON hợp lệ',
   backupWrongFormat:
-    'File không phải là bản sao lưu của ứng dụng Money Management',
+    'File không phải là bản sao lưu của ứng dụng Moni Note',
   backupVersionUnsupported:
     'Bản sao lưu thuộc phiên bản {version}, ứng dụng này chỉ hỗ trợ đến phiên bản {supported}. Hãy cập nhật ứng dụng rồi thử lại.',
   backupInvalidStructure: 'Cấu trúc bản sao lưu không hợp lệ: {field}',
@@ -166,7 +166,7 @@ const en: Record<MessageKey, Message> = {
     'Example: EXPENSE | 50000 | Ăn uống | 2026-10-10 | 12:30 | Tiền mặt | Lunch',
   ].join('\n'),
   backupInvalidJson: 'The file is not valid JSON',
-  backupWrongFormat: 'The file is not a Money Management backup',
+  backupWrongFormat: 'The file is not a Moni Note backup',
   backupVersionUnsupported:
     'The backup is version {version}; this app supports up to version {supported}. Update the app and try again.',
   backupInvalidStructure: 'The backup structure is not valid: {field}',

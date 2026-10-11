@@ -17261,7 +17261,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "File không phải là bản sao lưu của ứng dụng Money Management"
+    "File không phải là bản sao lưu của ứng dụng Moni Note"
    ]
   }
  },
@@ -17272,7 +17272,7 @@
    "statusCode": 400,
    "message": "The backup is not valid. Your current data was not changed.",
    "errors": [
-    "The file is not a Money Management backup"
+    "The file is not a Moni Note backup"
    ]
   }
  },
@@ -17283,7 +17283,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "File không phải là bản sao lưu của ứng dụng Money Management"
+    "File không phải là bản sao lưu của ứng dụng Moni Note"
    ]
   }
  },
@@ -17294,7 +17294,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "File không phải là bản sao lưu của ứng dụng Money Management"
+    "File không phải là bản sao lưu của ứng dụng Moni Note"
    ]
   }
  },
@@ -17305,7 +17305,7 @@
    "statusCode": 400,
    "message": "The backup is not valid. Your current data was not changed.",
    "errors": [
-    "The file is not a Money Management backup"
+    "The file is not a Moni Note backup"
    ]
   }
  },
@@ -17316,7 +17316,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "File không phải là bản sao lưu của ứng dụng Money Management"
+    "File không phải là bản sao lưu của ứng dụng Moni Note"
    ]
   }
  },
