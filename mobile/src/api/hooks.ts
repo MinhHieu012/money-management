@@ -1,0 +1,265 @@
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { DateRange } from '../lib/date'
+import { nowTime, today } from '../lib/date'
+import type { DownloadedFile } from './client'
+import { api, apiDownload } from './client'
+import type {
+  AppNotification,
+  BudgetMonth,
+  Category,
+  CategoryStats,
+  ExcelExportQuery,
+  ExcelImportOptions,
+  ExcelReport,
+  Granularity,
+  Page,
+  PaymentMethod,
+  PickedFile,
+  Reminder,
+  ReminderInput,
+  RestoreMode,
+  RestoreReport,
+  Settings,
+  Summary,
+  Timeseries,
+  Transaction,
+  TransactionFilter,
+  TransactionInput,
+  TransactionQuery,
+  TransactionType,
+} from './types'
+
+// Every request the app makes. The same endpoints, query keys and refetch rule as the web
+// app's hooks, so both apps show the numbers the API computed.
+
+// ---- Queries ----------------------------------------------------------------
+
+export function useCategories(options: { type?: TransactionType; includeArchived?: boolean } = {}) {
+  return useQuery({
+    queryKey: ['categories', options],
+    queryFn: () => api<Category[]>('/categories', { params: options }),
+  })
+}
+
+export function usePaymentMethods() {
+  return useQuery({
+    queryKey: ['payment-methods'],
+    queryFn: () => api<PaymentMethod[]>('/payment-methods'),
+  })
+}
+
+/** One page of transactions (the latest few on the dashboard). */
+export function useTransactions(query: TransactionQuery) {
+  return useQuery({
+    queryKey: ['transactions', query],
+    queryFn: () => api<Page<Transaction>>('/transactions', { params: { ...query } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+const LIST_PAGE_SIZE = 30
+
+/** The transaction history, loaded a page at a time as the list is scrolled. */
+export function useTransactionList(filter: TransactionFilter) {
+  return useInfiniteQuery({
+    queryKey: ['transactions', 'list', filter],
+    queryFn: ({ pageParam }) =>
+      api<Page<Transaction>>('/transactions', { params: { ...filter, page: pageParam, pageSize: LIST_PAGE_SIZE } }),
+    initialPageParam: 1,
+    getNextPageParam: ({ meta }) => (meta.page * meta.pageSize < meta.total ? meta.page + 1 : undefined),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTransaction(id: number | undefined) {
+  return useQuery({
+    queryKey: ['transactions', 'one', id],
+    queryFn: () => api<Transaction>(`/transactions/${id}`),
+    enabled: id !== undefined,
+  })
+}
+
+export function useSummary(range: DateRange) {
+  return useQuery({
+    queryKey: ['statistics', 'summary', range],
+    queryFn: () => api<Summary>('/statistics/summary', { params: { ...range } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCategoryStats(range: DateRange, type: TransactionType = 'EXPENSE') {
+  return useQuery({
+    queryKey: ['statistics', 'categories', range, type],
+    queryFn: () => api<CategoryStats>('/statistics/categories', { params: { ...range, type } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTimeseries(range: DateRange, granularity: Granularity) {
+  return useQuery({
+    queryKey: ['statistics', 'timeseries', range, granularity],
+    queryFn: () => api<Timeseries>('/statistics/timeseries', { params: { ...range, granularity } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useBudgets(month: string) {
+  return useQuery({
+    queryKey: ['budgets', month],
+    queryFn: () => api<BudgetMonth>('/budgets', { params: { month } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useReminders() {
+  return useQuery({ queryKey: ['reminders'], queryFn: () => api<Reminder[]>('/reminders') })
+}
+
+/** Due reminders and budget alerts, re-checked every minute while the app is open. */
+export function useNotifications() {
+  return useQuery({
+    queryKey: ['notifications'],
+    // The API is told what "now" is here, so the answer follows the phone's clock.
+    queryFn: () => api<AppNotification[]>('/notifications', { params: { date: today(), time: nowTime() } }),
+    refetchInterval: 60_000,
+  })
+}
+
+export function useSettings() {
+  return useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/settings') })
+}
+
+// ---- Mutations --------------------------------------------------------------
+
+/**
+ * Almost every write changes totals somewhere else (a transaction moves the dashboard,
+ * budgets and notifications), so a successful mutation refetches what is mounted. Nothing is
+ * updated optimistically: the screen changes only after the write has been saved.
+ */
+function useApiMutation<TVariables, TResult = unknown>(fn: (variables: TVariables) => Promise<TResult>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}
+
+const remove = (path: string) => api<void>(path, { method: 'DELETE' })
+
+export const useCreateTransaction = () =>
+  useApiMutation((body: TransactionInput) => api<Transaction>('/transactions', { method: 'POST', body }))
+
+export const useUpdateTransaction = () =>
+  useApiMutation(({ id, ...body }: Partial<TransactionInput> & { id: number }) =>
+    api<Transaction>(`/transactions/${id}`, { method: 'PATCH', body }),
+  )
+
+export const useDeleteTransaction = () => useApiMutation((id: number) => remove(`/transactions/${id}`))
+
+export const useRestoreTransaction = () =>
+  useApiMutation((id: number) => api<Transaction>(`/transactions/${id}/restore`, { method: 'POST' }))
+
+export type CategoryInput = Pick<Category, 'name' | 'type' | 'icon' | 'color'>
+
+export const useCreateCategory = () =>
+  useApiMutation((body: CategoryInput) => api<Category>('/categories', { method: 'POST', body }))
+
+export const useUpdateCategory = () =>
+  useApiMutation(({ id, ...body }: Omit<CategoryInput, 'type'> & { id: number }) =>
+    api<Category>(`/categories/${id}`, { method: 'PATCH', body }),
+  )
+
+export const useArchiveCategory = () =>
+  useApiMutation(({ id, archived }: { id: number; archived: boolean }) =>
+    api<Category>(`/categories/${id}/${archived ? 'archive' : 'restore'}`, { method: 'POST' }),
+  )
+
+export const useDeleteCategory = () =>
+  useApiMutation(({ id, reassignTo }: { id: number; reassignTo?: number }) =>
+    api<void>(`/categories/${id}`, { method: 'DELETE', params: { reassignTo } }),
+  )
+
+export const useCreateBudget = () =>
+  useApiMutation((body: { month: string; categoryId?: number | null; amount: number }) =>
+    api('/budgets', { method: 'POST', body }),
+  )
+
+export const useUpdateBudget = () =>
+  useApiMutation(({ id, amount }: { id: number; amount: number }) =>
+    api(`/budgets/${id}`, { method: 'PATCH', body: { amount } }),
+  )
+
+export const useDeleteBudget = () => useApiMutation((id: number) => remove(`/budgets/${id}`))
+
+export const useCopyBudgets = () =>
+  useApiMutation((body: { fromMonth: string; toMonth: string }) =>
+    api<{ copied: number }>('/budgets/copy', { method: 'POST', body }),
+  )
+
+export const useCreateReminder = () =>
+  useApiMutation((body: ReminderInput) => api<Reminder>('/reminders', { method: 'POST', body }))
+
+export const useUpdateReminder = () =>
+  useApiMutation(({ id, ...body }: Partial<Omit<ReminderInput, 'type'>> & { id: number }) =>
+    api<Reminder>(`/reminders/${id}`, { method: 'PATCH', body }),
+  )
+
+export const useDeleteReminder = () => useApiMutation((id: number) => remove(`/reminders/${id}`))
+
+export const useDismissNotification = () =>
+  useApiMutation((key: string) => api<void>('/notifications/dismiss', { method: 'POST', body: { key } }))
+
+export const useUpdateSettings = () =>
+  useApiMutation((body: Partial<Pick<Settings, 'budgetThresholds'>>) =>
+    api<Settings>('/settings', { method: 'PATCH', body }),
+  )
+
+// ---- Files ------------------------------------------------------------------
+// Previews and downloads change nothing, so they do not refetch anything.
+// An import or a restore changes almost everything, so it goes through `useApiMutation`.
+
+type ExcelUpload = ExcelImportOptions & { file: PickedFile }
+type BackupUpload = { file: PickedFile; mode: RestoreMode }
+
+const uploadExcel = (path: string, { file, ...params }: ExcelUpload) =>
+  api<ExcelReport>(path, { method: 'POST', file, params })
+
+const uploadBackup = (path: string, { file, mode }: BackupUpload) =>
+  api<RestoreReport>(path, { method: 'POST', file, params: { mode } })
+
+export const useExcelPreview = () =>
+  useMutation({ mutationFn: (variables: ExcelUpload) => uploadExcel('/data/excel/preview', variables) })
+
+export const useExcelImport = () => useApiMutation((variables: ExcelUpload) => uploadExcel('/data/excel/import', variables))
+
+export const useBackupPreview = () =>
+  useMutation({ mutationFn: (variables: BackupUpload) => uploadBackup('/data/backup/preview', variables) })
+
+export const useBackupRestore = () =>
+  useApiMutation((variables: BackupUpload) => uploadBackup('/data/backup/restore', variables))
+
+export type Download =
+  | { kind: 'template' }
+  | { kind: 'backup' }
+  | { kind: 'excel'; query: ExcelExportQuery }
+  | ({ kind: 'excelErrors' } & ExcelUpload)
+
+function download(request: Download): Promise<DownloadedFile> {
+  switch (request.kind) {
+    case 'template':
+      return apiDownload('/data/excel/template')
+    case 'backup':
+      return apiDownload('/data/backup')
+    case 'excel':
+      return apiDownload('/data/excel/export', { params: { ...request.query } })
+    case 'excelErrors':
+      return apiDownload('/data/excel/errors', {
+        method: 'POST',
+        file: request.file,
+        params: { createMissing: request.createMissing, importDuplicates: request.importDuplicates },
+      })
+  }
+}
+
+/** Fetches a file from the API; the caller saves or shares it (see `lib/files.ts`). */
+export const useDownload = () => useMutation({ mutationFn: download })

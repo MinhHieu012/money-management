@@ -41,7 +41,7 @@ function Counts({ report, done }: { report: RestoreReport; done?: boolean }) {
 
 /**
  * Choose a backup, see what restoring it would do in the chosen mode, then confirm.
- * The server validates the whole file before it writes, and writes all of it or nothing.
+ * The API validates the whole file before it writes, and writes all of it or nothing.
  */
 export function RestoreDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation()

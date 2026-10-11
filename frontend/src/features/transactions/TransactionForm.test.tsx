@@ -1,33 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { api } from '../../api/client'
+import type { Page, Transaction } from '../../api/types'
 import { TransactionForm } from './TransactionForm'
 
-const CATEGORIES = [
-  { id: 1, name: 'Ăn uống', type: 'EXPENSE', icon: '🍜', color: '#F97316', archived: false },
-  { id: 2, name: 'Lương', type: 'INCOME', icon: '💼', color: '#22C55E', archived: false },
-]
-const METHODS = [
-  { id: 10, name: 'Tiền mặt', icon: '💵' },
-  { id: 11, name: 'Ngân hàng', icon: '🏦' },
-]
-
-const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
-
-const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-  const url = String(input)
-  if (url.includes('/categories')) return json(CATEGORIES)
-  if (url.includes('/payment-methods')) return json(METHODS)
-  if (url.includes('/transactions') && init?.method === 'POST') {
-    return json({ id: 99, ...(JSON.parse(String(init.body)) as object) })
-  }
-  return new Response('{}', { status: 404 })
-})
-
-function posts() {
-  return fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
-}
+// The form runs against the real API and the real storage code; only IndexedDB itself is
+// an in-memory one, because jsdom has none.
+const savedTransactions = async () => (await api<Page<Transaction>>('/transactions')).data
 
 function renderForm() {
   const onSaved = vi.fn()
@@ -43,18 +25,19 @@ function renderForm() {
 describe('TransactionForm', () => {
   beforeEach(() => {
     localStorage.clear()
-    fetchMock.mockClear()
-    vi.stubGlobal('fetch', fetchMock)
+    // An empty browser and a fresh copy of the API on top of it: the defaults of a first start.
+    globalThis.indexedDB = new IDBFactory()
+    vi.resetModules()
   })
 
-  it('explains what is missing instead of sending an incomplete transaction', async () => {
+  it('explains what is missing instead of saving an incomplete transaction', async () => {
     const { user, onSaved } = renderForm()
     await user.click(await screen.findByRole('button', { name: 'Lưu giao dịch' }))
 
     expect(await screen.findByText('Nhập số tiền')).toBeInTheDocument()
     expect(screen.getByText('Chọn một danh mục')).toBeInTheDocument()
     expect(screen.getByLabelText('Số tiền')).toHaveAttribute('aria-invalid', 'true')
-    expect(posts()).toHaveLength(0)
+    expect(await savedTransactions()).toHaveLength(0)
     expect(onSaved).not.toHaveBeenCalled()
   })
 
@@ -70,14 +53,16 @@ describe('TransactionForm', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu giao dịch' }))
 
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalled())
-    const [, init] = posts()[0]
-    expect(JSON.parse(String(init?.body))).toMatchObject({
+    const expected = {
       type: 'EXPENSE',
       amount: 1_500_000,
-      categoryId: 1,
-      paymentMethodId: 11,
+      category: { name: 'Ăn uống' },
+      paymentMethod: { name: 'Ngân hàng' },
       note: 'Ăn tối với bạn bè',
-    })
+    }
+    expect(onSaved.mock.calls[0][0]).toMatchObject(expected)
+    // What the form reported as saved is what the API now holds.
+    expect(await savedTransactions()).toMatchObject([expected])
   })
 
   it('offers only the categories of the chosen type', async () => {

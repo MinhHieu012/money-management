@@ -1,0 +1,130 @@
+import { CircleCheck, OctagonAlert, TriangleAlert } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
+import { Pressable, StyleSheet, View } from 'react-native'
+import type { Budget, CategoryStats, Transaction } from '../api/types'
+import { formatDate } from '../lib/date'
+import { formatMoney, formatNumber, formatPercent, formatSigned } from '../lib/money'
+import { useTheme } from '../lib/theme'
+import { CategoryIcon, ProgressBar, SignedAmount, T } from './ui'
+
+// Rows that several screens share. They take plain data and hold no fetching.
+
+interface TransactionRowProps {
+  transaction: Transaction
+  onPress?: () => void
+  /** Show the date in the row, for lists that are not grouped by day */
+  showDate?: boolean
+}
+
+export function TransactionRow({ transaction, onPress, showDate }: TransactionRowProps) {
+  const { t } = useTranslation()
+  const { category, paymentMethod, note, time, date, type, amount } = transaction
+  const title = note ?? category.name
+  const details = [showDate ? formatDate(date) : null, time, category.name, paymentMethod.name].filter(Boolean).join(' · ')
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${t('transactions.viewItem', { title })}, ${formatSigned(type, amount)}, ${details}`}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <CategoryIcon icon={category.icon} color={category.color} />
+      <View style={styles.grow}>
+        <T weight="500" numberOfLines={1}>
+          {title}
+        </T>
+        <T size="sm" color="muted" numberOfLines={1}>
+          {details}
+        </T>
+      </View>
+      <SignedAmount type={type} amount={amount} />
+    </Pressable>
+  )
+}
+
+const STATUS = {
+  ok: { Icon: CircleCheck, color: 'income' },
+  warning: { Icon: TriangleAlert, color: 'warning' },
+  exceeded: { Icon: OctagonAlert, color: 'expense' },
+} as const
+
+/** A budget with its progress bar and a status that is spelled out, not just coloured. Every figure is the API's. */
+export function BudgetRow({ budget, onPress }: { budget: Budget; onPress?: () => void }) {
+  const { t } = useTranslation()
+  const { c } = useTheme()
+  const name = budget.category?.name ?? t('budgets.overallName')
+  const statusText =
+    budget.status === 'exceeded'
+      ? t('budgets.statusExceeded', { amount: formatMoney(-budget.remaining) })
+      : budget.status === 'warning'
+        ? t('budgets.statusWarning', { percent: formatPercent(budget.percent), amount: formatMoney(budget.remaining) })
+        : t('budgets.statusOk', { amount: formatMoney(budget.remaining) })
+  const { Icon, color } = STATUS[budget.status]
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityHint={onPress ? t('budgets.editItem', { name }) : undefined}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.budget, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <View style={styles.rowPlain}>
+        <CategoryIcon icon={budget.category?.icon ?? '🧮'} color={budget.category?.color ?? '#64748B'} />
+        <View style={styles.grow}>
+          <T weight="500" numberOfLines={1}>
+            {name}
+          </T>
+          <T size="sm" color="muted" tabular>
+            {formatNumber(budget.spent)} / {formatMoney(budget.amount)}
+          </T>
+        </View>
+        <T size="sm" weight="700" color={color} tabular>
+          {formatPercent(budget.percent)}
+        </T>
+      </View>
+      <ProgressBar percent={budget.percent} status={budget.status} label={t('budgets.progressLabel', { name })} />
+      <View style={styles.status}>
+        <Icon size={16} color={c[color]} />
+        <T size="sm" weight="500" color={color} style={styles.grow}>
+          {statusText}
+        </T>
+      </View>
+    </Pressable>
+  )
+}
+
+/** The categories of a breakdown as text: colour dot, name, share and amount. */
+export function CategoryStatList({ stats, limit }: { stats: CategoryStats; limit?: number }) {
+  const { r } = useTheme()
+  return (
+    <View style={styles.statList}>
+      {stats.items.slice(0, limit).map((item) => (
+        <View key={item.category.id} style={styles.statRow}>
+          <View style={[styles.dot, { backgroundColor: item.category.color, borderRadius: r.pill }]} />
+          <T size="sm" numberOfLines={1} style={styles.grow}>
+            {item.category.icon} {item.category.name}
+          </T>
+          <T size="sm" color="muted" tabular>
+            {formatPercent(item.percent)}
+          </T>
+          <T size="sm" weight="500" tabular style={styles.statAmount}>
+            {formatMoney(item.amount)}
+          </T>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  grow: { flex: 1, minWidth: 0 },
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
+  rowPlain: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  budget: { gap: 8, paddingVertical: 10 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statList: { gap: 10 },
+  statRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dot: { width: 10, height: 10 },
+  statAmount: { minWidth: 96, textAlign: 'right' },
+})

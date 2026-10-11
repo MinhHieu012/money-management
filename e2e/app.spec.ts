@@ -1,15 +1,15 @@
-import { expect, test } from '@playwright/test'
-import { addTransaction } from './helpers'
+import { expect, test } from './fixtures'
+import { addTransaction, blockStorage, unblockStorage } from './helpers'
 
-// The flows a first-time user goes through, in order, against a freshly seeded database.
+// The flows a first-time user goes through, in order, starting from the data of a first start.
 // Flow tests run at the default desktop size; the responsive tests at the end resize the page.
 
 const consoleErrors: string[] = []
 
 test.beforeEach(({ page }) => {
   page.on('console', (message) => {
-    // Two tests provoke a failed request on purpose: the 409 for a category in use and the aborted calls.
-    const expected = /status of 409|net::ERR_FAILED/.test(message.text())
+    // One test blocks the storage on purpose, and the app reports that on the console.
+    const expected = /\[local-api\]/.test(message.text())
     if (message.type() === 'error' && !expected) consoleErrors.push(message.text())
   })
   page.on('pageerror', (error) => consoleErrors.push(error.message))
@@ -194,12 +194,13 @@ test('the theme switches and is remembered', async ({ page }) => {
   await expect(html).toHaveClass(wasDark ? /^(?!.*dark)/ : /dark/)
 })
 
-test('an unreachable API shows an error with a retry, not a blank page', async ({ page }) => {
-  await page.route('**/api/v1/**', (route) => route.abort())
+test('data that cannot be read shows an error with a retry, not a blank page', async ({ page }) => {
+  await blockStorage(page)
   await page.goto('/transactions')
   await expect(page.getByText('Không tải được dữ liệu')).toBeVisible()
+  await expect(page.getByText('Không đọc hoặc lưu được dữ liệu trên thiết bị này.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible()
-  await page.unroute('**/api/v1/**')
+  await unblockStorage(page)
   await page.getByRole('button', { name: 'Thử lại' }).click()
   await expect(page.getByText('Tiền nhà')).toBeVisible()
 })

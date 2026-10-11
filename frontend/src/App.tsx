@@ -27,7 +27,7 @@ const queryClient = new QueryClient({
   },
 })
 
-// The server writes notification and error text in the language of the request, so ask again after a switch.
+// The API writes notification and error text in the language of the request, so ask again after a switch.
 i18n.on('languageChanged', () => void queryClient.invalidateQueries())
 
 /** Last line of defence: a rendering bug shows a message with a way out instead of a blank page. */

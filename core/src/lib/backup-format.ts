@@ -1,0 +1,383 @@
+import {
+  MAX_AMOUNT,
+  REMINDER_TYPES,
+  TRANSACTION_TYPES,
+} from './constants';
+import type { ReminderType, TransactionType } from './constants';
+import { isRealDate, MONTH_RE, TIME_RE } from './date.util';
+import { t } from './i18n';
+
+// The JSON backup: its shape and the checks a file must pass before anything is written.
+// Nothing here touches the database.
+//
+// Versioning: `version` is bumped whenever the shape changes. A file from a newer
+// version is refused. When version 2 exists, a version 1 file is upgraded by a
+// `1 -> 2` step applied here, before validation, so the rest of the code only ever
+// sees the current shape.
+
+export const BACKUP_FORMAT = 'money-management-backup';
+export const BACKUP_VERSION = 1;
+export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
+export const MAX_BACKUP_RECORDS = 200_000;
+const MAX_ERRORS = 50;
+
+interface Timestamps {
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BackupCategory extends Timestamps {
+  id: number;
+  name: string;
+  type: TransactionType;
+  icon: string;
+  color: string;
+  archivedAt: string | null;
+}
+
+export interface BackupPaymentMethod extends Timestamps {
+  id: number;
+  name: string;
+  icon: string;
+  archivedAt: string | null;
+}
+
+export interface BackupTransaction extends Timestamps {
+  id: number;
+  type: TransactionType;
+  /** Integer VND */
+  amount: number;
+  categoryId: number;
+  paymentMethodId: number;
+  /** Local calendar date, YYYY-MM-DD */
+  date: string;
+  /** Local time, HH:mm */
+  time: string | null;
+  note: string | null;
+}
+
+export interface BackupBudget extends Timestamps {
+  id: number;
+  /** YYYY-MM */
+  month: string;
+  /** null for the overall monthly budget */
+  categoryId: number | null;
+  amount: number;
+}
+
+export interface BackupReminder extends Timestamps {
+  id: number;
+  type: ReminderType;
+  title: string;
+  time: string | null;
+  amount: number | null;
+  dayOfMonth: number | null;
+  categoryId: number | null;
+  enabled: boolean;
+}
+
+export interface BackupDismissal {
+  key: string;
+  createdAt: string;
+}
+
+export interface BackupData {
+  settings: { currency: string; budgetThresholds: number[] };
+  categories: BackupCategory[];
+  paymentMethods: BackupPaymentMethod[];
+  transactions: BackupTransaction[];
+  budgets: BackupBudget[];
+  reminders: BackupReminder[];
+  notificationDismissals: BackupDismissal[];
+}
+
+export interface Backup {
+  format: typeof BACKUP_FORMAT;
+  version: number;
+  /** ISO 8601, UTC */
+  exportedAt: string;
+  data: BackupData;
+}
+
+type Check = (value: unknown) => boolean;
+
+const int =
+  (min: number, max: number): Check =>
+  (v) =>
+    Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+const text =
+  (min: number, max: number): Check =>
+  (v) =>
+    typeof v === 'string' && v.length >= min && v.length <= max;
+const nullable =
+  (check: Check): Check =>
+  (v) =>
+    v === null || check(v);
+const oneOf =
+  (values: readonly string[]): Check =>
+  (v) =>
+    typeof v === 'string' && values.includes(v);
+const matches =
+  (re: RegExp): Check =>
+  (v) =>
+    typeof v === 'string' && re.test(v);
+
+const id = int(1, 2_147_483_647);
+const amount = int(1, MAX_AMOUNT);
+const time = matches(TIME_RE);
+const timestamp: Check = (v) =>
+  matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/)(
+    v,
+  ) && !Number.isNaN(Date.parse(v as string));
+const timestamps = { createdAt: timestamp, updatedAt: timestamp };
+
+const ENTITIES = [
+  'categories',
+  'paymentMethods',
+  'transactions',
+  'budgets',
+  'reminders',
+  'notificationDismissals',
+] as const;
+type Entity = (typeof ENTITIES)[number];
+
+const FIELDS: Record<Entity, Record<string, Check>> = {
+  categories: {
+    id,
+    name: text(1, 50),
+    type: oneOf(TRANSACTION_TYPES),
+    icon: text(1, 16),
+    color: matches(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i),
+    archivedAt: nullable(timestamp),
+    ...timestamps,
+  },
+  paymentMethods: {
+    id,
+    name: text(1, 50),
+    icon: text(1, 16),
+    archivedAt: nullable(timestamp),
+    ...timestamps,
+  },
+  transactions: {
+    id,
+    type: oneOf(TRANSACTION_TYPES),
+    amount,
+    categoryId: id,
+    paymentMethodId: id,
+    date: (v) => typeof v === 'string' && isRealDate(v),
+    time: nullable(time),
+    note: nullable(text(1, 255)),
+    ...timestamps,
+  },
+  budgets: {
+    id,
+    month: matches(MONTH_RE),
+    categoryId: nullable(id),
+    amount,
+    ...timestamps,
+  },
+  reminders: {
+    id,
+    type: oneOf(REMINDER_TYPES),
+    title: text(1, 100),
+    time: nullable(time),
+    amount: nullable(amount),
+    dayOfMonth: nullable(int(1, 31)),
+    categoryId: nullable(id),
+    enabled: (v) => typeof v === 'boolean',
+    ...timestamps,
+  },
+  notificationDismissals: { key: text(1, 200), createdAt: timestamp },
+};
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The values that appear more than once. */
+function repeated<T>(values: T[]): T[] {
+  const seen = new Set<T>();
+  const again = new Set<T>();
+  for (const value of values) (seen.has(value) ? again : seen).add(value);
+  return [...again];
+}
+
+/**
+ * Reads the text of a backup file. Returns the backup when every check passes,
+ * otherwise the reasons it was refused, in the language of the request.
+ */
+export function parseBackup(
+  content: string,
+): { backup: Backup; errors?: undefined } | { errors: string[] } {
+  let root: unknown;
+  try {
+    root = JSON.parse(content);
+  } catch {
+    return { errors: [t('backupInvalidJson')] };
+  }
+  if (!isObject(root) || root.format !== BACKUP_FORMAT) {
+    return { errors: [t('backupWrongFormat')] };
+  }
+  if (!int(1, Number.MAX_SAFE_INTEGER)(root.version)) {
+    return { errors: [t('backupInvalidStructure', { field: 'version' })] };
+  }
+  if ((root.version as number) > BACKUP_VERSION) {
+    return {
+      errors: [
+        t('backupVersionUnsupported', {
+          version: root.version as number,
+          supported: BACKUP_VERSION,
+        }),
+      ],
+    };
+  }
+  if (!timestamp(root.exportedAt)) {
+    return { errors: [t('backupInvalidStructure', { field: 'exportedAt' })] };
+  }
+  const data = root.data;
+  if (!isObject(data)) {
+    return { errors: [t('backupInvalidStructure', { field: 'data' })] };
+  }
+
+  const errors: string[] = [];
+  let total = 0;
+  const fail = (message: string) => {
+    total += 1;
+    if (errors.length < MAX_ERRORS) errors.push(message);
+  };
+
+  for (const key of Object.keys(data)) {
+    if (key !== 'settings' && !ENTITIES.includes(key as Entity)) {
+      fail(t('backupUnknownEntity', { entity: key }));
+    }
+  }
+
+  const settings = data.settings;
+  if (
+    !isObject(settings) ||
+    !text(1, 10)(settings.currency) ||
+    !Array.isArray(settings.budgetThresholds) ||
+    settings.budgetThresholds.length < 1 ||
+    settings.budgetThresholds.length > 6 ||
+    !settings.budgetThresholds.every(int(1, 100)) ||
+    repeated(settings.budgetThresholds).length > 0 ||
+    Object.keys(settings).length !== 2
+  ) {
+    fail(t('backupInvalidStructure', { field: 'settings' }));
+  }
+
+  let records = 0;
+  for (const entity of ENTITIES) {
+    const list = data[entity];
+    if (!Array.isArray(list)) {
+      fail(t('backupMissingEntity', { entity }));
+      continue;
+    }
+    records += list.length;
+    const fields = FIELDS[entity];
+    list.forEach((record: unknown, index) => {
+      if (!isObject(record)) {
+        fail(t('backupInvalidRecord', { entity, index }));
+        return;
+      }
+      for (const [field, check] of Object.entries(fields)) {
+        if (!check(record[field])) {
+          fail(t('backupInvalidField', { entity, index, field }));
+        }
+      }
+      for (const field of Object.keys(record)) {
+        if (!(field in fields)) {
+          fail(t('backupUnknownField', { entity, index, field }));
+        }
+      }
+    });
+  }
+  if (records > MAX_BACKUP_RECORDS) {
+    fail(t('backupTooManyRecords', { max: MAX_BACKUP_RECORDS }));
+  }
+
+  // The relations are only worth checking once every record has the right shape.
+  if (total === 0) checkRelations(data as unknown as BackupData, fail);
+
+  if (total > errors.length) {
+    errors.push(t('backupMoreErrors', { count: total - errors.length }));
+  }
+  return total > 0 ? { errors } : { backup: root as unknown as Backup };
+}
+
+function checkRelations(data: BackupData, fail: (message: string) => void) {
+  for (const entity of ENTITIES) {
+    if (entity === 'notificationDismissals') continue;
+    for (const duplicate of repeated(data[entity].map((r) => r.id))) {
+      fail(t('backupDuplicateId', { entity, id: duplicate }));
+    }
+  }
+
+  // The same rules the database enforces with unique keys.
+  const keys: [Entity, string[]][] = [
+    ['categories', data.categories.map((c) => `${c.type} ${c.name}`)],
+    ['paymentMethods', data.paymentMethods.map((m) => m.name)],
+    [
+      'budgets',
+      data.budgets.map((b) => `${b.month} ${b.categoryId ?? 'overall'}`),
+    ],
+    ['notificationDismissals', data.notificationDismissals.map((d) => d.key)],
+  ];
+  for (const [entity, values] of keys) {
+    for (const key of repeated(values)) {
+      fail(t('backupDuplicateKey', { entity, key }));
+    }
+  }
+
+  const categories = new Map(data.categories.map((c) => [c.id, c]));
+  const methods = new Set(data.paymentMethods.map((m) => m.id));
+  const missing = (
+    entity: Entity,
+    record: { id: number },
+    field: string,
+    value: number,
+  ) =>
+    fail(t('backupBrokenReference', { entity, id: record.id, field, value }));
+
+  for (const transaction of data.transactions) {
+    const category = categories.get(transaction.categoryId);
+    if (!category) {
+      missing(
+        'transactions',
+        transaction,
+        'categoryId',
+        transaction.categoryId,
+      );
+    } else if (category.type !== transaction.type) {
+      fail(t('backupTypeMismatch', { id: transaction.id }));
+    }
+    if (!methods.has(transaction.paymentMethodId)) {
+      missing(
+        'transactions',
+        transaction,
+        'paymentMethodId',
+        transaction.paymentMethodId,
+      );
+    }
+  }
+
+  // Budgets and recurring payments are about spending, as in the rest of the API.
+  for (const entity of ['budgets', 'reminders'] as const) {
+    for (const record of data[entity]) {
+      if (record.categoryId === null) continue;
+      const category = categories.get(record.categoryId);
+      if (!category) {
+        missing(entity, record, 'categoryId', record.categoryId);
+      } else if (category.type !== 'EXPENSE') {
+        fail(t('backupExpenseCategoryOnly', { entity, id: record.id }));
+      }
+    }
+  }
+
+  for (const reminder of data.reminders) {
+    const complete =
+      reminder.type === 'DAILY'
+        ? reminder.time !== null
+        : reminder.amount !== null && reminder.dayOfMonth !== null;
+    if (!complete) fail(t('backupReminderFields', { id: reminder.id }));
+  }
+}

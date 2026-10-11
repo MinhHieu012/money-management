@@ -12,7 +12,7 @@ type Scope = 'transactions' | 'all'
 
 const NO_FILTERS = { type: '' as '' | TransactionType, from: '', to: '', categoryId: '', paymentMethodId: '' }
 
-/** Picks what goes into the workbook. The server builds it from every matching record. */
+/** Picks what goes into the workbook. The API builds it from every matching record. */
 export function ExcelExportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
   const [scope, setScope] = useState<Scope>('transactions')

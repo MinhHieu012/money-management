@@ -1,0 +1,162 @@
+import Constants from 'expo-constants'
+import { router } from 'expo-router'
+import { Check } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { errorMessage } from '../api/client'
+import { usePaymentMethods, useSettings, useUpdateSettings } from '../api/hooks'
+import { useToast } from '../components/overlay'
+import { Button, Card, CardTitle, Chip, Field, ListSkeleton, QueryView, Screen, Segmented, Skeleton, T } from '../components/ui'
+import type { Language } from '../i18n'
+import { currentLanguage, LANGUAGES, setLanguage } from '../i18n'
+import type { ColorMode } from '../lib/theme'
+import { THEME_IDS, THEMES, useTheme } from '../lib/theme'
+
+const THRESHOLD_CHOICES = [50, 70, 80, 90, 100]
+
+export default function SettingsScreen() {
+  const { t } = useTranslation()
+  const { c, r, theme, setTheme, mode, setMode, resolved } = useTheme()
+  const toast = useToast()
+  const settings = useSettings()
+  const methods = usePaymentMethods()
+  const update = useUpdateSettings()
+
+  const toggleThreshold = (current: number[], threshold: number) => {
+    const next = current.includes(threshold) ? current.filter((value) => value !== threshold) : [...current, threshold]
+    if (next.length === 0) return toast.info(t('settings.thresholdsKeepOne'))
+    update.mutate(
+      { budgetThresholds: next },
+      { onSuccess: () => toast.success(t('settings.thresholdsSaved')), onError: (error) => toast.error(errorMessage(error)) },
+    )
+  }
+
+  return (
+    <Screen refresh={[settings, methods]}>
+      <Card>
+        <CardTitle>{t('settings.appearance')}</CardTitle>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.theme')} style={styles.themes}>
+          {THEME_IDS.map((id) => {
+            const selected = id === theme
+            // Each option previews its own colours, in the colour mode currently showing.
+            const preview = THEMES[id][resolved]
+            return (
+              <Pressable
+                key={id}
+                accessibilityRole="radio"
+                accessibilityLabel={`${t(`settings.themeName.${id}`)}: ${t(`settings.themeDescription.${id}`)}`}
+                accessibilityState={{ selected, checked: selected }}
+                onPress={() => setTheme(id)}
+                style={[styles.theme, { borderColor: selected ? c.fg : c.line, borderRadius: r.control }]}
+              >
+                <View style={[styles.swatch, { backgroundColor: preview.bg, borderColor: preview.line, borderRadius: THEMES[id].radius.control }]}>
+                  <View style={[styles.swatchDot, { backgroundColor: preview.accent, borderRadius: THEMES[id].radius.pill }]} />
+                  <View style={[styles.swatchBar, { backgroundColor: preview.fg, borderRadius: THEMES[id].radius.pill }]} />
+                </View>
+                <View style={styles.grow}>
+                  <T weight="600">{t(`settings.themeName.${id}`)}</T>
+                  <T size="sm" color="muted">
+                    {t(`settings.themeDescription.${id}`)}
+                  </T>
+                </View>
+                {selected && <Check size={20} color={c.fg} />}
+              </Pressable>
+            )
+          })}
+        </View>
+        {theme === 'glass' && (
+          <T size="sm" color="muted">
+            {t('m.settings.themeNoteGlass')}
+          </T>
+        )}
+        <Field label={t('settings.colorMode')}>
+          <Segmented<ColorMode>
+            label={t('settings.colorMode')}
+            options={[
+              { value: 'light', label: t('settings.themeLight') },
+              { value: 'dark', label: t('settings.themeDark') },
+              { value: 'system', label: t('settings.themeSystem') },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+        </Field>
+        <Field label={t('language.label')}>
+          <Segmented<Language>
+            label={t('language.label')}
+            options={(Object.keys(LANGUAGES) as Language[]).map((value) => ({ value, label: LANGUAGES[value] }))}
+            value={currentLanguage()}
+            onChange={setLanguage}
+          />
+        </Field>
+      </Card>
+
+      <Card>
+        <CardTitle>{t('settings.thresholdsTitle')}</CardTitle>
+        <T size="sm" color="muted">
+          {t('settings.thresholdsDescription')}
+        </T>
+        <QueryView query={settings} loading={<Skeleton height={44} />}>
+          {(data) => (
+            <View style={styles.chips}>
+              {THRESHOLD_CHOICES.map((threshold) => (
+                <Chip
+                  key={threshold}
+                  role="checkbox"
+                  label={`${threshold}%`}
+                  selected={data.budgetThresholds.includes(threshold)}
+                  onPress={() => toggleThreshold(data.budgetThresholds, threshold)}
+                />
+              ))}
+            </View>
+          )}
+        </QueryView>
+      </Card>
+
+      <Card>
+        <CardTitle>{t('settings.paymentMethods')}</CardTitle>
+        <QueryView query={methods} loading={<ListSkeleton rows={2} height={24} />}>
+          {(data) => (
+            <View style={styles.chips}>
+              {data.map((method) => (
+                <View key={method.id} style={[styles.method, { backgroundColor: c.surface2, borderRadius: r.control }]}>
+                  <T size="sm">
+                    {method.icon} {method.name}
+                  </T>
+                </View>
+              ))}
+            </View>
+          )}
+        </QueryView>
+      </Card>
+
+      <Card>
+        <CardTitle>{t('settings.dataTitle')}</CardTitle>
+        {settings.data && (
+          <T size="sm" color="muted">
+            {t('m.settings.dataDescription', { currency: settings.data.currency })}
+          </T>
+        )}
+        <Button onPress={() => router.push('/data')}>{t('m.nav.data')}</Button>
+      </Card>
+
+      <Card>
+        <CardTitle>{t('m.settings.aboutTitle')}</CardTitle>
+        <T size="sm" color="muted">
+          {Constants.expoConfig?.name} · {t('m.settings.version', { version: Constants.expoConfig?.version ?? '?' })}
+        </T>
+      </Card>
+    </Screen>
+  )
+}
+
+const styles = StyleSheet.create({
+  grow: { flex: 1 },
+  themes: { gap: 8 },
+  theme: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderWidth: 1 },
+  swatch: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1 },
+  swatchDot: { width: 16, height: 16 },
+  swatchBar: { width: 24, height: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  method: { paddingHorizontal: 12, paddingVertical: 8 },
+})

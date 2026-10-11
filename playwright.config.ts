@@ -1,13 +1,13 @@
 import { defineConfig } from '@playwright/test'
 
-// Browser tests run against their own API (port 3100, prisma/e2e.db) and their own
-// Vite server (port 5174), so they never touch the development database.
-const API_PORT = 3100
+// Browser tests run the web app on its own Vite server (port 5174). The app needs nothing
+// else: its data lives in the browser, and each run starts from the data of a first start
+// (see e2e/fixtures.ts).
 const WEB_PORT = 5174
 
 export default defineConfig({
   testDir: './e2e',
-  // The tests share one database and build on each other's data.
+  // The tests share the app's data and build on each other's.
   workers: 1,
   fullyParallel: false,
   retries: 0,
@@ -19,22 +19,11 @@ export default defineConfig({
     locale: 'vi-VN',
     trace: 'retain-on-failure',
   },
-  webServer: [
-    {
-      command: 'node ../e2e/reset-db.mjs && npx prisma migrate deploy && npx nest start',
-      cwd: './backend',
-      url: `http://localhost:${API_PORT}/api/v1/settings`,
-      env: { PORT: String(API_PORT), DATABASE_URL: 'file:./e2e.db' },
-      reuseExistingServer: false,
-      timeout: 120_000,
-    },
-    {
-      command: `npx vite --port ${WEB_PORT} --strictPort`,
-      cwd: './frontend',
-      url: `http://localhost:${WEB_PORT}`,
-      env: { VITE_API_PROXY_TARGET: `http://localhost:${API_PORT}` },
-      reuseExistingServer: false,
-      timeout: 60_000,
-    },
-  ],
+  webServer: {
+    command: `npx vite --port ${WEB_PORT} --strictPort`,
+    cwd: './frontend',
+    url: `http://localhost:${WEB_PORT}`,
+    reuseExistingServer: false,
+    timeout: 60_000,
+  },
 })

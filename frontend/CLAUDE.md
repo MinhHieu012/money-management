@@ -1,6 +1,6 @@
 # Frontend (React + Vite + Tailwind)
 
-Web client for the money management API. The UI is in Vietnamese and English (i18next); code and comments are English.
+The web app for money management. There is no server: the app's API is `core/`, which runs in the browser and keeps the data in IndexedDB. The UI is in Vietnamese and English (i18next); code and comments are English.
 
 ## Commands
 
@@ -8,17 +8,17 @@ Run from `frontend/` (or add `-w frontend` from the repo root).
 
 | Command | Purpose |
 |---|---|
-| `npm run dev` | Vite on `:5173`; `/api` is proxied to the backend |
-| `npm run build` | `tsc -b` then `vite build` |
+| `npm run dev` | Vite on `:5173` |
+| `npm run build` | `tsc -b` then `vite build`: static files, nothing else to deploy |
 | `npm run lint` | oxlint |
-| `npm test` | Vitest + Testing Library (`src/**/*.test.{ts,tsx}`) |
-| `npm run test:ui` (repo root) | Playwright flows in `../e2e`, on their own API and database |
+| `npm test` | Vitest + Testing Library (`src/**/*.test.{ts,tsx}`), and the tests of `../core` |
+| `npm run test:ui` (repo root) | Playwright flows in `../e2e`, on their own Vite server, starting from the data of a first start |
 
 Before calling a change done: `npm run lint && npm run build && npm test`, and `npm run test:ui` when a user flow or layout changed.
 
 ## Layout
 
-- `src/api/`: `client.ts` (fetch wrapper, `ApiError`), `types.ts` (response shapes), `hooks.ts` (every TanStack Query hook).
+- `src/api/`: `client.ts` (`api()`, `ApiError`), `local.ts` (`core/` on top of IndexedDB), `types.ts` (response shapes), `hooks.ts` (every TanStack Query hook).
 - `src/components/`: `ui.tsx` (Button, Input, Select, MoneyInput, Field, Segmented, Card, states, `QueryView`), `Modal.tsx`, `confirm.ts`, `charts.tsx`, `AppLayout.tsx`.
 - `src/features/<name>/`: one folder per page, plus the pieces only that page uses.
 - `src/features/data/`: Excel import/export and backup/restore, shown inside Settings (`DataManagement`); the transactions page reuses `useSaveDownload` for its export button.
@@ -28,8 +28,10 @@ Before calling a change done: `npm run lint && npm run build && npm test`, and `
 
 ## Rules
 
-**Business logic stays on the server**
+**Business logic stays behind the API**
 - The API returns totals, percentages, budget status and due notifications. Do not recompute them here; format and display only.
+- The API is `../core`, running in the page. `client.ts` is the only door to it and `local.ts` the only file that knows where the data is stored; everything above them is written as a client of an API and must stay that way. A new rule or endpoint goes in `core/`, not in a component or hook.
+- The data is one IndexedDB record (`local.ts`). Clearing site data deletes it, which Settings says; do not keep other copies of the data in `localStorage`.
 - Amounts are integers. Show them with `formatMoney`, `formatSigned`, `formatCompact`, `formatPercent` from `lib/money.ts`. Collect them with `MoneyInput`, which reports an integer.
 - Dates are `YYYY-MM-DD` strings end to end. Use `lib/date.ts`; do not pass them through `new Date()` for display.
 
@@ -39,13 +41,13 @@ Before calling a change done: `npm run lint && npm run build && npm test`, and `
 - A component that shows text must call `useTranslation()` itself, even when the text comes through `lib/` helpers; that is what re-renders it when the language changes. Text kept outside a component (option lists, zod messages) is stored as a key and translated when rendered.
 - The first visit follows the browser language (`vi*` -> vi, `en*` -> en, anything else -> en). Only a choice made in the header or in Settings is saved (`localStorage.language`).
 - Dates and numbers follow the language through `lib/date.ts` and `lib/money.ts`; the date patterns are in the locale files (`date.*`). The currency stays VND.
-- The API is sent `Accept-Language`, and every query is refetched after a switch, because the server writes the notification and error text.
+- The API is told the interface language with every request, and every query is refetched after a switch, because the API writes the notification and error text.
 - A new language is a new file in `locales/` plus one line in each map at the top of `i18n/index.ts`.
 
 **Server state**
 - All server data goes through hooks in `api/hooks.ts`. Add a hook there instead of calling `api()` from a component.
 - Mutations use `useApiMutation`, which refetches every active query on success. That is deliberate: a transaction changes the dashboard, budgets and notifications at once.
-- Files: `api()` takes a `file` to upload and `apiDownload()` returns a blob with the name the server chose. Checking a file and deciding what to import or restore is the server's job; the dialogs in `features/data/` upload the file for a preview, show what comes back, and upload it again to confirm.
+- Files: `api()` takes a `file` and `apiDownload()` returns a blob with the name the API chose. Checking a file and deciding what to import or restore is the API's job; the dialogs in `features/data/` pass the file in for a preview, show what comes back, and pass it in again to confirm.
 - Client state is local `useState`, the URL (`useSearchParams` for transaction filters) or `localStorage` (design theme, colour mode, language, last payment method). There is no global store.
 
 **Every data view handles three states**
@@ -113,10 +115,11 @@ Two independent choices, both held by `ThemeProvider` and read with `useTheme()`
 ## Tests
 
 - `lib/lib.test.ts`: formatting and date range helpers.
-- `features/transactions/TransactionForm.test.tsx`: validation and the submitted payload, with `fetch` stubbed.
+- `features/transactions/TransactionForm.test.tsx`: validation and what gets saved, against the real API on an in-memory IndexedDB (`fake-indexeddb`); each test starts from an empty browser.
 - `i18n/i18n.test.tsx`: both languages have the same keys, language detection, English formats.
 - `lib/theme.test.tsx`: every theme in `themes.css` defines every colour for both modes with readable contrast (WCAG AA for text); the provider restores, falls back and survives blocked storage.
 - `../e2e/themes.spec.ts`: the picker in Settings, persistence, the money flows in each theme, and the layout of every page and dialog in each theme at every supported size. Runs after `i18n.spec.ts` and uses the data of `app.spec.ts`. It also writes screenshots of every theme to `test-results/themes/` to look at.
 - `../e2e/i18n.spec.ts`: detection per browser locale, switching without a reload, and the layout of every page and dialog in both languages. Runs after `app.spec.ts` and uses its data, so run the whole suite.
 - `../e2e/transfer.spec.ts`: backup, change, restore and check every page; refused files; Excel import with preview and export. Runs last because it replaces the data.
-- `../e2e/app.spec.ts`: ordered browser flows on a freshly seeded database. Tests share data, so read the earlier tests before adding one. Locate elements by role and visible text.
+- The Playwright suites import `test` from `../e2e/fixtures.ts`, which carries the app's saved data (IndexedDB) from one test's browser profile to the next; a test that needs its own profile uses `openProfile`. Steps that set up or inspect data without the screens call the app's API inside the page with `api()` / `backupNow()` from `../e2e/helpers.ts`.
+- `../e2e/app.spec.ts`: ordered browser flows, starting from the data of a first start. Tests share data, so read the earlier tests before adding one. Locate elements by role and visible text.

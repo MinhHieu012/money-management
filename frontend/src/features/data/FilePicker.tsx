@@ -11,10 +11,10 @@ interface FilePickerProps {
   hint: string
   /** Called only with a file of the right type and size */
   onPick: (file: File) => void
-  /** Why the last file was refused, by this picker or by the server */
+  /** Why the last file was refused, by this picker or by the API */
   problem: string | null
   onProblem: (problem: string | null) => void
-  /** More about the problem, such as the list of reasons the server gave */
+  /** More about the problem, such as the list of reasons the API gave */
   children?: ReactNode
 }
 
@@ -89,7 +89,7 @@ export function ChosenFile({ file, action }: { file: File; action: ReactNode }) 
   )
 }
 
-/** Shown while the server reads a file. */
+/** Shown while the API reads a file. */
 export function Checking() {
   const { t } = useTranslation()
   return (

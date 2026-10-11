@@ -1,5 +1,5 @@
 import type { Browser, Page } from '@playwright/test'
-import { expect, test } from '@playwright/test'
+import { expect, openProfile, test } from './fixtures'
 import { addTransaction, layoutProblems } from './helpers'
 
 // Design themes: choosing one, remembering it, and the whole app working and fitting in each.
@@ -37,8 +37,7 @@ const chooseTheme = (page: Page, name: string) => picker(page).locator('label', 
 
 /** A page in a fresh browser profile that already holds the given saved preferences. */
 async function openWith(browser: Browser, baseURL: string | undefined, saved: Record<string, string>) {
-  const localStorage = Object.entries(saved).map(([name, value]) => ({ name, value }))
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage }] } })
+  const context = await openProfile(browser, { baseURL, preferences: saved })
   const page = await context.newPage()
   watchConsole(page)
   return { context, page }
