@@ -10,7 +10,7 @@ import { Button, SignedAmount } from '../../components/ui'
 import { Checking, ChosenFile, FilePicker, Notice } from './FilePicker'
 import { EXCEL_FILE, useSaveDownload } from './files'
 
-const DEFAULT_OPTIONS: ExcelImportOptions = { createMissing: false, importDuplicates: false }
+const DEFAULT_OPTIONS: ExcelImportOptions = { createMissing: true,importDuplicates: false }
 
 const STATS = [
   ['total', 'data.statTotal'],
