@@ -1,0 +1,282 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useEffect } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { z } from 'zod'
+import { errorMessage } from '../api/client'
+import { useCategories, useCreateTransaction, usePaymentMethods, useUpdateTransaction } from '../api/hooks'
+import type { Category, PaymentMethod, Transaction, TransactionInput } from '../api/types'
+import type { TranslationKey } from '../i18n'
+import { nowTime, today } from '../lib/date'
+import { MAX_AMOUNT } from '../lib/money'
+import { getPref, setPref } from '../lib/storage'
+import { useTheme } from '../lib/theme'
+import { DateField } from './DateField'
+import { useToast } from './overlay'
+import { Button, Chips, ErrorState, Field, Input, ListSkeleton, MoneyInput, Segmented, T } from './ui'
+
+// Messages are translation keys, resolved when shown, so an open form follows a language switch.
+const message = (key: TranslationKey) => key
+
+/** The same rules as the API's `CreateTransactionDto`, checked before anything is sent. */
+export const transactionSchema = z.object({
+  type: z.enum(['EXPENSE', 'INCOME']),
+  amount: z
+    .number({ error: message('validation.amountRequired') })
+    .int()
+    .min(1, message('validation.amountPositive'))
+    .max(MAX_AMOUNT, message('validation.amountTooLarge')),
+  categoryId: z.number({ error: message('transactions.errorCategory') }),
+  paymentMethodId: z.number({ error: message('transactions.errorMethod') }),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, message('transactions.errorDate')),
+  time: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .nullable(),
+  note: z.string().max(255, message('transactions.errorNote')),
+})
+
+export type TransactionFormValues = z.infer<typeof transactionSchema>
+
+/** What goes to the API: the integer amount, and null rather than blank text. */
+export function toTransactionInput(values: TransactionFormValues): TransactionInput {
+  return { ...values, note: values.note.trim() || null }
+}
+
+export interface TransactionFormProps {
+  /** Edit this transaction; omit to create a new one */
+  transaction?: Transaction
+  /** Initial values for a new transaction, e.g. from a recurring payment reminder */
+  defaults?: Partial<TransactionInput>
+  onSaved: (transaction: Transaction) => void
+  /** Tells the screen whether leaving now would lose input */
+  onDirtyChange?: (dirty: boolean) => void
+}
+
+export function TransactionForm(props: TransactionFormProps) {
+  const categories = useCategories()
+  const methods = usePaymentMethods()
+
+  if (categories.data && methods.data) return <LoadedForm {...props} categories={categories.data} methods={methods.data} />
+  if (categories.isError || methods.isError) {
+    return (
+      <ErrorState
+        error={categories.error ?? methods.error}
+        onRetry={() => {
+          void categories.refetch()
+          void methods.refetch()
+        }}
+      />
+    )
+  }
+  return (
+    <View style={styles.content}>
+      <ListSkeleton rows={4} />
+    </View>
+  )
+}
+
+interface LoadedFormProps extends TransactionFormProps {
+  categories: Category[]
+  methods: PaymentMethod[]
+}
+
+function LoadedForm({ transaction, defaults, onSaved, onDirtyChange, categories, methods }: LoadedFormProps) {
+  const { t } = useTranslation()
+  const { c } = useTheme()
+  const insets = useSafeAreaInsets()
+  const toast = useToast()
+  const create = useCreateTransaction()
+  const update = useUpdateTransaction()
+  const saving = create.isPending || update.isPending
+
+  const lastMethodId = Number(getPref('lastPaymentMethodId')) || undefined
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    formState: { errors, isDirty },
+  } = useForm<TransactionFormValues>({
+    resolver: zodResolver(transactionSchema),
+    defaultValues: {
+      type: transaction?.type ?? defaults?.type ?? 'EXPENSE',
+      amount: transaction?.amount ?? defaults?.amount,
+      categoryId: transaction?.category.id ?? defaults?.categoryId ?? undefined,
+      paymentMethodId:
+        transaction?.paymentMethod.id ??
+        defaults?.paymentMethodId ??
+        (methods.some((m) => m.id === lastMethodId) ? lastMethodId : methods[0]?.id),
+      date: transaction?.date ?? defaults?.date ?? today(),
+      time: transaction ? transaction.time : (defaults?.time ?? nowTime()),
+      note: transaction?.note ?? defaults?.note ?? '',
+    },
+  })
+
+  useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange])
+
+  const shown = (key: string | undefined) => (key ? t(key as TranslationKey) : undefined)
+  const type = useWatch({ control, name: 'type' })
+  // An archived category is no longer offered, except on the transaction that already uses it.
+  const categoryOptions = categories.filter((category) => category.type === type && !category.archived)
+  if (transaction && transaction.type === type && !categoryOptions.some((category) => category.id === transaction.category.id)) {
+    categoryOptions.push({ ...transaction.category, type, archived: true })
+  }
+
+  const submit = handleSubmit(async (values) => {
+    const payload = toTransactionInput(values)
+    try {
+      const saved = transaction ? await update.mutateAsync({ id: transaction.id, ...payload }) : await create.mutateAsync(payload)
+      setPref('lastPaymentMethodId', String(values.paymentMethodId))
+      // The form is clean again, so leaving it no longer asks to discard.
+      onDirtyChange?.(false)
+      toast.success(transaction ? t('transactions.updated') : t('transactions.created'))
+      onSaved(saved)
+    } catch (error) {
+      // Nothing was saved: the form stays open with its values.
+      toast.error(errorMessage(error))
+    }
+  })
+
+  return (
+    <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: c.bg }]}>
+      <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Controller
+          control={control}
+          name="type"
+          render={({ field }) => (
+            <Segmented
+              label={t('transactions.typeLabel')}
+              options={[
+                { value: 'EXPENSE', label: t('transactions.typeExpense') },
+                { value: 'INCOME', label: t('transactions.typeIncome') },
+              ]}
+              value={field.value}
+              onChange={(next) => {
+                field.onChange(next)
+                // Categories belong to one type, so the previous choice no longer applies.
+                setValue('categoryId', undefined as unknown as number)
+              }}
+            />
+          )}
+        />
+
+        <Field label={t('common.amount')} error={shown(errors.amount?.message)}>
+          <Controller
+            control={control}
+            name="amount"
+            render={({ field }) => (
+              <MoneyInput
+                large
+                accessibilityLabel={t('common.amount')}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                autoFocus={!transaction}
+              />
+            )}
+          />
+        </Field>
+
+        <Controller
+          control={control}
+          name="categoryId"
+          render={({ field }) =>
+            categoryOptions.length === 0 ? (
+              <Field label={type === 'EXPENSE' ? t('common.category') : t('transactions.formIncomeCategory')} error={shown(errors.categoryId?.message)}>
+                <T size="sm" color="muted">
+                  {t('m.form.noCategories')}
+                </T>
+              </Field>
+            ) : (
+              <Chips
+                label={type === 'EXPENSE' ? t('common.category') : t('transactions.formIncomeCategory')}
+                options={categoryOptions.map((category) => ({ value: category.id, label: category.name, icon: category.icon }))}
+                value={field.value}
+                onChange={field.onChange}
+                error={shown(errors.categoryId?.message)}
+              />
+            )
+          }
+        />
+
+        <View style={styles.row}>
+          <View style={styles.fill}>
+            <Field label={t('transactions.formDate')} error={shown(errors.date?.message)}>
+              <Controller
+                control={control}
+                name="date"
+                render={({ field }) => (
+                  <DateField
+                    mode="date"
+                    label={t('transactions.formDate')}
+                    value={field.value}
+                    onChange={(value) => field.onChange(value ?? today())}
+                  />
+                )}
+              />
+            </Field>
+          </View>
+          <View style={styles.fill}>
+            <Field label={t('transactions.formTime')}>
+              <Controller
+                control={control}
+                name="time"
+                render={({ field }) => (
+                  <DateField mode="time" label={t('transactions.formTime')} value={field.value} onChange={field.onChange} clearable />
+                )}
+              />
+            </Field>
+          </View>
+        </View>
+
+        <Controller
+          control={control}
+          name="paymentMethodId"
+          render={({ field }) => (
+            <Chips
+              label={type === 'EXPENSE' ? t('transactions.formPaymentMethod') : t('transactions.formReceiveMethod')}
+              options={methods.map((method) => ({ value: method.id, label: method.name, icon: method.icon }))}
+              value={field.value}
+              onChange={field.onChange}
+              error={shown(errors.paymentMethodId?.message)}
+            />
+          )}
+        />
+
+        <Field label={t('transactions.formNote')} error={shown(errors.note?.message)}>
+          <Controller
+            control={control}
+            name="note"
+            render={({ field }) => (
+              <Input
+                accessibilityLabel={t('transactions.formNote')}
+                placeholder={t('transactions.formNotePlaceholder')}
+                maxLength={255}
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                returnKeyType="done"
+              />
+            )}
+          />
+        </Field>
+      </ScrollView>
+
+      {/* Pinned above the keyboard, in reach of the thumb. */}
+      <View style={[styles.footer, { backgroundColor: c.surface, borderColor: c.line, paddingBottom: insets.bottom + 12 }]}>
+        <Button variant="primary" loading={saving} onPress={() => void submit()}>
+          {transaction ? t('common.saveChanges') : t('transactions.formSave')}
+        </Button>
+      </View>
+    </KeyboardAvoidingView>
+  )
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { padding: 16, gap: 16 },
+  row: { flexDirection: 'row', gap: 12 },
+  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1 },
+})

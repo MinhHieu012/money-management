@@ -81,8 +81,8 @@ function Sample({ report }: { report: ExcelReport }) {
 }
 
 /**
- * Choose a file, see what the server makes of every row, then confirm. The file is only
- * read here: the checks and the write both happen on the server, and nothing is written
+ * Choose a file, see what the API makes of every row, then confirm. The file is only
+ * read here: the checks and the write both happen in the API, and nothing is written
  * before the last button is pressed.
  */
 export function ExcelImportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {

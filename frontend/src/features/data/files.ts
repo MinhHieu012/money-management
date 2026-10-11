@@ -11,7 +11,7 @@ export interface FileKind {
   maxMb: number
 }
 
-// The server enforces the same limits; checking here saves uploading a file it will refuse.
+// The API enforces the same limits; checking here gives the reason before the file is read.
 export const EXCEL_FILE: FileKind = { extension: '.xlsx', maxMb: 5 }
 export const BACKUP_FILE: FileKind = { extension: '.json', maxMb: 20 }
 

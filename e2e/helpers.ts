@@ -3,6 +3,54 @@ import { expect } from '@playwright/test'
 
 // Steps and checks that more than one spec file uses.
 
+interface ApiCall {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  body?: unknown
+  params?: Record<string, string | number>
+}
+
+/**
+ * Calls the app's API from inside the page, through the same client module the app uses,
+ * for the steps a test sets up or checks without going through the screens.
+ */
+export function api<T = unknown>(page: Page, path: string, call: ApiCall = {}): Promise<T> {
+  return page.evaluate(
+    async ({ path, call }) => {
+      // The dev server serves the module the running app already loaded.
+      const specifier = '/src/api/client.ts'
+      const client = (await import(/* @vite-ignore */ specifier)) as { api: (path: string, options: unknown) => Promise<unknown> }
+      return client.api(path, call)
+    },
+    { path, call },
+  ) as Promise<T>
+}
+
+/** The data as the app would back it up right now. */
+export function backupNow<T = { data: Record<string, unknown> }>(page: Page): Promise<T> {
+  return page.evaluate(async () => {
+    const specifier = '/src/api/client.ts'
+    const client = (await import(/* @vite-ignore */ specifier)) as { apiDownload: (path: string) => Promise<{ blob: Blob }> }
+    return JSON.parse(await (await client.apiDownload('/data/backup')).blob.text())
+  }) as Promise<T>
+}
+
+/**
+ * Makes the browser refuse to open the app's storage, as a blocked or full disk would,
+ * until `unblockStorage`. Call before the page loads.
+ */
+export function blockStorage(page: Page) {
+  return page.addInitScript(() => {
+    const open = IDBFactory.prototype.open
+    Object.assign(window, { storageBlocked: true })
+    IDBFactory.prototype.open = function (...args) {
+      if ((window as unknown as { storageBlocked: boolean }).storageBlocked) throw new Error('storage is blocked')
+      return open.apply(this, args)
+    }
+  })
+}
+
+export const unblockStorage = (page: Page) => page.evaluate(() => Object.assign(window, { storageBlocked: false }))
+
 interface NewTransaction {
   type?: 'Khoản chi' | 'Khoản thu'
   amount: string

@@ -187,7 +187,7 @@ export const useUpdateSettings = () =>
   )
 
 // ---- Files ------------------------------------------------------------------
-// Previews and downloads change nothing on the server, so they do not refetch anything.
+// Previews and downloads change nothing in the API, so they do not refetch anything.
 // An import or a restore changes almost everything, so it goes through `useApiMutation`.
 
 type ExcelUpload = ExcelImportOptions & { file: File }

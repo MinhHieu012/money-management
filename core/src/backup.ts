@@ -1,0 +1,287 @@
+import { localTime, localToday } from './lib/date.util'
+import { t } from './lib/i18n'
+import type { Backup, BackupBudget, BackupCategory, BackupData, BackupPaymentMethod, BackupReminder, BackupTransaction } from './lib/backup-format'
+import { BACKUP_FORMAT, BACKUP_VERSION, MAX_BACKUP_BYTES, parseBackup } from './lib/backup-format'
+import { transactionKey } from './lib/transaction-key'
+import { fail, HttpError, oneOf, parse } from './http'
+import type { Collection, Data } from './store'
+import { COLLECTIONS, nextId } from './store'
+
+// JSON backup and restore. The file format and its checks are in lib/backup-format.ts;
+// this file works out what a restore changes and applies it. The web app and the phone
+// read and write the same files.
+
+const RESTORE_MODES = ['replace', 'merge'] as const
+type RestoreMode = (typeof RESTORE_MODES)[number]
+
+interface Count {
+  /** Records of this kind in the file */
+  inFile: number
+  /** Records the restore creates */
+  add: number
+  /** Records left out because the same record is already here */
+  skip: number
+  /** Skipped records whose details differ from the one kept */
+  conflicts: number
+  /** Current records the restore deletes */
+  remove: number
+}
+
+/** What a restore will write, worked out before anything is written. */
+interface Plan {
+  counts: Record<Collection, Count>
+  categories: BackupCategory[]
+  paymentMethods: BackupPaymentMethod[]
+  transactions: BackupTransaction[]
+  budgets: BackupBudget[]
+  reminders: BackupReminder[]
+  /** Backup id -> id here. Filled for existing records, then for created ones. */
+  categoryIds: Map<number, number>
+  methodIds: Map<number, number>
+}
+
+const live = (data: Data) => data.transactions.filter((x) => x.deletedAt === null)
+
+/**
+ * Everything needed to rebuild the data elsewhere. Deleted transactions are left out:
+ * they are gone for the user.
+ */
+export function exportBackup(data: Data): Backup {
+  return {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    data: {
+      settings: data.settings,
+      categories: data.categories,
+      paymentMethods: data.paymentMethods,
+      transactions: live(data).map(({ deletedAt: _deletedAt, ...transaction }) => transaction),
+      budgets: data.budgets,
+      reminders: data.reminders,
+      notificationDismissals: data.dismissals,
+    },
+  }
+}
+
+export function backupFile(data: Data) {
+  return {
+    bytes: new TextEncoder().encode(JSON.stringify(exportBackup(data), null, 2)),
+    filename: `money-management-backup-${localToday()}-${localTime().replace(':', '')}.json`,
+    mimeType: 'application/json',
+  }
+}
+
+/** The backup in a picked file, or a 400 that lists why it was refused. */
+function read(file: Uint8Array | undefined): Backup {
+  if (!file) throw fail(400, t('fileRequired'))
+  if (file.byteLength > MAX_BACKUP_BYTES) throw fail(413, 'File too large')
+  let content: string
+  try {
+    content = new TextDecoder('utf-8').decode(file).replace(/^﻿/, '')
+  } catch {
+    content = ''
+  }
+  const result = parseBackup(content)
+  if (result.errors) throw new HttpError(400, { statusCode: 400, message: t('backupInvalid'), errors: result.errors })
+  return result.backup
+}
+
+const modeOf = (query: unknown): RestoreMode => parse(query, { mode: oneOf(RESTORE_MODES) }).mode
+
+const report = (backup: Backup, mode: RestoreMode, plan: Plan) => ({
+  mode,
+  version: backup.version,
+  exportedAt: backup.exportedAt,
+  counts: plan.counts,
+})
+
+/** Replace: every current record goes, every record of the file comes in with its id. */
+function planReplace(data: Data, file: BackupData): Plan {
+  const current: Record<Collection, number> = {
+    categories: data.categories.length,
+    paymentMethods: data.paymentMethods.length,
+    transactions: live(data).length,
+    budgets: data.budgets.length,
+    reminders: data.reminders.length,
+  }
+  const count = (entity: Collection): Count => ({ inFile: file[entity].length, add: file[entity].length, skip: 0, conflicts: 0, remove: current[entity] })
+  return {
+    counts: {
+      categories: count('categories'),
+      paymentMethods: count('paymentMethods'),
+      transactions: count('transactions'),
+      budgets: count('budgets'),
+      reminders: count('reminders'),
+    },
+    categories: file.categories,
+    paymentMethods: file.paymentMethods,
+    transactions: file.transactions,
+    budgets: file.budgets,
+    reminders: file.reminders,
+    categoryIds: new Map(),
+    methodIds: new Map(),
+  }
+}
+
+const reminderKey = (r: { type: string; title: string; time: string | null; amount: number | null; dayOfMonth: number | null; categoryId: number | string | null }) =>
+  [r.type, r.title, r.time, r.amount, r.dayOfMonth, r.categoryId].join('\u0001')
+
+/** Takes one from the tally of `key`. False when none is left. */
+function take(tally: Map<string, number>, key: string): boolean {
+  const left = tally.get(key) ?? 0
+  if (left > 0) tally.set(key, left - 1)
+  return left > 0
+}
+
+function tallyOf(keys: string[]): Map<string, number> {
+  const tally = new Map<string, number>()
+  for (const key of keys) tally.set(key, (tally.get(key) ?? 0) + 1)
+  return tally
+}
+
+/**
+ * Merge: nothing here is changed or deleted. A record of the file is added unless the same
+ * record already exists, where "the same" is:
+ * - category: type + name; payment method: name; budget: month + category
+ *   (the one here is kept, and counted as a conflict when its details differ);
+ * - transaction and reminder: every field equal. Equal records are matched one to one, so
+ *   two identical purchases in the file stay two, and merging the same file again adds nothing.
+ */
+function planMerge(data: Data, file: BackupData): Plan {
+  const plan: Plan = {
+    counts: Object.fromEntries(COLLECTIONS.map((entity) => [entity, { inFile: file[entity].length, add: 0, skip: 0, conflicts: 0, remove: 0 }])) as Record<Collection, Count>,
+    categories: [],
+    paymentMethods: [],
+    transactions: [],
+    budgets: [],
+    reminders: [],
+    categoryIds: new Map(),
+    methodIds: new Map(),
+  }
+  const settle = (entity: Collection, exists: boolean, differs = false) => {
+    plan.counts[entity][exists ? 'skip' : 'add'] += 1
+    if (exists && differs) plan.counts[entity].conflicts += 1
+    return !exists
+  }
+
+  const categories = new Map(data.categories.map((c) => [`${c.type} ${c.name}`, c]))
+  for (const category of file.categories) {
+    const existing = categories.get(`${category.type} ${category.name}`)
+    if (existing) plan.categoryIds.set(category.id, existing.id)
+    const differs =
+      existing !== undefined &&
+      (existing.icon !== category.icon || existing.color !== category.color || (existing.archivedAt === null) !== (category.archivedAt === null))
+    if (settle('categories', existing !== undefined, differs)) plan.categories.push(category)
+  }
+
+  const methods = new Map(data.paymentMethods.map((m) => [m.name, m]))
+  for (const method of file.paymentMethods) {
+    const existing = methods.get(method.name)
+    if (existing) plan.methodIds.set(method.id, existing.id)
+    if (settle('paymentMethods', existing !== undefined, existing !== undefined && existing.icon !== method.icon)) plan.paymentMethods.push(method)
+  }
+
+  // A record that points at a category or method not created yet cannot exist here.
+  const NEW = 'new'
+  const categoryRef = (id: number) => plan.categoryIds.get(id) ?? NEW
+  const methodRef = (id: number) => plan.methodIds.get(id) ?? NEW
+
+  const transactions = tallyOf(live(data).map(transactionKey))
+  for (const transaction of file.transactions) {
+    const key = transactionKey({ ...transaction, categoryId: categoryRef(transaction.categoryId), paymentMethodId: methodRef(transaction.paymentMethodId) })
+    if (settle('transactions', take(transactions, key))) plan.transactions.push(transaction)
+  }
+
+  const budgets = new Map(data.budgets.map((b) => [`${b.month} ${b.categoryId ?? 'overall'}`, b]))
+  for (const budget of file.budgets) {
+    const category = budget.categoryId === null ? 'overall' : categoryRef(budget.categoryId)
+    const existing = category === NEW ? undefined : budgets.get(`${budget.month} ${category}`)
+    if (settle('budgets', existing !== undefined, existing !== undefined && existing.amount !== budget.amount)) plan.budgets.push(budget)
+  }
+
+  const reminders = tallyOf(data.reminders.map(reminderKey))
+  for (const reminder of file.reminders) {
+    const key = reminderKey({ ...reminder, categoryId: reminder.categoryId === null ? null : categoryRef(reminder.categoryId) })
+    if (settle('reminders', take(reminders, key))) plan.reminders.push(reminder)
+  }
+  return plan
+}
+
+const planOf = (data: Data, file: BackupData, mode: RestoreMode) => (mode === 'replace' ? planReplace(data, file) : planMerge(data, file))
+
+function mapped(ids: Map<number, number>, id: number): number {
+  const target = ids.get(id)
+  if (target === undefined) throw new Error(`No record for backup id ${id}`)
+  return target
+}
+
+function apply(data: Data, file: BackupData, mode: RestoreMode, plan: Plan) {
+  // Ids are kept on replace, so dismissed notifications (whose keys hold ids) stay dismissed.
+  const keepIds = mode === 'replace'
+  if (keepIds) {
+    data.categories = []
+    data.paymentMethods = []
+    data.transactions = []
+    data.budgets = []
+    data.reminders = []
+    data.dismissals = file.notificationDismissals.map((d) => ({ key: d.key, createdAt: d.createdAt }))
+    data.settings = { currency: file.settings.currency, budgetThresholds: [...file.settings.budgetThresholds].sort((a, b) => a - b) }
+  }
+  const idFor = (collection: Collection, id: number) => {
+    if (!keepIds) return nextId(data, collection)
+    // An id is never handed out twice, including the ones a restore brings in.
+    data.nextId[collection] = Math.max(data.nextId[collection], id + 1)
+    return id
+  }
+
+  for (const category of plan.categories) {
+    const id = idFor('categories', category.id)
+    data.categories.push({ ...category, id })
+    plan.categoryIds.set(category.id, id)
+  }
+  for (const method of plan.paymentMethods) {
+    const id = idFor('paymentMethods', method.id)
+    data.paymentMethods.push({ ...method, id })
+    plan.methodIds.set(method.id, id)
+  }
+  const categoryId = (id: number | null) => (id === null ? null : mapped(plan.categoryIds, id))
+
+  for (const transaction of plan.transactions) {
+    data.transactions.push({
+      ...transaction,
+      id: idFor('transactions', transaction.id),
+      categoryId: mapped(plan.categoryIds, transaction.categoryId),
+      paymentMethodId: mapped(plan.methodIds, transaction.paymentMethodId),
+      deletedAt: null,
+    })
+  }
+  for (const budget of plan.budgets) {
+    data.budgets.push({ ...budget, id: idFor('budgets', budget.id), categoryId: categoryId(budget.categoryId) })
+  }
+  for (const reminder of plan.reminders) {
+    data.reminders.push({ ...reminder, id: idFor('reminders', reminder.id), categoryId: categoryId(reminder.categoryId) })
+  }
+}
+
+/** What a restore would do, without changing anything. */
+export function previewRestore(data: Data, query: unknown, file: Uint8Array | undefined) {
+  const backup = read(file)
+  const mode = modeOf(query)
+  return report(backup, mode, planOf(data, backup.data, mode))
+}
+
+/**
+ * Restores a backup into `data`, which is a draft: the caller keeps it only when this
+ * returns, so any failure leaves the current data as it was.
+ */
+export function restore(data: Data, query: unknown, file: Uint8Array | undefined) {
+  const backup = read(file)
+  const mode = modeOf(query)
+  try {
+    const plan = planOf(data, backup.data, mode)
+    apply(data, backup.data, mode, plan)
+    return report(backup, mode, plan)
+  } catch {
+    throw fail(500, t('restoreFailed'))
+  }
+}

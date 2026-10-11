@@ -1,0 +1,187 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Pressable, StyleSheet, View } from 'react-native'
+import Svg, { Circle } from 'react-native-svg'
+import type { CategoryStats, Granularity, SeriesPoint } from '../api/types'
+import { formatDate, formatDayShort, formatMonth, formatMonthShort } from '../lib/date'
+import { formatCompact, formatMoney } from '../lib/money'
+import { useTheme } from '../lib/theme'
+import { T } from './ui'
+
+// Charts sized for a phone. They only draw what the statistics API returned: no totals or
+// percentages are computed here.
+
+const CHART_HEIGHT = 150
+
+type Series = 'income' | 'expense'
+
+interface SeriesBarsProps {
+  points: SeriesPoint[]
+  granularity: Granularity
+  series: readonly Series[]
+  /** What the chart shows, for screen readers */
+  label: string
+}
+
+/**
+ * Bars over time. A phone has no hover, so tapping a bar selects it and its amounts are
+ * written out above the chart. Only the first, middle and last periods are labelled on the
+ * axis, so labels can never overlap however many bars there are.
+ */
+export function SeriesBars({ points, granularity, series, label }: SeriesBarsProps) {
+  const { t } = useTranslation()
+  const { c, r } = useTheme()
+  const [picked, setPicked] = useState<string | null>(null)
+
+  const max = Math.max(0, ...points.flatMap((point) => series.map((key) => point[key])))
+  if (points.length === 0 || max === 0) {
+    return (
+      <T size="sm" color="muted" style={styles.empty}>
+        {t('m.statistics.noData')}
+      </T>
+    )
+  }
+
+  // Until a bar is tapped, the latest period that has something to show is selected.
+  const selected =
+    points.find((point) => point.period === picked) ??
+    points.findLast((point) => series.some((key) => point[key] > 0)) ??
+    points[points.length - 1]
+  const long = (period: string) => (granularity === 'day' ? formatDate(period) : formatMonth(period))
+  const short = (period: string) => (granularity === 'day' ? formatDayShort(period) : formatMonthShort(period))
+  const colors = { income: c.income, expense: c.expense }
+  const names = { income: t('common.income'), expense: t('common.expense') }
+  const describe = (point: SeriesPoint) =>
+    `${long(point.period)}: ${series.map((key) => `${names[key]} ${formatMoney(point[key])}`).join(', ')}`
+  const axis = [...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1])]
+
+  return (
+    <View style={styles.gap}>
+      <View accessibilityLiveRegion="polite">
+        <T size="sm" weight="600">
+          {long(selected.period)}
+        </T>
+        <View style={styles.legend}>
+          {series.map((key) => (
+            <View key={key} style={styles.legendItem}>
+              <View style={[styles.dot, { backgroundColor: colors[key], borderRadius: r.pill }]} />
+              <T size="sm" color="muted">
+                {names[key]}
+              </T>
+              <T size="sm" weight="600" tabular>
+                {formatMoney(selected[key])}
+              </T>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View
+        accessibilityLabel={`${label}. ${t('m.statistics.chartSummary', { count: points.length, max: formatMoney(max) })}`}
+        style={[styles.plot, { borderColor: c.line }]}
+      >
+        <T size="xs" color="muted" tabular style={styles.maxLabel}>
+          {formatCompact(max)}
+        </T>
+        {points.map((point) => {
+          const active = point.period === selected.period
+          return (
+            <Pressable
+              key={point.period}
+              accessibilityRole="button"
+              accessibilityLabel={describe(point)}
+              accessibilityState={{ selected: active }}
+              onPress={() => setPicked(point.period)}
+              style={[styles.column, active && { backgroundColor: c.surface2 }]}
+            >
+              {series.map((key) => (
+                <View
+                  key={key}
+                  style={{
+                    flex: 1,
+                    maxWidth: 28,
+                    // A non-zero amount always shows at least a sliver.
+                    height: point[key] === 0 ? 0 : Math.max(2, (point[key] / max) * CHART_HEIGHT),
+                    backgroundColor: colors[key],
+                    borderTopLeftRadius: Math.min(r.inner, 4),
+                    borderTopRightRadius: Math.min(r.inner, 4),
+                    opacity: active ? 1 : 0.75,
+                  }}
+                />
+              ))}
+            </Pressable>
+          )
+        })}
+      </View>
+
+      <View style={styles.axis}>
+        {axis.map((index) => (
+          <T key={index} size="xs" color="muted" tabular>
+            {short(points[index].period)}
+          </T>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+const DONUT_SIZE = 148
+const DONUT_STROKE = 22
+
+/** Share of each category as a ring. The same figures are listed as text next to it by the caller. */
+export function CategoryDonut({ stats }: { stats: CategoryStats }) {
+  const { t } = useTranslation()
+  const { c } = useTheme()
+  const radius = (DONUT_SIZE - DONUT_STROKE) / 2
+  const circumference = 2 * Math.PI * radius
+  // Each segment starts where the ones before it end.
+  const starts = stats.items.map((_, index) => stats.items.slice(0, index).reduce((sum, item) => sum + item.percent, 0))
+  return (
+    <View style={styles.donut} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={DONUT_SIZE} height={DONUT_SIZE} style={styles.donutSvg}>
+        <Circle cx={DONUT_SIZE / 2} cy={DONUT_SIZE / 2} r={radius} stroke={c.surface2} strokeWidth={DONUT_STROKE} fill="none" />
+        {stats.items.map((item, index) => {
+          const length = (item.percent / 100) * circumference
+          const dashOffset = -(starts[index] / 100) * circumference
+          return (
+            <Circle
+              key={item.category.id}
+              cx={DONUT_SIZE / 2}
+              cy={DONUT_SIZE / 2}
+              r={radius}
+              stroke={item.category.color}
+              strokeWidth={DONUT_STROKE}
+              strokeDasharray={`${length} ${circumference - length}`}
+              strokeDashoffset={dashOffset}
+              fill="none"
+            />
+          )
+        })}
+      </Svg>
+      <View style={styles.donutCenter}>
+        <T size="xs" color="muted">
+          {t('statistics.chartTotal')}
+        </T>
+        <T weight="700" tabular>
+          {formatCompact(stats.total)}
+        </T>
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  gap: { gap: 8 },
+  empty: { textAlign: 'center', paddingVertical: 24 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 2, marginTop: 2 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 10, height: 10 },
+  plot: { height: CHART_HEIGHT + 20, flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1, paddingTop: 20 },
+  maxLabel: { position: 'absolute', top: 0, left: 0 },
+  column: { flex: 1, height: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 1, paddingHorizontal: 1 },
+  axis: { flexDirection: 'row', justifyContent: 'space-between' },
+  donut: { width: DONUT_SIZE, height: DONUT_SIZE, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
+  // The ring starts at twelve o'clock.
+  donutSvg: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
+  donutCenter: { alignItems: 'center' },
+})

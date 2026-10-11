@@ -89,12 +89,12 @@ describe('formatting follows the language', () => {
   })
 
   it('translates its own error messages when they are shown', async () => {
-    const offline = new ApiError(0, '')
-    expect(errorMessage(offline)).toMatch(/^Không kết nối/)
+    const unsaved = new ApiError(500, '')
+    expect(errorMessage(unsaved)).toMatch(/^Không đọc hoặc lưu được dữ liệu/)
     await i18n.changeLanguage('en')
-    expect(errorMessage(offline)).toMatch(/^Could not reach/)
-    expect(errorMessage(new ApiError(500, ''))).toBe('The server returned error 500')
-    expect(errorMessage(new ApiError(400, 'From the server'))).toBe('From the server')
+    expect(errorMessage(unsaved)).toMatch(/^The data on this device could not be read or saved/)
+    expect(errorMessage(new ApiError(400, 'From the API'))).toBe('From the API')
+    expect(errorMessage(new ApiError(404, ''))).toBe('Something went wrong')
   })
 })
 

@@ -170,7 +170,7 @@ export interface ExcelImportOptions {
 
 export type ExcelCells = Record<'type' | 'amount' | 'category' | 'date' | 'time' | 'paymentMethod' | 'note', string>
 
-/** What the server found in an Excel file. `imported` is set once the rows have been written. */
+/** What the API found in an Excel file. `imported` is set once the rows have been written. */
 export interface ExcelReport {
   sheet: string
   total: number

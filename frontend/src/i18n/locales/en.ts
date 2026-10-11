@@ -34,8 +34,7 @@ export default {
     amountTooLarge: 'The amount is too large',
   },
   errors: {
-    network: 'Could not reach the server. Check that the backend is running.',
-    server: 'The server returned error {{status}}',
+    storage: 'The data on this device could not be read or saved. Check that storage is allowed and not full.',
     unknown: 'Something went wrong',
     loadFailed: 'Could not load the data',
     notFoundTitle: 'Page not found',
@@ -366,7 +365,7 @@ export default {
     paymentMethods: 'Payment methods',
     dataTitle: 'Data',
     dataDescription:
-      'Currency: <b>{{currency}}</b>. Your data is stored on your machine in an SQLite file and is not sent anywhere else.',
+      'Currency: <b>{{currency}}</b>. Your data is stored on this device, in this browser, and is not sent anywhere. Clearing the site data of the browser deletes it, so export a backup regularly.',
   },
   data: {
     excelTitle: 'Excel',

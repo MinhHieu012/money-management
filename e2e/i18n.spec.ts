@@ -1,6 +1,6 @@
 import type { Browser, Page } from '@playwright/test'
-import { expect, test } from '@playwright/test'
-import { layoutProblems } from './helpers'
+import { expect, openProfile, test } from './fixtures'
+import { blockStorage, layoutProblems, unblockStorage } from './helpers'
 
 // Language detection, switching and layout in both languages. Runs after app.spec.ts
 // (files run in name order) and reads the data those flows left behind.
@@ -30,15 +30,15 @@ async function chooseLanguage(page: Page, name: 'Tiếng Việt' | 'English') {
 }
 
 /** A page in a fresh browser profile that reports `locale` as its language. */
-async function openWithLocale(browser: Browser, locale: string, path = '/') {
-  const context = await browser.newContext({ locale })
+async function openWithLocale(browser: Browser, baseURL: string | undefined, locale: string, path: string | null = '/') {
+  const context = await openProfile(browser, { baseURL, locale })
   const page = await context.newPage()
   watchConsole(page)
-  await page.goto(path)
+  if (path !== null) await page.goto(path)
   return { context, page }
 }
 
-test('the first visit follows the browser language and falls back to English', async ({ browser }) => {
+test('the first visit follows the browser language and falls back to English', async ({ browser, baseURL }) => {
   const expected = [
     { locale: 'vi-VN', lang: 'vi', title: 'Tổng quan' },
     { locale: 'en-US', lang: 'en', title: 'Dashboard' },
@@ -46,7 +46,7 @@ test('the first visit follows the browser language and falls back to English', a
     { locale: 'ja-JP', lang: 'en', title: 'Dashboard' },
   ]
   for (const { locale, lang, title } of expected) {
-    const { context, page } = await openWithLocale(browser, locale)
+    const { context, page } = await openWithLocale(browser, baseURL, locale)
     await expect(page.getByRole('heading', { level: 1 }), locale).toHaveText(title)
     await expect(page.locator('html'), locale).toHaveAttribute('lang', lang)
     // Detection alone stores nothing, so the app keeps following the device.
@@ -55,8 +55,8 @@ test('the first visit follows the browser language and falls back to English', a
   }
 })
 
-test('a chosen language applies at once, beats the device language and survives a reload', async ({ browser }) => {
-  const { context, page } = await openWithLocale(browser, 'vi-VN', '/transactions?type=EXPENSE')
+test('a chosen language applies at once, beats the device language and survives a reload', async ({ browser, baseURL }) => {
+  const { context, page } = await openWithLocale(browser, baseURL, 'vi-VN', '/transactions?type=EXPENSE')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Giao dịch')
   await page.getByRole('searchbox').fill('tiền')
   await expect(page).toHaveURL(/q=ti/)
@@ -93,8 +93,8 @@ test('a chosen language applies at once, beats the device language and survives 
   await context.close()
 })
 
-test('amounts, dates and text the server writes follow the language', async ({ browser }) => {
-  const { context, page } = await openWithLocale(browser, 'en-US', '/budgets')
+test('amounts, dates and text the API writes follow the language', async ({ browser, baseURL }) => {
+  const { context, page } = await openWithLocale(browser, baseURL, 'en-US', '/budgets')
   const budget = page.getByRole('listitem').filter({ hasText: 'Mua sắm' })
   await expect(budget).toContainText('1,600,000 / 1,500,000đ')
   await expect(budget).toContainText('106.7%')
@@ -102,7 +102,7 @@ test('amounts, dates and text the server writes follow the language', async ({ b
 
   await page.getByRole('button', { name: /Notifications, \d+ items? to handle/ }).click()
   await expect(page.getByText('You are over the Mua sắm budget by 100,000đ.')).toBeVisible()
-  // Switching re-asks the server, so the same notification comes back in the new language.
+  // Switching re-asks the API, so the same notification comes back in the new language.
   await chooseLanguage(page, 'Tiếng Việt')
   await page.getByRole('button', { name: /Thông báo, \d+ mục chưa xử lý/ }).click()
   await expect(page.getByText('Bạn đã vượt ngân sách Mua sắm 100.000đ.')).toBeVisible()
@@ -125,16 +125,16 @@ test('amounts, dates and text the server writes follow the language', async ({ b
   await context.close()
 })
 
-test('an unreachable API is reported in the current language', async ({ browser }) => {
-  const { context, page } = await openWithLocale(browser, 'en-US')
+test('data that cannot be read is reported in the current language', async ({ browser, baseURL }) => {
+  const { context, page } = await openWithLocale(browser, baseURL, 'en-US', null)
   consoleErrors.length = 0
-  await page.route('**/api/v1/**', (route) => route.abort())
+  await blockStorage(page)
   await page.goto('/categories')
   await expect(page.getByText('Could not load the data')).toBeVisible()
-  await expect(page.getByText('Could not reach the server.')).toBeVisible()
+  await expect(page.getByText('The data on this device could not be read or saved.')).toBeVisible()
   await chooseLanguage(page, 'Tiếng Việt')
   await expect(page.getByText('Không tải được dữ liệu')).toBeVisible()
-  await expect(page.getByText('Không kết nối được máy chủ.')).toBeVisible()
+  await expect(page.getByText('Không đọc hoặc lưu được dữ liệu trên thiết bị này.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible()
   await context.close()
   // The aborted requests are this test's doing.

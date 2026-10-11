@@ -1,54 +1,65 @@
 # Money Management
 
-Ứng dụng web quản lý thu chi cá nhân: ghi giao dịch, xem tổng quan theo tháng, thống kê bằng biểu đồ, đặt ngân sách và nhận nhắc nhở. Ứng dụng chạy cục bộ cho một người dùng, dữ liệu nằm trong một tệp SQLite trên máy.
+Ứng dụng web và di động quản lý thu chi cá nhân: ghi giao dịch, xem tổng quan theo tháng, thống kê bằng biểu đồ, đặt ngân sách và nhận nhắc nhở.
+
+Không có server. Web lưu dữ liệu ngay trong trình duyệt, app mobile lưu trong SQLite trên điện thoại, và không có gì được gửi ra ngoài. Mỗi thiết bị giữ dữ liệu riêng; chuyển qua lại bằng file sao lưu JSON.
 
 ## Kiến trúc
 
 ```text
-React Web (frontend/)          React Native (sau này)
-        │                              │
-        └──────────── REST ────────────┘
-                       │
-              NestJS API (backend/)   /api/v1
-                       │
-                Prisma → SQLite
+React Web (frontend/)                React Native (mobile/)
+        │                                     │
+        └────────── api('/transactions') ─────┘
+                        │
+              API trên thiết bị (core/)
+                        │
+        IndexedDB (web)   /   SQLite (mobile)
 ```
 
-- Backend làm toàn bộ phép tính về tiền (tổng, phần trăm, tiến độ ngân sách, thông báo đến hạn). Frontend chỉ định dạng và hiển thị.
-- API không gắn với màn hình nào: Dashboard của web được ghép từ ba endpoint thống kê dùng chung, app mobile có thể gọi lại đúng các endpoint đó.
-- Chưa có đăng nhập. Mọi bảng dữ liệu đã có `userId`, và backend lấy người dùng hiện tại qua một decorator duy nhất (`@CurrentUserId()`), nên thêm xác thực sau này không phải sửa service.
+- Giao diện chỉ định dạng và hiển thị. Mọi phép tính về tiền (tổng, phần trăm, tiến độ ngân sách, thông báo đến hạn) nằm trong `core/`, dùng chung cho cả hai app nên hai bên luôn cho cùng số liệu.
+- `core/` có hình dạng của một REST API (đường dẫn, JSON, mã lỗi) nhưng chạy ngay trong app: không có HTTP, không có tiến trình nào khác. Hai app chỉ gọi nó qua một hàm `api()`; phía trên hàm đó, code được viết như client của một API và không đụng tới nơi lưu dữ liệu.
+- Ứng dụng từng có một backend NestJS + Prisma. `core/` được viết để trả lời giống hệt backend đó, và trước khi backend bị gỡ, 468 câu trả lời của nó cho một kịch bản đầy đủ (giao dịch, thống kê, ngân sách, nhắc nhở, danh mục, Excel, sao lưu, cả các trường hợp bị từ chối) đã được ghi lại. `core/src/api.test.ts` chạy lại kịch bản đó và so từng câu trả lời.
+- API không gắn với màn hình nào: Dashboard của web và của mobile được ghép từ cùng ba endpoint thống kê.
+- Một người dùng trên mỗi thiết bị, không có đăng nhập.
 
 ## Tech stack
 
 | Phần | Công nghệ |
 |---|---|
-| Backend | NestJS 11, TypeScript, Prisma 6, SQLite, class-validator, Swagger, ExcelJS |
-| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS 4, TanStack Query, React Router, react-hook-form + zod, Recharts, sonner |
-| Test | Jest + supertest (backend), Vitest + Testing Library (frontend), Playwright (trình duyệt) |
+| Lõi (`core/`) | TypeScript thuần, không phụ thuộc Node, DOM hay React Native; ExcelJS được app nạp khi cần |
+| Web | React 19, TypeScript, Vite 8, Tailwind CSS 4, TanStack Query, React Router, react-hook-form + zod, Recharts, sonner, IndexedDB |
+| Mobile | Expo SDK 57, React Native 0.86, TypeScript, Expo Router, TanStack Query, react-hook-form + zod, i18next, react-native-svg, lucide, expo-sqlite |
+| Test | Vitest + Testing Library (core, web), Playwright (trình duyệt), jest-expo + Testing Library (mobile) |
 
 ## Cấu trúc thư mục
 
 ```text
 money-management/
-├── backend/
-│   ├── prisma/              schema.prisma, migrations/
-│   ├── src/
-│   │   ├── common/          tiện ích ngày, tiền, validator, filter lỗi, @CurrentUserId
-│   │   ├── prisma/          PrismaService, SeedService (tạo dữ liệu mặc định lần đầu)
-│   │   ├── transactions/    categories/  payment-methods/  budgets/
-│   │   ├── statistics/      reminders/   notifications/    settings/
-│   │   ├── data/            nhập/xuất Excel, sao lưu và khôi phục JSON
-│   │   ├── app.setup.ts     pipe, filter, prefix dùng chung cho server và e2e test
-│   │   └── main.ts
-│   └── test/                e2e test của API
+├── core/                    API chạy trên thiết bị, dùng chung cho web và mobile
+│   └── src/
+│       ├── index.ts         createLocalApi: bảng định tuyến, hàng đợi request
+│       ├── store.ts         hình dạng dữ liệu, dữ liệu mặc định lần đầu, interface lưu trữ
+│       ├── handlers.ts      giao dịch, danh mục, ngân sách, thống kê, nhắc nhở, thông báo, cài đặt
+│       ├── excel.ts         nhập/xuất Excel
+│       ├── backup.ts        sao lưu và khôi phục JSON
+│       ├── http.ts          lỗi và kiểm tra dữ liệu đầu vào
+│       ├── lib/             logic thuần: ngày, tiền, câu chữ, tiến độ ngân sách, thông báo đến hạn, định dạng file
+│       └── __fixtures__/    câu trả lời đã ghi của backend cũ, dùng làm chuẩn cho test
 ├── frontend/
 │   └── src/
-│       ├── api/             client fetch, kiểu dữ liệu, hook TanStack Query
+│       ├── api/             client (gọi core/), lưu IndexedDB, kiểu dữ liệu, hook TanStack Query
 │       ├── components/      ui, Modal, charts, AppLayout
 │       ├── features/        dashboard, transactions, statistics, budgets, categories, reminders, settings, data
 │       ├── lib/             định dạng tiền, ngày, theme (danh sách theme, ThemeProvider)
 │       └── themes.css       design token của từng theme, cho cả chế độ sáng và tối
-├── e2e/                     Playwright test cho các luồng chính, ngôn ngữ và theme
+├── mobile/                  app React Native (Expo), project npm độc lập, xem "Ứng dụng di động"
+│   └── src/
+│       ├── app/             màn hình (Expo Router): 5 tab và các màn hình con
+│       ├── api/             client (gọi core/), hook TanStack Query
+│       ├── components/      ui, overlay (sheet, xác nhận, toast), biểu đồ, form giao dịch
+│       ├── i18n/            chuỗi riêng của mobile; phần còn lại dùng chung file của web
+│       └── lib/             định dạng tiền, ngày, theme, lưu cài đặt, lưu dữ liệu (SQLite), tệp, thông báo
+├── e2e/                     Playwright test cho các luồng chính, ngôn ngữ và theme của web
 └── playwright.config.ts
 ```
 
@@ -57,69 +68,45 @@ money-management/
 Cần Node.js 22 trở lên.
 
 ```bash
-npm install                                  # cài cho cả backend và frontend (npm workspaces)
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env       # không bắt buộc, giá trị mặc định đã chạy được
-npm run db:deploy -w backend                 # tạo database từ migration
-npm run dev                                  # API: http://localhost:3000, Web: http://localhost:5173
+npm install          # cài cho frontend (npm workspace)
+npm run dev          # Web: http://localhost:5173
 ```
 
-Lần đầu khởi động trên database trống, backend tự tạo người dùng cục bộ, 13 danh mục, 5 phương thức thanh toán và một nhắc nhở hằng ngày.
+Không có gì để cấu hình: không file `.env`, không database phải tạo. Lần đầu mở, app tự tạo 13 danh mục, 5 phương thức thanh toán và một nhắc nhở hằng ngày.
 
-## Biến môi trường
-
-`backend/.env`
-
-| Biến | Mặc định | Ý nghĩa |
-|---|---|---|
-| `DATABASE_URL` | `file:./dev.db` | Tệp SQLite, đường dẫn tính từ `backend/prisma/` |
-| `PORT` | `3000` | Cổng của API |
-| `CORS_ORIGIN` | `http://localhost:5173` | Các origin được phép, cách nhau bằng dấu phẩy; `*` cho phép tất cả |
-
-`frontend/.env`
-
-| Biến | Mặc định | Ý nghĩa |
-|---|---|---|
-| `VITE_API_PROXY_TARGET` | `http://localhost:3000` | Nơi Vite dev server chuyển tiếp `/api` |
-| `VITE_API_URL` | `/api/v1` | URL gốc mà app gọi; đặt URL đầy đủ khi API ở origin khác |
-
-## Database
-
-- Schema: `backend/prisma/schema.prisma`.
-- Tiền lưu bằng số nguyên VND (`BIGINT`), không dùng số thực. Mỗi khoản tối đa 999.999.999.999đ nên mọi tổng đều nằm trong vùng số nguyên an toàn của JavaScript.
-- Ngày giao dịch lưu dạng `YYYY-MM-DD` và giờ dạng `HH:mm` theo giờ người dùng nhập, nên gom theo ngày/tháng không phụ thuộc múi giờ. `createdAt`/`updatedAt` là UTC.
-- Giao dịch dùng soft delete (`deletedAt`), danh mục dùng lưu trữ (`archivedAt`).
-- Các ràng buộc `CHECK` (số tiền > 0, loại hợp lệ, ngày trong tháng 1–31) được thêm tay vào SQL của migration vì Prisma không sinh ra chúng. Nếu một migration sau này dựng lại bảng, cần thêm lại các `CHECK` đó.
-
-```bash
-npm run db:migrate -w backend    # tạo và áp dụng migration mới khi sửa schema (dev)
-npm run db:deploy  -w backend    # áp dụng các migration đã có
-npm run db:studio  -w backend    # mở Prisma Studio để xem dữ liệu
-```
-
-Chuyển sang PostgreSQL: đổi `provider` trong `schema.prisma`, đổi `DATABASE_URL`, tạo lại migration. Code không dùng SQL riêng của SQLite.
+App mobile cài và chạy riêng, xem "Ứng dụng di động".
 
 ## Lệnh phát triển
 
 | Lệnh (chạy ở thư mục gốc) | Tác dụng |
 |---|---|
-| `npm run dev` | Chạy API và web cùng lúc, tự nạp lại khi sửa code |
-| `npm run lint` | ESLint cho backend, oxlint cho frontend |
-| `npm run build` | Build backend (`backend/dist`) và frontend (`frontend/dist`) |
-| `npm run start:prod -w backend` | Chạy API đã build |
+| `npm run dev` | Chạy web, tự nạp lại khi sửa code |
+| `npm run mobile` | Chạy Expo cho app mobile (cần `npm install` trong `mobile/` trước) |
+| `npm run lint` | oxlint cho frontend |
+| `npm run build` | Build web thành các file tĩnh trong `frontend/dist` |
 | `npm run preview -w frontend` | Xem thử bản build của web |
+
+Bản build của web là file tĩnh: đặt lên bất kỳ dịch vụ host tĩnh nào là chạy. Nó phải được mở qua `http(s)://`, không mở trực tiếp bằng `file://`.
 
 ## Test
 
 | Lệnh | Phạm vi |
 |---|---|
-| `npm test -w backend` | Unit test: tiện ích ngày/tiền, tiến độ ngân sách, logic thông báo, đọc ô Excel, kiểm tra file sao lưu |
-| `npm run test:e2e -w backend` | 64 test gọi API thật trên một SQLite mới tạo từ migration, gồm nhập/xuất Excel, khôi phục và rollback |
-| `npm test -w frontend` | Định dạng tiền/ngày, form giao dịch, bản dịch, token và độ tương phản của từng theme |
-| `npm test` | Cả ba nhóm trên |
-| `npm run test:ui` | Playwright: các luồng chính, hai ngôn ngữ và từng theme ở mọi kích thước màn hình |
+| `npm test` | Vitest: `core/` (468 câu trả lời đối chiếu với backend cũ; tiện ích ngày/tiền, tiến độ ngân sách, logic thông báo, đọc ô Excel, kiểm tra file sao lưu) và web (định dạng tiền/ngày, form giao dịch chạy trên API thật, bản dịch, token và độ tương phản của từng theme) |
+| `npm run test:ui` | Playwright: các luồng chính, hai ngôn ngữ, từng theme ở mọi kích thước màn hình, sao lưu/khôi phục và Excel, trên web thật với dữ liệu trong trình duyệt |
+| `npm test` trong `mobile/` | Xem "Ứng dụng di động" |
 
-`npm run test:ui` tự khởi động một API riêng (cổng 3100, `backend/prisma/e2e.db`) và một Vite riêng (cổng 5174), không đụng tới database dev. Cấu hình đang dùng Chrome cài sẵn trên máy; nếu muốn dùng Chromium của Playwright thì chạy `npx playwright install chromium` và bỏ dòng `channel` trong `playwright.config.ts`.
+`npm run test:ui` tự khởi động một Vite riêng (cổng 5174). Mỗi test chạy trong một profile trình duyệt mới; dữ liệu app đã lưu được chuyển từ test trước sang test sau (`e2e/fixtures.ts`), vì các luồng nối tiếp nhau. Mỗi lần chạy bắt đầu từ dữ liệu của lần mở đầu tiên. Cấu hình đang dùng Chrome cài sẵn trên máy; nếu muốn dùng Chromium của Playwright thì chạy `npx playwright install chromium` và bỏ dòng `channel` trong `playwright.config.ts`.
+
+## Dữ liệu
+
+- **Ở đâu.** Web: IndexedDB của trình duyệt trên máy đó (database `money-management`). Mobile: một database SQLite trong vùng lưu trữ riêng của app. Không có gì được gửi ra ngoài.
+- **Hình dạng.** Tiền là số nguyên VND, không dùng số thực; mỗi khoản tối đa 999.999.999.999đ nên mọi tổng đều nằm trong vùng số nguyên an toàn của JavaScript. Ngày giao dịch là chuỗi `YYYY-MM-DD` và giờ là `HH:mm` theo giờ người dùng nhập, nên gom theo ngày/tháng không phụ thuộc múi giờ. Giao dịch bị xóa được đánh dấu chứ không mất ngay (hoàn tác được); danh mục có thể lưu trữ thay vì xóa.
+- **Mỗi thiết bị một bộ dữ liệu.** Không có đồng bộ. Muốn chuyển dữ liệu: *Xuất bản sao lưu* ở máy này, *Khôi phục từ bản sao lưu* ở máy kia (thay thế toàn bộ, hoặc gộp để chỉ thêm phần còn thiếu). Web và mobile dùng chung một định dạng file.
+- **Có thể mất dữ liệu khi:** xóa dữ liệu trang web của trình duyệt, dùng cửa sổ ẩn danh, trình duyệt tự dọn khi đầy ổ (app có xin trình duyệt giữ lại, nhưng trình duyệt có quyền từ chối), hoặc gỡ app trên điện thoại. Hãy xuất bản sao lưu thường xuyên.
+- **Ghi an toàn.** Mỗi thao tác ghi làm trên một bản nháp, lưu xuống máy xong mới được coi là thành công; nếu lưu thất bại thì dữ liệu cũ còn nguyên và app báo lỗi. Nhập Excel và khôi phục cũng vậy: ghi tất cả hoặc không ghi gì.
+- **Giới hạn.** Toàn bộ dữ liệu nằm trong bộ nhớ và được lưu lại thành một khối sau mỗi lần ghi. Cách này gọn và đủ nhanh cho dữ liệu của một người (vài chục nghìn giao dịch); vượt quá mức đó thì cần chuyển các bảng sang lưu trữ có truy vấn (xem ghi chú `ponytail:` trong `core/src/store.ts`).
+- **Dữ liệu từ backend cũ.** Nếu trước đây bạn dùng bản có backend, dữ liệu của nó đã được xuất ra `legacy/backup-from-backend.json` (thư mục `legacy/` không được commit). Vào *Cài đặt → Khôi phục từ bản sao lưu* và chọn file đó.
 
 ## Giao diện (theme)
 
@@ -132,7 +119,7 @@ Theme chỉ đổi cách hiển thị: mỗi theme là một bộ CSS variable t
 
 ## API
 
-Tài liệu Swagger: <http://localhost:3000/api/docs> (JSON ở `/api/docs-json`). Mọi đường dẫn bắt đầu bằng `/api/v1`.
+`core/` trả lời các đường dẫn dưới đây. App gọi qua `api(path, { method, params, body, file })`; không có HTTP ở giữa.
 
 | Tài nguyên | Endpoint |
 |---|---|
@@ -151,12 +138,12 @@ Quy ước:
 
 - Danh sách trả `{ data, meta: { page, pageSize, total } }`.
 - Lỗi trả `{ statusCode, message, error }`. `400` khi dữ liệu không hợp lệ, `404` khi không tìm thấy, `409` khi trùng hoặc đang được sử dụng.
-- Các endpoint `POST /data/...` nhận file ở trường multipart `file`. `preview` không ghi gì; `import` / `restore` nhận lại cùng file và kiểm tra lại từ đầu. File sao lưu không hợp lệ trả `400` kèm `errors: string[]`.
+- Các endpoint `POST /data/...` nhận nội dung file. `preview` không ghi gì; `import` / `restore` nhận lại cùng file và kiểm tra lại từ đầu. File sao lưu không hợp lệ trả `400` kèm `errors: string[]`.
 - Xóa danh mục còn giao dịch trả `409` kèm `transactionCount`. Client chọn lưu trữ danh mục, hoặc gọi lại với `reassignTo` để chuyển giao dịch sang danh mục khác rồi xóa.
 
 ## Nhập, xuất và sao lưu dữ liệu
 
-Tất cả nằm trong **Cài đặt**, ở hai nhóm *Excel* và *Sao lưu & khôi phục*. Trang Giao dịch có thêm nút **Xuất Excel** cho bộ lọc đang xem. Mọi kiểm tra và mọi thao tác ghi đều chạy ở backend; trình duyệt chỉ gửi file và hiển thị kết quả.
+Tất cả nằm trong **Cài đặt**, ở hai nhóm *Excel* và *Sao lưu & khôi phục*. Trang Giao dịch có thêm nút **Xuất Excel** cho bộ lọc đang xem. Mọi kiểm tra và mọi thao tác ghi đều nằm trong `core/`, chạy ngay trên thiết bị; màn hình chỉ đưa file vào và hiển thị kết quả.
 
 Dùng cái nào:
 
@@ -184,7 +171,7 @@ Dùng cái nào:
 
 Giới hạn: file `.xlsx` tối đa 5 MB và 10.000 dòng dữ liệu mỗi lần nhập. Dòng trống được bỏ qua.
 
-**Quy trình nhập.** Chọn file → backend đọc và trả về bản xem trước (tổng số dòng, số dòng hợp lệ, lỗi, trùng lặp, lý do của từng dòng kèm số dòng, vài dòng đầu sẽ được nhập) → người dùng bấm *Nhập N giao dịch* → kết quả. Bước xem trước không ghi gì. Bước nhập gửi lại cùng file, backend kiểm tra lại từ đầu rồi ghi các dòng hợp lệ trong **một** transaction của database: hoặc ghi hết, hoặc không ghi gì.
+**Quy trình nhập.** Chọn file → app đọc và đưa ra bản xem trước (tổng số dòng, số dòng hợp lệ, lỗi, trùng lặp, lý do của từng dòng kèm số dòng, vài dòng đầu sẽ được nhập) → người dùng bấm *Nhập N giao dịch* → kết quả. Bước xem trước không ghi gì. Bước nhập đọc lại cùng file, kiểm tra lại từ đầu rồi ghi các dòng hợp lệ trong **một** lần lưu: hoặc ghi hết, hoặc không ghi gì.
 
 - **Dòng lỗi** không bao giờ được nhập và không được tự sửa thành giá trị mặc định. Sau khi nhập có thể tải `transactions-errors.xlsx`: các dòng lỗi kèm cột `Error`, sửa xong nhập lại chính file đó.
 - **Dòng trùng lặp** là dòng có cùng loại, số tiền, ngày, giờ, danh mục, phương thức và ghi chú với một giao dịch đang có, hoặc với một dòng phía trên trong cùng file. Mặc định chúng bị bỏ qua, nên nhập lại cùng một file không tạo thêm giao dịch. Tùy chọn *Nhập cả các dòng trùng lặp* dành cho trường hợp chúng thật sự là hai giao dịch.
@@ -194,7 +181,7 @@ Giới hạn: file `.xlsx` tối đa 5 MB và 10.000 dòng dữ liệu mỗi l�
 
 Số tiền được ghi là số nguyên (định dạng hiển thị `#,##0`, giá trị không đổi). Ngày và giờ được ghi dạng chữ `YYYY-MM-DD` và `HH:mm`, đúng như lưu trong database. File xuất dùng cùng các cột với file mẫu nên nhập lại được ngay.
 
-**Ngày giờ và múi giờ.** Ngày giao dịch là ngày theo lịch mà người dùng đã nhập, không phải một thời điểm, nên không có phép đổi múi giờ nào trên đường đi. Ô ngày của Excel được đọc bằng các thành phần UTC của nó, tức đúng ngày giờ Excel hiển thị, dù server ở múi giờ nào.
+**Ngày giờ và múi giờ.** Ngày giao dịch là ngày theo lịch mà người dùng đã nhập, không phải một thời điểm, nên không có phép đổi múi giờ nào trên đường đi. Ô ngày của Excel được đọc bằng các thành phần UTC của nó, tức đúng ngày giờ Excel hiển thị, dù thiết bị ở múi giờ nào.
 
 ### Sao lưu JSON
 
@@ -221,11 +208,11 @@ Số tiền được ghi là số nguyên (định dạng hiển thị `#,##0`, 
 - `amount` là số nguyên VND. `date` / `time` / `month` là chuỗi theo lịch (`YYYY-MM-DD`, `HH:mm`, `YYYY-MM`). Các mốc thời gian (`exportedAt`, `createdAt`, `updatedAt`, `archivedAt`) là ISO 8601 theo UTC.
 - Không có trong file: giao dịch đã xóa, `userId`, cột tìm kiếm và `scope` của ngân sách (hai cái sau được tính lại khi khôi phục).
 
-**Phiên bản.** `version` tăng mỗi khi cấu trúc thay đổi. File có phiên bản mới hơn ứng dụng đang chạy bị từ chối, không khôi phục một phần. Khi có phiên bản 2, file phiên bản 1 sẽ được nâng lên bằng một bước chuyển đổi `1 → 2` chạy trước bước kiểm tra (xem `backend/src/data/backup.ts`).
+**Phiên bản.** `version` tăng mỗi khi cấu trúc thay đổi. File có phiên bản mới hơn ứng dụng đang chạy bị từ chối, không khôi phục một phần. Khi có phiên bản 2, file phiên bản 1 sẽ được nâng lên bằng một bước chuyển đổi `1 → 2` chạy trước bước kiểm tra (xem `core/src/lib/backup-format.ts`).
 
 **Kiểm tra trước khi ghi.** JSON hợp lệ, đúng `format`, `version` được hỗ trợ, đủ mọi nhóm dữ liệu, đúng kiểu từng trường, không có trường lạ, số tiền là số nguyên trong giới hạn, ngày có thật, `id` không trùng trong một nhóm, các khóa duy nhất không trùng (tên danh mục theo loại, tên phương thức, ngân sách theo tháng), mọi tham chiếu đều trỏ tới bản ghi có trong file và đúng loại. File tối đa 20 MB và 200.000 bản ghi. Chỉ cần một lỗi là cả file bị từ chối kèm danh sách lý do, và không có gì được ghi.
 
-**Quy trình khôi phục.** Chọn file → backend kiểm tra và trả về bản xem trước (thời điểm sao lưu, phiên bản, số bản ghi từng loại sẽ thêm / bỏ qua / xóa) → chọn chế độ → xác nhận → kết quả. Sau khi khôi phục, mọi trang tự tải lại dữ liệu, không cần tải lại trình duyệt.
+**Quy trình khôi phục.** Chọn file → app kiểm tra và đưa ra bản xem trước (thời điểm sao lưu, phiên bản, số bản ghi từng loại sẽ thêm / bỏ qua / xóa) → chọn chế độ → xác nhận → kết quả. Sau khi khôi phục, mọi trang tự tải lại dữ liệu, không cần tải lại trình duyệt.
 
 | Chế độ | Việc được làm | Dùng khi |
 |---|---|---|
@@ -244,13 +231,91 @@ Quy tắc nhận diện bản ghi khi hợp nhất:
 
 ## Nhắc nhở và thông báo
 
-Thông báo được tính tại thời điểm gọi `GET /notifications` từ nhắc nhở, ngân sách và giao dịch, nên backend không cần tác vụ chạy nền. Web hỏi lại mỗi phút và hiển thị ở biểu tượng chuông. Người dùng có thể bật thêm thông báo của trình duyệt, nhưng chỉ nhận được khi app đang mở trong một tab. Nhận thông báo khi đã đóng tab cần Web Push (service worker, khóa VAPID, HTTPS) và nằm trong roadmap.
+Thông báo được tính tại thời điểm gọi `GET /notifications` từ nhắc nhở, ngân sách và giao dịch, nên không cần tác vụ chạy nền. Web hỏi lại mỗi phút và hiển thị ở biểu tượng chuông. Người dùng có thể bật thêm thông báo của trình duyệt, nhưng chỉ nhận được khi app đang mở trong một tab. Nhận thông báo khi đã đóng tab cần Web Push (service worker, khóa VAPID, HTTPS) và nằm trong roadmap.
+
+## Ứng dụng di động
+
+`mobile/` là app React Native (Expo) cho Android và iOS. Nó tự chạy trên điện thoại, không cần server hay mạng, với cùng số liệu và cùng quy tắc nghiệp vụ như web vì dùng chung `core/`.
+
+`mobile/` là một project npm riêng, không nằm trong npm workspaces: nó có `package-lock.json` của mình (Expo ghim phiên bản React khác với web), nên cài đặt, lint và test của web không đổi.
+
+### Chạy
+
+```bash
+cd mobile
+npm install                  # lần đầu
+npm start                    # Metro + mã QR; nhấn a (Android), i (iOS, cần macOS), w (trình duyệt)
+```
+
+Hoặc `npm run mobile` ở thư mục gốc. Trên điện thoại thật, cài **Expo Go** rồi quét mã QR. Máy tính chỉ cần để nạp code lúc phát triển; bản build cài lên máy chạy độc lập.
+
+### Tính năng
+
+- 5 tab: Trang chủ (số dư, thu, chi, so với tháng trước, ngân sách, giao dịch gần đây, biểu đồ), Giao dịch, Thống kê, Ngân sách, Thêm (Danh mục, Nhắc nhở, Quản lý dữ liệu, Cài đặt).
+- Giao dịch: danh sách nhóm theo ngày, cuộn để tải thêm, tìm kiếm, bộ lọc trong bottom sheet (loại, khoảng ngày, danh mục, phương thức, sắp xếp); thêm/sửa với bàn phím số, chip danh mục và phương thức, bộ chọn ngày giờ của hệ điều hành; xóa có xác nhận và hoàn tác.
+- Danh mục (tạo, sửa, lưu trữ, chuyển giao dịch rồi xóa), ngân sách (tổng và theo danh mục, sao chép từ tháng trước), thống kê theo khoảng thời gian, nhắc nhở, thông báo đến hạn, ngưỡng cảnh báo.
+- Phương thức thanh toán: chỉ hiển thị và chọn, vì API hiện chỉ có `GET /payment-methods` (nhập Excel có thể tạo thêm phương thức mới).
+- Nhập/xuất Excel và sao lưu/khôi phục JSON, xử lý ngay trên máy: chọn tệp bằng trình chọn tệp của hệ thống, xem trước rồi mới xác nhận; tệp tải về được đưa qua share sheet (lưu vào Files, Drive…), không cần quyền truy cập bộ nhớ.
+- 5 theme và chế độ sáng/tối/theo hệ thống của web, tiếng Việt và tiếng Anh. Lựa chọn lưu trên máy (AsyncStorage). Trên mobile, Glass dùng nền đặc thay cho hiệu ứng mờ, Terminal dùng font monospace của hệ thống.
+
+### Dùng chung với web
+
+- Kiểu dữ liệu của API: `mobile/src/api/types.ts` chỉ `export type` từ `frontend/src/api/types.ts`.
+- Bản dịch: mobile nạp `frontend/src/i18n/locales/{vi,en}.ts` (object thuần) và chỉ thêm chuỗi riêng trong `mobile/src/i18n/mobile.*.ts`. Sửa một khóa ở web thì `npm run typecheck` của mobile sẽ báo nếu mobile đang dùng khóa đó.
+- API trên thiết bị: `core/src`, cùng mã với web. Metro được phép đọc thư mục đó qua `metro.config.js`.
+- Không dùng chung component hay code phụ thuộc DOM; `lib/money.ts` và `lib/date.ts` là bản sao của web vì bản gốc gắn với i18n của trình duyệt.
+
+### Dữ liệu
+
+- App không cần mạng và không gọi ra ngoài. Dữ liệu nghiệp vụ nằm trong SQLite trên máy; các cài đặt giao diện nằm trong AsyncStorage. Xem mục "Dữ liệu" ở trên về sao lưu và giới hạn.
+- Lỗi duy nhất có thể gặp khi ghi là không lưu được xuống máy; khi đó app báo lỗi và dữ liệu cũ còn nguyên.
+- Thao tác ghi không bao giờ tự chạy lại và nút lưu bị khóa trong lúc chờ, nên không tạo giao dịch trùng. Giao diện chỉ đổi sau khi việc ghi đã xong (không optimistic update).
+
+### Nhắc nhở trên thiết bị
+
+Ba phần tách biệt: nhắc nhở được lưu cùng dữ liệu trên máy; danh sách đến hạn do API tính và hiện trong app (biểu tượng chuông); và, khi người dùng bật *Thông báo trên thiết bị này*, điện thoại tự hẹn thông báo cục bộ theo các nhắc nhở đã tải. App chỉ xin quyền thông báo khi bật mục này.
+
+Giới hạn: lịch thông báo được đặt lại mỗi khi mở app và mỗi khi nhắc nhở thay đổi; nhắc hằng ngày vẫn báo dù hôm đó đã ghi giao dịch; nhắc hằng tháng báo lúc 09:00 và bị bỏ qua ở tháng không có ngày đó (ví dụ ngày 31). Trên Android nên thử thông báo bằng development build: Expo Go không còn hỗ trợ đầy đủ `expo-notifications`.
+
+### Bảo mật
+
+Dữ liệu không rời điện thoại và app không mở kết nối mạng nào. Nó nằm trong vùng lưu trữ riêng của app và không được mã hóa thêm ngoài cơ chế của hệ điều hành: ai mở khóa được máy và mở app là xem được. File sao lưu là JSON đọc được, nên hãy giữ nó ở nơi bạn tin tưởng.
+
+### Kiểm tra
+
+Chạy trong `mobile/`:
+
+| Lệnh | Phạm vi |
+|---|---|
+| `npm run typecheck` | TypeScript, gồm cả khóa bản dịch |
+| `npm run lint` | ESLint (`eslint-config-expo`) |
+| `npm test` | 28 test: định dạng và đọc số tiền, ngày, kiểm tra tệp, lịch thông báo; API client trên `core/` thật (dữ liệu mặc định, ghi, thống kê, yêu cầu bị từ chối, sao lưu, lưu thất bại); form giao dịch (validation, giá trị được lưu, làm mới cache, lưu bị từ chối) |
+| `npx expo export --platform android --platform ios` | Metro bundle cho hai nền tảng |
+| `npx expo-doctor` | Kiểm tra cấu hình và phiên bản dependency |
+
+Chưa có test E2E tự động trên thiết bị (Maestro cần emulator).
+
+### Build và phát hành
+
+Dùng EAS Build (không cần Android Studio hay Xcode trên máy):
+
+```bash
+cd mobile
+npx eas-cli@latest login
+npx eas-cli@latest build:configure                                 # tạo eas.json, gắn project với tài khoản Expo
+npx eas-cli@latest build --platform android --profile preview      # APK cài thử (đặt distribution: internal, buildType: apk trong eas.json)
+npx eas-cli@latest build --platform android --profile production   # AAB cho Google Play
+npx eas-cli@latest build --platform ios --profile production       # cần tài khoản Apple Developer
+npx eas-cli@latest submit --platform android                       # hoặc ios
+```
+
+Trước khi build: không có biến môi trường nào phải đặt; đổi `android.package` và `ios.bundleIdentifier` trong `mobile/app.json` nếu cần; thay icon và splash trong `mobile/assets/` (hiện là ảnh mẫu của Expo). Development build để thử thông báo trên Android: `npx eas-cli@latest build --profile development --platform android`, hoặc `npx expo run:android` nếu máy có Android SDK.
 
 ## Roadmap
 
-- Đăng nhập và nhiều người dùng (thay `@CurrentUserId()`, thêm guard).
-- App mobile React Native dùng chung API.
-- Web Push và push trên mobile cho nhắc nhở.
+- Đồng bộ dữ liệu giữa các thiết bị (hiện chuyển bằng file sao lưu); cần một nơi lưu chung, ví dụ tài khoản đám mây của người dùng.
+- Thông báo của web khi đã đóng tab.
+- Test E2E trên thiết bị cho mobile (Maestro).
 - Người dùng tự tạo phương thức thanh toán.
 - Giao dịch định kỳ tự ghi, thay vì chỉ nhắc.
 - Nhập danh mục, ngân sách từ Excel; ánh xạ tên chưa khớp ngay trong bản xem trước.

@@ -1,8 +1,12 @@
+import type { LocalRequest, LocalResponse } from '../../../core/src'
 import i18n, { currentLanguage } from '../i18n'
 
-const BASE_URL: string = import.meta.env.VITE_API_URL || '/api/v1'
+// There is no server. The app's API (core/src) runs in the browser and keeps the data on
+// this device; `api()` is the one door to it, so everything above this file is written as
+// a client of an API and never touches the storage.
 
 export class ApiError extends Error {
+  /** The status the API answered with, e.g. 404 or 409 */
   readonly status: number
   /** The parsed error body, e.g. `{ transactionCount }` on a category conflict */
   readonly body: Record<string, unknown>
@@ -15,75 +19,59 @@ export class ApiError extends Error {
   }
 }
 
+/** The status of a request that was fine but could not be read from or saved to this device. */
+const STORAGE_FAILED = 500
+
 type Params = Record<string, string | number | boolean | undefined | null>
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: LocalRequest['method']
   params?: Params
   body?: unknown
-  /** Uploaded as the multipart field `file`, in place of a JSON body */
+  /** A file the user picked, read here and handed over as bytes */
   file?: File
 }
 
-function buildUrl(path: string, params?: Params): string {
-  const query = new URLSearchParams()
-  for (const [key, value] of Object.entries(params ?? {})) {
-    if (value !== undefined && value !== null && value !== '') query.set(key, String(value))
-  }
-  const qs = query.toString()
-  return `${BASE_URL}${path}${qs ? `?${qs}` : ''}`
-}
-
-const parseJson = (text: string): unknown => {
-  try {
-    return text ? JSON.parse(text) : undefined
-  } catch {
-    return undefined
-  }
-}
-
 /**
- * Sends a request and returns the successful response. Every failure becomes an ApiError with a message fit to show the user.
- * The interface language goes along, so messages the server writes (errors, notifications) come back in it.
+ * Asks the API and returns its successful answer. Every failure becomes an ApiError with a
+ * message fit to show the user. The interface language goes along, so the messages the API
+ * writes (errors, notifications) come back in it.
  */
-async function send(path: string, options: RequestOptions): Promise<Response> {
-  let body: BodyInit | undefined
-  if (options.file) {
-    // The browser sets the multipart content type and its boundary itself.
-    body = new FormData()
-    body.append('file', options.file)
-  } else if (options.body !== undefined) {
-    body = JSON.stringify(options.body)
-  }
-
-  let response: Response
+async function send(path: string, options: RequestOptions): Promise<LocalResponse> {
+  // Filters left empty are not sent, as with a query string.
+  const params = Object.fromEntries(
+    Object.entries(options.params ?? {}).filter(([, value]) => value !== undefined && value !== null && value !== ''),
+  )
+  let answer: LocalResponse
   try {
-    response = await fetch(buildUrl(path, options.params), {
+    // Loaded on first use: it brings the whole data layer with it.
+    const { localApi } = await import('./local')
+    answer = await localApi.request({
       method: options.method ?? 'GET',
-      headers: {
-        'Accept-Language': currentLanguage(),
-        ...(options.body === undefined || options.file ? {} : { 'Content-Type': 'application/json' }),
-      },
-      body,
+      path,
+      params,
+      body: options.body,
+      file: options.file ? new Uint8Array(await options.file.arrayBuffer()) : undefined,
+      language: currentLanguage(),
     })
   } catch {
-    throw new ApiError(0, i18n.t('errors.network'))
+    // The browser refused to read or write its storage (blocked, full, private window).
+    throw new ApiError(STORAGE_FAILED, '')
   }
+  if (answer.failed) throw new ApiError(STORAGE_FAILED, '')
 
-  if (!response.ok) {
-    const parsed = parseJson(await response.text())
-    const errorBody = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>
+  if (answer.status >= 400) {
+    const errorBody = (answer.body && typeof answer.body === 'object' ? answer.body : {}) as Record<string, unknown>
     const raw = errorBody.message
     const message = Array.isArray(raw) ? raw.join('; ') : typeof raw === 'string' ? raw : ''
-    throw new ApiError(response.status, message, errorBody)
+    throw new ApiError(answer.status, message, errorBody)
   }
-  return response
+  return answer
 }
 
-/** Calls the API and returns the parsed body. */
+/** Calls the API and returns the body of its answer. */
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const response = await send(path, options)
-  return parseJson(await response.text()) as T
+  return (await send(path, options)).body as T
 }
 
 export interface DownloadedFile {
@@ -91,18 +79,15 @@ export interface DownloadedFile {
   filename: string
 }
 
-/** Calls the API for a file. The name comes from the server, so every client saves it under the same one. */
+/** Calls the API for a file. The name comes from the API, so a file is saved under the same one everywhere. */
 export async function apiDownload(path: string, options: RequestOptions = {}): Promise<DownloadedFile> {
-  const response = await send(path, options)
-  const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
-  return { blob: await response.blob(), filename: filename ?? 'download' }
+  const { file } = await send(path, options)
+  if (!file) throw new ApiError(404, '')
+  return { blob: new Blob([file.bytes as BlobPart], { type: file.mimeType }), filename: file.filename }
 }
 
 /** Text for an error. The app's own messages are translated when shown, so they follow a language switch. */
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.status === 0) return i18n.t('errors.network')
-    return error.message || i18n.t('errors.server', { status: error.status })
-  }
+  if (error instanceof ApiError) return error.message || i18n.t(error.status === STORAGE_FAILED ? 'errors.storage' : 'errors.unknown')
   return error instanceof Error ? error.message : i18n.t('errors.unknown')
 }

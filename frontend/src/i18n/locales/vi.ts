@@ -36,8 +36,7 @@ export default {
     amountTooLarge: 'Số tiền quá lớn',
   },
   errors: {
-    network: 'Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.',
-    server: 'Máy chủ trả về lỗi {{status}}',
+    storage: 'Không đọc hoặc lưu được dữ liệu trên thiết bị này. Hãy kiểm tra trình duyệt có cho phép lưu trữ và còn dung lượng không.',
     unknown: 'Đã có lỗi xảy ra',
     loadFailed: 'Không tải được dữ liệu',
     notFoundTitle: 'Không tìm thấy trang',
@@ -363,7 +362,7 @@ export default {
     paymentMethods: 'Phương thức thanh toán',
     dataTitle: 'Dữ liệu',
     dataDescription:
-      'Đơn vị tiền tệ: <b>{{currency}}</b>. Dữ liệu được lưu trên máy của bạn trong một tệp SQLite và không gửi đi đâu khác.',
+      'Đơn vị tiền tệ: <b>{{currency}}</b>. Dữ liệu được lưu ngay trên thiết bị này, trong trình duyệt này, và không gửi đi đâu. Xóa dữ liệu trang web của trình duyệt sẽ xóa luôn dữ liệu, vì vậy hãy xuất bản sao lưu thường xuyên.',
   },
   data: {
     excelTitle: 'Excel',

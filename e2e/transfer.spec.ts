@@ -1,8 +1,8 @@
 import type { Download, Locator, Page } from '@playwright/test'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { Workbook } from 'exceljs'
 import { readFileSync } from 'node:fs'
-import { addTransaction, layoutProblems } from './helpers'
+import { addTransaction, api, backupNow, layoutProblems } from './helpers'
 
 // Getting data out of the app and back in: JSON backup and restore, Excel import and export.
 // Runs last (files run in name order, after themes.spec.ts), because it replaces the data the other files build.
@@ -14,9 +14,7 @@ const consoleErrors: string[] = []
 
 test.beforeEach(({ page }) => {
   page.on('console', (message) => {
-    // Files are refused on purpose here, and the server answers those with a 400.
-    const expected = /status of 400/.test(message.text())
-    if (message.type() === 'error' && !expected) consoleErrors.push(message.text())
+    if (message.type() === 'error') consoleErrors.push(message.text())
   })
   page.on('pageerror', (error) => consoleErrors.push(error.message))
 })
@@ -29,11 +27,6 @@ interface BackupData {
   transactions: { id: number; note: string | null }[]
   budgets: { id: number; categoryId: number | null }[]
   [entity: string]: unknown
-}
-
-/** The data as the API would back it up right now. */
-async function backupNow(page: Page): Promise<{ data: BackupData }> {
-  return (await page.request.get('/api/v1/data/backup')).json()
 }
 
 /** Follows a link of the main navigation, as a user would, without reloading the app. */
@@ -73,19 +66,20 @@ test('a backup brings everything back on every page, without a reload', async ({
   await page.goto('/')
   await addTransaction(page, { type: 'Khoản thu', amount: '2500000', category: 'Thưởng', note: 'Thưởng dự án' })
   await addTransaction(page, { amount: '120000', category: 'Đi lại', note: 'Taxi sân bay' })
-  const category = await (
-    await page.request.post('/api/v1/categories', { data: { name: 'Du lịch', type: 'EXPENSE', icon: '✈️', color: '#0EA5E9' } })
-  ).json()
+  const category = await api<{ id: number }>(page, '/categories', {
+    method: 'POST',
+    body: { name: 'Du lịch', type: 'EXPENSE', icon: '✈️', color: '#0EA5E9' },
+  })
   const now = new Date()
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-  await page.request.post('/api/v1/budgets', { data: { month, categoryId: category.id, amount: 3_000_000 } })
+  await api(page, '/budgets', { method: 'POST', body: { month, categoryId: category.id, amount: 3_000_000 } })
   await page.reload()
 
   const summary = () =>
     Promise.all(['Thu nhập', 'Chi tiêu', 'Số dư'].map((name) => page.getByRole('region', { name }).innerText()))
   await expect(page.getByRole('region', { name: 'Thu nhập' })).toContainText('đ')
   const before = await summary()
-  const { data: snapshot } = await backupNow(page)
+  const { data: snapshot } = await backupNow<{ data: BackupData }>(page)
 
   // Export the backup from Settings.
   await go(page, 'Cài đặt')
@@ -99,9 +93,9 @@ test('a backup brings everything back on every page, without a reload', async ({
   // Delete, rename and add things.
   const taxi = snapshot.transactions.find((x) => x.note === 'Taxi sân bay')
   const budget = snapshot.budgets.find((b) => b.categoryId === category.id)
-  expect((await page.request.delete(`/api/v1/transactions/${taxi?.id}`)).ok()).toBe(true)
-  expect((await page.request.delete(`/api/v1/budgets/${budget?.id}`)).ok()).toBe(true)
-  expect((await page.request.patch(`/api/v1/categories/${category.id}`, { data: { name: 'Công tác' } })).ok()).toBe(true)
+  await api(page, `/transactions/${taxi?.id}`, { method: 'DELETE' })
+  await api(page, `/budgets/${budget?.id}`, { method: 'DELETE' })
+  await api(page, `/categories/${category.id}`, { method: 'PATCH', body: { name: 'Công tác' } })
   await go(page, 'Tổng quan')
   await addTransaction(page, { amount: '999000', category: 'Mua sắm', note: 'Mua nhầm' })
   await expect.poll(summary).not.toEqual(before)
@@ -153,8 +147,8 @@ test('a backup brings everything back on every page, without a reload', async ({
 })
 
 test('a file that is not a valid backup is refused with the reason; merging adds nothing twice', async ({ page }) => {
-  const current = await backupNow(page)
   await page.goto('/settings')
+  const current = await backupNow(page)
   await page.getByRole('button', { name: 'Khôi phục từ bản sao lưu' }).click()
   const dialog = page.getByRole('dialog', { name: 'Khôi phục từ bản sao lưu' })
   const input = dialog.locator('input[type=file]')
@@ -238,7 +232,7 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   await expect(dialog.getByText('Chuyến xe số 0')).toBeVisible()
   // Nothing is written by the preview.
   const listed = async () =>
-    (await (await page.request.get('/api/v1/transactions?from=2035-06-01&to=2035-06-30')).json()).meta.total
+    (await api<{ meta: { total: number } }>(page, '/transactions', { params: { from: '2035-06-01', to: '2035-06-30' } })).meta.total
   expect(await listed()).toBe(0)
 
   await dialog.getByRole('button', { name: 'Nhập 25 giao dịch' }).click()
