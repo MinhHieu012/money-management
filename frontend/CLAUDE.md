@@ -116,7 +116,7 @@ Two independent choices, both held by `ThemeProvider` and read with `useTheme()`
 - `features/transactions/TransactionForm.test.tsx`: validation and the submitted payload, with `fetch` stubbed.
 - `i18n/i18n.test.tsx`: both languages have the same keys, language detection, English formats.
 - `lib/theme.test.tsx`: every theme in `themes.css` defines every colour for both modes with readable contrast (WCAG AA for text); the provider restores, falls back and survives blocked storage.
-- `../e2e/themes.spec.ts`: the picker in Settings, persistence, the money flows in each theme, and the layout of every page and dialog in each theme at every supported size. Runs last and uses the data of `app.spec.ts`. It also writes screenshots of every theme to `test-results/themes/` to look at.
+- `../e2e/themes.spec.ts`: the picker in Settings, persistence, the money flows in each theme, and the layout of every page and dialog in each theme at every supported size. Runs after `i18n.spec.ts` and uses the data of `app.spec.ts`. It also writes screenshots of every theme to `test-results/themes/` to look at.
 - `../e2e/i18n.spec.ts`: detection per browser locale, switching without a reload, and the layout of every page and dialog in both languages. Runs after `app.spec.ts` and uses its data, so run the whole suite.
 - `../e2e/transfer.spec.ts`: backup, change, restore and check every page; refused files; Excel import with preview and export. Runs last because it replaces the data.
 - `../e2e/app.spec.ts`: ordered browser flows on a freshly seeded database. Tests share data, so read the earlier tests before adding one. Locate elements by role and visible text.

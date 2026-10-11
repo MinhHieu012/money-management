@@ -2,9 +2,10 @@ import type { Download, Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { Workbook } from 'exceljs'
 import { readFileSync } from 'node:fs'
+import { addTransaction, layoutProblems } from './helpers'
 
 // Getting data out of the app and back in: JSON backup and restore, Excel import and export.
-// Runs last (files run in name order), because it replaces the data the other files build.
+// Runs last (files run in name order, after themes.spec.ts), because it replaces the data the other files build.
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const HEADER = ['Type', 'Amount', 'Category', 'Date', 'Time', 'Payment Method', 'Note']
@@ -67,22 +68,11 @@ const jsonFile = (name: string, content: unknown) => ({
   buffer: Buffer.from(typeof content === 'string' ? content : JSON.stringify(content)),
 })
 
-async function addTransaction(page: Page, type: 'Khoản chi' | 'Khoản thu', amount: string, category: string, note: string) {
-  await page.getByRole('button', { name: 'Thêm giao dịch', exact: true }).first().click()
-  const dialog = page.getByRole('dialog', { name: 'Thêm giao dịch' })
-  await dialog.locator('label', { hasText: type }).click()
-  await dialog.getByLabel('Số tiền').fill(amount)
-  await dialog.locator('label', { hasText: category }).click()
-  await dialog.getByLabel('Ghi chú').fill(note)
-  await dialog.getByRole('button', { name: 'Lưu giao dịch' }).click()
-  await expect(dialog).toBeHidden()
-}
-
 test('a backup brings everything back on every page, without a reload', async ({ page }, testInfo) => {
   // Income, expense, a category and a budget for it.
   await page.goto('/')
-  await addTransaction(page, 'Khoản thu', '2500000', 'Thưởng', 'Thưởng dự án')
-  await addTransaction(page, 'Khoản chi', '120000', 'Đi lại', 'Taxi sân bay')
+  await addTransaction(page, { type: 'Khoản thu', amount: '2500000', category: 'Thưởng', note: 'Thưởng dự án' })
+  await addTransaction(page, { amount: '120000', category: 'Đi lại', note: 'Taxi sân bay' })
   const category = await (
     await page.request.post('/api/v1/categories', { data: { name: 'Du lịch', type: 'EXPENSE', icon: '✈️', color: '#0EA5E9' } })
   ).json()
@@ -113,7 +103,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   expect((await page.request.delete(`/api/v1/budgets/${budget?.id}`)).ok()).toBe(true)
   expect((await page.request.patch(`/api/v1/categories/${category.id}`, { data: { name: 'Công tác' } })).ok()).toBe(true)
   await go(page, 'Tổng quan')
-  await addTransaction(page, 'Khoản chi', '999000', 'Mua sắm', 'Mua nhầm')
+  await addTransaction(page, { amount: '999000', category: 'Mua sắm', note: 'Mua nhầm' })
   await expect.poll(summary).not.toEqual(before)
 
   // Restore it. The marker proves the pages below were never reloaded.
@@ -321,9 +311,7 @@ test('the data dialogs are bottom sheets that fit a phone', async ({ page }) => 
     const box = await dialog.boundingBox()
     expect(box?.width, label).toBe(390)
     expect(Math.round((box?.y ?? 0) + (box?.height ?? 0)), label).toBe(844)
-    const overflow = await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)
-    expect(overflow, label).toBeLessThanOrEqual(0)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), label).toBeLessThanOrEqual(0)
+    expect(await layoutProblems(page), label).toEqual([])
     // The file input is visually hidden; what is pressed is the label around it.
     for (const target of await dialog.locator('button, label:has(input[type=file])').all()) {
       expect((await target.boundingBox())?.height, `${label}: ${await target.innerText()}`).toBeGreaterThanOrEqual(44)

@@ -31,7 +31,7 @@ export function FilePicker({ kind, hint, onPick, problem, onProblem, children }:
         </Notice>
       )}
       {/* `relative` keeps the visually hidden input inside the label. */}
-      <label className="relative flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-surface-2 px-4 py-6 text-center transition hover:border-fg has-focus-visible:outline-2 has-focus-visible:outline-fg">
+      <label className="relative flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-surface-2 px-4 py-6 text-center transition hover:border-fg has-focus-visible:outline-2 has-focus-visible:outline-ring">
         <FileUp className="size-6 text-muted" aria-hidden />
         <span className="font-semibold">{problem ? t('data.chooseAnother') : t('data.chooseFile')}</span>
         <input
