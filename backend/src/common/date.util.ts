@@ -16,6 +16,13 @@ function format(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** True for a YYYY-MM-DD string that names a day that exists (not 2026-02-30). */
+export function isRealDate(value: string): boolean {
+  if (!DATE_RE.test(value)) return false;
+  const d = parse(value);
+  return !Number.isNaN(d.getTime()) && format(d) === value;
+}
+
 /** Today's date on the server clock. */
 export function localToday(now = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

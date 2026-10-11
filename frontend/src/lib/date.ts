@@ -117,3 +117,8 @@ export function formatMonthInline(month: string): string {
 export function formatMonthShort(month: string): string {
   return i18n.t('date.monthShort', monthValues(month))
 }
+
+/** A moment in time (an ISO timestamp, not a calendar date) in the timezone and language of the viewer. */
+export function formatDateTime(timestamp: string): string {
+  return new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp))
+}

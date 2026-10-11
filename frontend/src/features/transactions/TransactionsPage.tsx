@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
@@ -33,6 +33,7 @@ import {
 import { formatDate, formatDayHeading, monthRange } from '../../lib/date'
 import { formatSigned } from '../../lib/money'
 import { useIsWide } from '../../lib/useMediaQuery'
+import { useSaveDownload } from '../data/files'
 import { useTransactionDialog } from './TransactionDialog'
 import { TransactionItem } from './TransactionItem'
 
@@ -161,6 +162,9 @@ export function TransactionsPage() {
     sort: (params.get('sort') as TransactionSort | null) ?? 'date_desc',
   }
   const transactions = useTransactions(query)
+  const { save, pending } = useSaveDownload()
+  // The same filters without the paging: the file holds every match, not this page.
+  const { page: _page, pageSize: _pageSize, ...filter } = query
   const activeFilters = FILTER_KEYS.filter((key) => params.has(key)).length
   const hasFilters = activeFilters > 0 || params.has('q')
   const sortedByDate = query.sort === 'date_desc' || query.sort === 'date_asc'
@@ -321,7 +325,21 @@ export function TransactionsPage() {
 
   return (
     <>
-      <PageHeader title={translate('transactions.title')} description={translate('transactions.description')} />
+      <PageHeader
+        title={translate('transactions.title')}
+        description={translate('transactions.description')}
+        actions={
+          <Button
+            title={translate('data.exportMatching')}
+            loading={pending === 'excel'}
+            disabled={!transactions.data || transactions.data.meta.total === 0}
+            onClick={() => save({ kind: 'excel', query: filter })}
+          >
+            <Download className="size-4" aria-hidden />
+            {translate('data.exportExcel')}
+          </Button>
+        }
+      />
 
       {isWide ? (
         <Card className="mb-4">

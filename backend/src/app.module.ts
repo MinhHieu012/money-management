@@ -2,6 +2,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { BudgetsModule } from './budgets/budgets.module';
 import { CategoriesModule } from './categories/categories.module';
 import { languageMiddleware } from './common/i18n';
+import { DataModule } from './data/data.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PaymentMethodsModule } from './payment-methods/payment-methods.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -21,6 +22,7 @@ import { TransactionsModule } from './transactions/transactions.module';
     StatisticsModule,
     RemindersModule,
     NotificationsModule,
+    DataModule,
   ],
 })
 export class AppModule implements NestModule {

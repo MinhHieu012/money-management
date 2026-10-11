@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateTransactionDto,
   ListTransactionsQueryDto,
+  TransactionFilterDto,
   TransactionSort,
   UpdateTransactionDto,
 } from './transactions.dto';
@@ -53,7 +54,8 @@ function toDto(t: TransactionWithRelations) {
 export class TransactionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(userId: number, query: ListTransactionsQueryDto) {
+  /** The Prisma filter for a set of transactions. */
+  private async where(userId: number, query: TransactionFilterDto) {
     const where: Prisma.TransactionWhereInput = {
       userId,
       deletedAt: null,
@@ -79,6 +81,21 @@ export class TransactionsService {
         { categoryId: { in: categoryIds } },
       ];
     }
+    return where;
+  }
+
+  /** Every transaction the filter matches, not one page of them. For exports. */
+  async findAllUnpaged(userId: number, query: TransactionFilterDto) {
+    const rows = await this.prisma.transaction.findMany({
+      where: await this.where(userId, query),
+      include,
+      orderBy: ORDER_BY[query.sort],
+    });
+    return rows.map(toDto);
+  }
+
+  async findAll(userId: number, query: ListTransactionsQueryDto) {
+    const where = await this.where(userId, query);
 
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.transaction.count({ where }),

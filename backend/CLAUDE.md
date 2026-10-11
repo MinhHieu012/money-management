@@ -23,6 +23,7 @@ Before calling a change done: `npm run lint && npm run build && npm test && npm 
 - `src/<feature>/`: one folder per resource. Larger features split into `*.dto.ts`, `*.service.ts`, `*.controller.ts`, `*.module.ts`; small ones (settings, reminders, notifications, payment-methods) keep everything in `*.module.ts`.
 - `src/common/`: `i18n.ts`, `date.util.ts`, `money.util.ts`, `text.util.ts`, `validators.ts`, `prisma-exception.filter.ts`, `current-user.decorator.ts`, `constants.ts`.
 - `src/app.setup.ts`: global prefix, `ValidationPipe`, exception filter. Used by both `main.ts` and the e2e tests, so put global behaviour there, not in `main.ts`.
+- `src/data/`: Excel import/export and JSON backup/restore. `excel.ts` and `backup.ts` are pure (cell parsing, backup shape and validation) and unit-tested in `data.spec.ts`; `excel.service.ts` and `backup.service.ts` do the reads and writes.
 - `src/prisma/seed.service.ts`: seeds the local user and defaults when the database has no user.
 
 ## Rules
@@ -54,6 +55,14 @@ Before calling a change done: `npm run lint && npm run build && npm test && npm 
 - Deleting a category with live transactions returns 409 with `transactionCount`; callers archive it or pass `reassignTo`.
 - `Budget.scope` is `"overall"` or `"category:<id>"` so the unique key `(userId, month, scope)` has no NULLs.
 - Notifications are computed on request in `notifications/due.ts` (pure functions, unit-tested). Dismissals are stored by key.
+
+**Imports and restores (`src/data/`)**
+- A write is always two requests with the same file: `preview` (reads only) and then `import` / `restore`, which validates again from scratch. Nothing uploaded is kept on the server.
+- Validate the whole file before the first write, and write inside one `prisma.$transaction`, so a failure leaves the data as it was.
+- Never repair a value: a row or record that is not valid is reported with its row number or index and the reason (from `t()`), not defaulted, rounded or moved to another category.
+- "The same transaction" is `transactionKey()` (every user-visible field). Excel skips duplicates; a backup merge pairs equal records one to one.
+- A new model or column must be added to the backup: the interface and `FIELDS` in `backup.ts`, then `export`, `planReplace`/`planMerge` and `apply` in `backup.service.ts`. Unknown fields are refused, so changing the shape means bumping `BACKUP_VERSION` and adding an upgrade step for older files.
+- Replace keeps ids, which relies on one user owning the database; see the `ponytail:` note in `apply`.
 
 ## Database
 

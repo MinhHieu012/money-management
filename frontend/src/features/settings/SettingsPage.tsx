@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
 import { usePaymentMethods, useSettings, useUpdateSettings } from '../../api/hooks'
 import { Card, CardTitle, PageHeader, QueryView, Rich, Segmented, Skeleton } from '../../components/ui'
+import { DataManagement } from '../data/DataManagement'
 import type { Language } from '../../i18n'
 import { LANGUAGES, setLanguage } from '../../i18n'
 import type { ColorMode, ThemeId } from '../../lib/theme'
@@ -163,6 +164,8 @@ export function SettingsPage() {
             <Rich i18nKey="settings.dataDescription" values={{ currency: settings.data?.currency ?? 'VND' }} />
           </p>
         </Card>
+
+        <DataManagement />
       </div>
     </>
   )

@@ -160,3 +160,57 @@ export interface Settings {
   currency: string
   budgetThresholds: number[]
 }
+
+export interface ExcelImportOptions {
+  /** Create the categories and payment methods the file names when they do not exist yet */
+  createMissing: boolean
+  /** Import a row even when the same transaction already exists */
+  importDuplicates: boolean
+}
+
+export type ExcelCells = Record<'type' | 'amount' | 'category' | 'date' | 'time' | 'paymentMethod' | 'note', string>
+
+/** What the server found in an Excel file. `imported` is set once the rows have been written. */
+export interface ExcelReport {
+  sheet: string
+  total: number
+  valid: number
+  errors: number
+  duplicates: number
+  toImport: number
+  imported?: number
+  newCategories: { name: string; type: TransactionType }[]
+  newPaymentMethods: string[]
+  /** Rows with errors and duplicate rows, with the reason in the language of the request */
+  issues: { row: number; kind: 'error' | 'duplicate'; cells: ExcelCells; messages: string[] }[]
+  issuesOmitted: number
+  sample: { row: number; cells: ExcelCells }[]
+}
+
+export type TransactionFilter = Omit<TransactionQuery, 'page' | 'pageSize'>
+
+export interface ExcelExportQuery extends TransactionFilter {
+  scope?: 'transactions' | 'all'
+}
+
+export type RestoreMode = 'replace' | 'merge'
+
+export const RESTORE_ENTITIES = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders'] as const
+export type RestoreEntity = (typeof RESTORE_ENTITIES)[number]
+
+export interface RestoreCount {
+  inFile: number
+  add: number
+  skip: number
+  /** Skipped records whose details differ from the one kept */
+  conflicts: number
+  remove: number
+}
+
+/** What a restore will do (preview) or did (restore); the two have the same shape. */
+export interface RestoreReport {
+  mode: RestoreMode
+  version: number
+  exportedAt: string
+  counts: Record<RestoreEntity, RestoreCount>
+}
