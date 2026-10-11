@@ -1,4 +1,4 @@
-# Money Management
+# Moni Note
 
 Ứng dụng web và di động quản lý thu chi cá nhân: ghi giao dịch, xem tổng quan theo tháng, thống kê bằng biểu đồ, đặt ngân sách và nhận nhắc nhở.
 

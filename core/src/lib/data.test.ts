@@ -218,10 +218,10 @@ describe('backup validation', () => {
       withLanguage('en', () => parseBackup('{ "format": ').errors),
     ).toEqual(['The file is not valid JSON']);
     expect(errorsOf(() => [1, 2, 3])).toEqual([
-      'The file is not a Money Management backup',
+      'The file is not a Moni Note backup',
     ]);
     expect(errorsOf((b) => ({ ...b, format: 'other-app' }))).toEqual([
-      'The file is not a Money Management backup',
+      'The file is not a Moni Note backup',
     ]);
   });
 
