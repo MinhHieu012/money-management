@@ -1,17 +1,23 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DateRange } from '../lib/date'
 import { nowTime, today } from '../lib/date'
-import { api } from './client'
+import type { DownloadedFile } from './client'
+import { api, apiDownload } from './client'
 import type {
   AppNotification,
   BudgetMonth,
   Category,
   CategoryStats,
+  ExcelExportQuery,
+  ExcelImportOptions,
+  ExcelReport,
   Granularity,
   Page,
   PaymentMethod,
   Reminder,
   ReminderInput,
+  RestoreMode,
+  RestoreReport,
   Settings,
   Summary,
   Timeseries,
@@ -179,3 +185,53 @@ export const useUpdateSettings = () =>
   useApiMutation((body: Partial<Pick<Settings, 'budgetThresholds'>>) =>
     api<Settings>('/settings', { method: 'PATCH', body }),
   )
+
+// ---- Files ------------------------------------------------------------------
+// Previews and downloads change nothing on the server, so they do not refetch anything.
+// An import or a restore changes almost everything, so it goes through `useApiMutation`.
+
+type ExcelUpload = ExcelImportOptions & { file: File }
+type BackupUpload = { file: File; mode: RestoreMode }
+
+const uploadExcel = (path: string, { file, ...params }: ExcelUpload) =>
+  api<ExcelReport>(path, { method: 'POST', file, params })
+
+const uploadBackup = (path: string, { file, mode }: BackupUpload) =>
+  api<RestoreReport>(path, { method: 'POST', file, params: { mode } })
+
+export const useExcelPreview = () =>
+  useMutation({ mutationFn: (variables: ExcelUpload) => uploadExcel('/data/excel/preview', variables) })
+
+export const useExcelImport = () => useApiMutation((variables: ExcelUpload) => uploadExcel('/data/excel/import', variables))
+
+export const useBackupPreview = () =>
+  useMutation({ mutationFn: (variables: BackupUpload) => uploadBackup('/data/backup/preview', variables) })
+
+export const useBackupRestore = () =>
+  useApiMutation((variables: BackupUpload) => uploadBackup('/data/backup/restore', variables))
+
+export type Download =
+  | { kind: 'template' }
+  | { kind: 'backup' }
+  | { kind: 'excel'; query: ExcelExportQuery }
+  | ({ kind: 'excelErrors' } & ExcelUpload)
+
+function download(request: Download): Promise<DownloadedFile> {
+  switch (request.kind) {
+    case 'template':
+      return apiDownload('/data/excel/template')
+    case 'backup':
+      return apiDownload('/data/backup')
+    case 'excel':
+      return apiDownload('/data/excel/export', { params: { ...request.query } })
+    case 'excelErrors':
+      return apiDownload('/data/excel/errors', {
+        method: 'POST',
+        file: request.file,
+        params: { createMissing: request.createMissing, importDuplicates: request.importDuplicates },
+      })
+  }
+}
+
+/** Fetches a file from the API; the caller saves it (see `lib/download.ts`). */
+export const useDownload = () => useMutation({ mutationFn: download })

@@ -21,7 +21,8 @@ Before calling a change done: `npm run lint && npm run build && npm test`, and `
 - `src/api/`: `client.ts` (fetch wrapper, `ApiError`), `types.ts` (response shapes), `hooks.ts` (every TanStack Query hook).
 - `src/components/`: `ui.tsx` (Button, Input, Select, MoneyInput, Field, Segmented, Card, states, `QueryView`), `Modal.tsx`, `confirm.ts`, `charts.tsx`, `AppLayout.tsx`.
 - `src/features/<name>/`: one folder per page, plus the pieces only that page uses.
-- `src/lib/`: `money.ts`, `date.ts`, `theme.ts` (theme registry, `useTheme`), `ThemeProvider.tsx`.
+- `src/features/data/`: Excel import/export and backup/restore, shown inside Settings (`DataManagement`); the transactions page reuses `useSaveDownload` for its export button.
+- `src/lib/`: `money.ts`, `date.ts`, `theme.ts` (theme registry, `useTheme`), `ThemeProvider.tsx`, `download.ts` (hands a blob to the browser to save).
 - `src/themes.css`: the design tokens of every theme, light and dark. `src/index.css` maps them to Tailwind utilities.
 - `src/i18n/`: `index.ts` (setup, language detection, `setLanguage`), `locales/vi.ts` and `locales/en.ts` (every text the UI shows).
 
@@ -44,6 +45,7 @@ Before calling a change done: `npm run lint && npm run build && npm test`, and `
 **Server state**
 - All server data goes through hooks in `api/hooks.ts`. Add a hook there instead of calling `api()` from a component.
 - Mutations use `useApiMutation`, which refetches every active query on success. That is deliberate: a transaction changes the dashboard, budgets and notifications at once.
+- Files: `api()` takes a `file` to upload and `apiDownload()` returns a blob with the name the server chose. Checking a file and deciding what to import or restore is the server's job; the dialogs in `features/data/` upload the file for a preview, show what comes back, and upload it again to confirm.
 - Client state is local `useState`, the URL (`useSearchParams` for transaction filters) or `localStorage` (design theme, colour mode, language, last payment method). There is no global store.
 
 **Every data view handles three states**
@@ -116,4 +118,5 @@ Two independent choices, both held by `ThemeProvider` and read with `useTheme()`
 - `lib/theme.test.tsx`: every theme in `themes.css` defines every colour for both modes with readable contrast (WCAG AA for text); the provider restores, falls back and survives blocked storage.
 - `../e2e/themes.spec.ts`: the picker in Settings, persistence, the money flows in each theme, and the layout of every page and dialog in each theme at every supported size. Runs last and uses the data of `app.spec.ts`. It also writes screenshots of every theme to `test-results/themes/` to look at.
 - `../e2e/i18n.spec.ts`: detection per browser locale, switching without a reload, and the layout of every page and dialog in both languages. Runs after `app.spec.ts` and uses its data, so run the whole suite.
+- `../e2e/transfer.spec.ts`: backup, change, restore and check every page; refused files; Excel import with preview and export. Runs last because it replaces the data.
 - `../e2e/app.spec.ts`: ordered browser flows on a freshly seeded database. Tests share data, so read the earlier tests before adding one. Locate elements by role and visible text.

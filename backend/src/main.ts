@@ -17,7 +17,11 @@ async function bootstrap() {
   const origins = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
     .split(',')
     .map((origin) => origin.trim());
-  app.enableCors({ origin: origins.includes('*') ? true : origins });
+  app.enableCors({
+    origin: origins.includes('*') ? true : origins,
+    // Lets a client on another origin read the name of a downloaded file.
+    exposedHeaders: ['Content-Disposition'],
+  });
 
   const document = SwaggerModule.createDocument(
     app,

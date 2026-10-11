@@ -23,7 +23,7 @@ const include = {
 
 type BudgetWithCategory = Prisma.BudgetGetPayload<{ include: typeof include }>;
 
-const scopeOf = (categoryId?: number | null) =>
+export const scopeOf = (categoryId?: number | null) =>
   categoryId == null ? 'overall' : `category:${categoryId}`;
 
 @Injectable()

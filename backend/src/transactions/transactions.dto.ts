@@ -60,18 +60,8 @@ export class CreateTransactionDto {
 
 export class UpdateTransactionDto extends PartialType(CreateTransactionDto) {}
 
-export class ListTransactionsQueryDto {
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  page: number = 1;
-
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  pageSize: number = 20;
-
+/** What narrows and orders a set of transactions; shared by the list and the Excel export. */
+export class TransactionFilterDto {
   /** Inclusive start date */
   @IsOptional()
   @IsLocalDate()
@@ -103,4 +93,17 @@ export class ListTransactionsQueryDto {
   @IsOptional()
   @IsIn(TRANSACTION_SORTS)
   sort: TransactionSort = 'date_desc';
+}
+
+export class ListTransactionsQueryDto extends TransactionFilterDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  page: number = 1;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize: number = 20;
 }
