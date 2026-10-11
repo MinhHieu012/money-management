@@ -1,34 +1,15 @@
 @import 'tailwindcss';
+@import './themes.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens. Components only use the semantic names below, so the two themes
-   differ in this file and nowhere else. */
+/* Components only use the semantic names below. What each one looks like comes from the
+   tokens in themes.css, so themes and colour modes differ in that file and nowhere else. */
 :root {
-  --bg: #f5f6f8;
-  --surface: #ffffff;
-  --surface-2: #f0f2f5;
-  --line: #e4e7ec;
-  --fg: #1b212d;
-  --muted: #667085;
-  --accent: #c8ee44;
-  --accent-fg: #1b212d;
-  --income: #15803d;
-  --expense: #c2372d;
-  --warning: #b45309;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #11141a;
-  --surface: #1a1f29;
-  --surface-2: #242a36;
-  --line: #2e3542;
-  --fg: #f2f4f7;
-  --muted: #98a2b3;
-  --income: #4ade80;
-  --expense: #f87171;
-  --warning: #fbbf24;
   color-scheme: dark;
 }
 
@@ -36,27 +17,97 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-pop: var(--pop);
+  --color-field: var(--field);
   --color-line: var(--line);
+  --color-card-line: var(--card-line);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-income: var(--income);
   --color-expense: var(--expense);
+  --color-on-expense: var(--on-expense);
   --color-warning: var(--warning);
-  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-ring: var(--ring);
+  --font-sans: var(--font-body);
+  /* The radius scale is used by role (see CLAUDE.md), so each step maps to a theme token. */
+  --radius-lg: var(--r-inner);
+  --radius-xl: var(--r-control);
+  --radius-2xl: var(--r-card);
+  --radius-3xl: var(--r-sheet);
+  --radius-pill: var(--r-pill);
+  --shadow-control: var(--elev-control);
+  --shadow-card: var(--elev-card);
+  --shadow-float: var(--elev-float);
+  --shadow-pop: var(--elev-pop);
+}
+
+/* The page background, with the theme's wash on top of the base colour when it has one. */
+@utility app-bg {
+  background: var(--bg-image) var(--bg);
+}
+
+/* A raised surface that holds content: cards, the sidebar, the bottom bar. Give it a border width. */
+@utility panel {
+  border-color: var(--card-line);
+  background-color: var(--surface);
+  box-shadow: var(--elev-card);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+}
+
+/* Theme decorations around headings (the Terminal prompt and cursor); nothing when the token is `none`. */
+@utility deco-title {
+  &::before {
+    content: var(--deco-title);
+    color: var(--accent);
+  }
+  &::after {
+    content: var(--deco-cursor);
+    color: var(--accent);
+    animation: blink 1.2s steps(1) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+    }
+  }
+}
+
+@utility deco-heading {
+  &::before {
+    content: var(--deco-heading);
+    color: var(--accent);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+}
+
+/* The wash stays put while the page scrolls. A fixed layer does this on phones too,
+   where `background-attachment: fixed` does not. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg-image) var(--bg);
 }
 
 /* One visible focus style for every interactive element. */
 :focus-visible {
-  outline: 2px solid var(--fg);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -84,8 +135,11 @@ html:has(dialog[open]) {
   }
 }
 
+/* The fallbacks cover browsers where ::backdrop does not inherit custom properties. */
 dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
+  background: var(--scrim, rgb(0 0 0 / 0.5));
+  -webkit-backdrop-filter: var(--scrim-blur, none);
+  backdrop-filter: var(--scrim-blur, none);
 }
 
 @media (prefers-reduced-motion: reduce) {

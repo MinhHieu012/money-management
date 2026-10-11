@@ -118,8 +118,8 @@ export function StatisticsPage() {
                         <span className="tabular text-muted">{formatMoney(item.amount)}</span>
                         <span className="tabular w-14 text-right font-semibold">{formatPercent(item.percent)}</span>
                       </div>
-                      <div className="ml-7 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-                        <div className="h-full rounded-full" style={{ width: `${item.percent}%`, backgroundColor: item.category.color }} />
+                      <div className="ml-7 h-1.5 overflow-hidden rounded-pill bg-surface-2" aria-hidden>
+                        <div className="h-full rounded-pill" style={{ width: `${item.percent}%`, backgroundColor: item.category.color }} />
                       </div>
                     </li>
                   ))}

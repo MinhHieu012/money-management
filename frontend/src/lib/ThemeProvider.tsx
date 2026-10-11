@@ -1,24 +1,46 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import type { Theme } from './theme'
-import { ThemeContext } from './theme'
+import type { ColorMode, ThemeId } from './theme'
+import { DEFAULT_THEME, isThemeId, ThemeContext } from './theme'
 
-// index.html applies the same key before first paint to avoid a flash.
-const STORAGE_KEY = 'theme'
+// index.html applies both keys before first paint to avoid a flash.
+// The colour mode keeps the key it had before design themes existed, so saved choices still apply.
+const MODE_KEY = 'theme'
+const THEME_KEY = 'uiTheme'
 const systemDark = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
 
-function readTheme(): Theme {
+function read(key: string) {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored === 'light' || stored === 'dark') return stored
+    return localStorage.getItem(key)
   } catch {
-    // Storage can be blocked; fall back to the system setting.
+    // Storage can be blocked; the defaults apply.
+    return null
   }
-  return 'system'
 }
 
+function write(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // The choice still applies for this session.
+  }
+}
+
+function readMode(): ColorMode {
+  const stored = read(MODE_KEY)
+  return stored === 'light' || stored === 'dark' ? stored : 'system'
+}
+
+// A saved id this version does not know falls back to the default without being overwritten.
+function readTheme(): ThemeId {
+  const stored = read(THEME_KEY)
+  return isThemeId(stored) ? stored : DEFAULT_THEME
+}
+
+/** The one place that knows the design theme and the colour mode, and puts both on <html>. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(readTheme)
+  const [theme, setThemeState] = useState(readTheme)
+  const [mode, setModeState] = useState(readMode)
   const [isSystemDark, setSystemDark] = useState(systemDark)
 
   useEffect(() => {
@@ -29,20 +51,25 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => media.removeEventListener('change', onChange)
   }, [])
 
-  const resolved = theme === 'system' ? (isSystemDark ? 'dark' : 'light') : theme
+  const resolved = mode === 'system' ? (isSystemDark ? 'dark' : 'light') : mode
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', resolved === 'dark')
   }, [resolved])
 
-  const setTheme = (next: Theme) => {
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+
+  const setTheme = (next: ThemeId) => {
     setThemeState(next)
-    try {
-      localStorage.setItem(STORAGE_KEY, next)
-    } catch {
-      // The choice still applies for this session.
-    }
+    write(THEME_KEY, next)
   }
 
-  return <ThemeContext.Provider value={{ theme, resolved, setTheme }}>{children}</ThemeContext.Provider>
+  const setMode = (next: ColorMode) => {
+    setModeState(next)
+    write(MODE_KEY, next)
+  }
+
+  return <ThemeContext.Provider value={{ theme, setTheme, mode, resolved, setMode }}>{children}</ThemeContext.Provider>
 }

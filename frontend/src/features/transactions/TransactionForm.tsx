@@ -68,10 +68,10 @@ function Chips({ legend, options, value, onChange, error }: ChipsProps) {
           <label
             key={option.id}
             className={clsx(
-              'flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-sm transition md:min-h-0 has-focus-visible:outline-2 has-focus-visible:outline-fg',
+              'flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-sm transition md:min-h-0 has-focus-visible:outline-2 has-focus-visible:outline-ring',
               option.id === value
                 ? 'border-fg bg-fg font-semibold text-bg'
-                : 'border-line bg-surface hover:bg-surface-2',
+                : 'border-line bg-field hover:bg-surface-2',
             )}
           >
             <input

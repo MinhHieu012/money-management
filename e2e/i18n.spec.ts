@@ -1,5 +1,6 @@
 import type { Browser, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
+import { layoutProblems } from './helpers'
 
 // Language detection, switching and layout in both languages. Runs after app.spec.ts
 // (files run in name order) and reads the data those flows left behind.
@@ -153,37 +154,6 @@ const VIEWPORTS = [
 const KEY_GROUPS =
   'meta|language|common|validation|errors|date|money|nav|dashboard|transactions|statistics|budgets|categories|reminders|notifications|settings'
 const RAW_KEY = new RegExp(`\\b(${KEY_GROUPS})\\.[a-zA-Z_]+\\b`)
-
-/** What is wrong with the layout of the current page, as readable lines; empty when it is fine. */
-function layoutProblems(page: Page) {
-  return page.evaluate(() => {
-    const problems: string[] = []
-    const sideways = document.documentElement.scrollWidth - window.innerWidth
-    if (sideways > 0) problems.push(`page scrolls sideways by ${sideways}px`)
-
-    const describe = (el: HTMLElement) => `${el.tagName} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)}"`
-    const visible = (el: HTMLElement) => el.offsetParent !== null && !el.closest('.sr-only')
-
-    // Text that does not fit its own box: a label running out of a button, a nav item or a heading.
-    // Rows that shorten user text on purpose (truncate, line-clamp) are left out.
-    for (const el of document.querySelectorAll<HTMLElement>('button, a, label, h1, h2, legend, dt, summary')) {
-      if (!visible(el) || el.matches('.truncate, [class*=line-clamp]') || el.querySelector('.truncate, [class*=line-clamp]')) continue
-      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) problems.push(`clipped: ${describe(el)}`)
-    }
-
-    // Anything that sticks out of the viewport, or out of the dialog that holds it.
-    const dialog = document.querySelector<HTMLElement>('dialog[open]')
-    for (const el of (dialog ?? document.body).querySelectorAll<HTMLElement>('button, a, label, input, select, h1, h2, p')) {
-      if (!visible(el)) continue
-      const box = el.getBoundingClientRect()
-      const frame = dialog?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth }
-      // A horizontally scrolling strip (the range presets on a phone) may hold more than fits.
-      if (el.closest('.overflow-x-auto')) continue
-      if (box.left < frame.left - 1 || box.right > frame.right + 1) problems.push(`outside its container: ${describe(el)}`)
-    }
-    return problems
-  })
-}
 
 for (const language of ['vi', 'en'] as const) {
   test(`layout holds at every size in ${language}`, async ({ page }) => {
