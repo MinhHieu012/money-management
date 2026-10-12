@@ -15,7 +15,7 @@ import {
   openAccessSettings,
   setEnabledApps,
 } from '../lib/bankNotifications'
-import { formatDateTime, presetRange, today } from '../lib/date'
+import { formatDateTime, presetRange } from '../lib/date'
 
 const DRAFTS = { queryKey: ['bank-notifications'] }
 
@@ -142,7 +142,7 @@ export default function BankNotificationsScreen() {
                 mode="date"
                 label={t('m.bank.to')}
                 value={range.to}
-                onChange={(to) => setRange((current) => ({ from: (to ?? today()) < current.from ? (to ?? today()) : current.from, to: to ?? today() }))}
+                onChange={(to) => to && setRange((current) => ({ from: to < current.from ? to : current.from, to }))}
               />
             </Field>
           </View>
