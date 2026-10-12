@@ -123,7 +123,8 @@ Theme chỉ đổi cách hiển thị: mỗi theme là một bộ CSS variable t
 
 | Tài nguyên | Endpoint |
 |---|---|
-| Giao dịch | `GET /transactions` (`page`, `pageSize`, `from`, `to`, `type`, `categoryId`, `paymentMethodId`, `q`, `sort`), `POST /transactions`, `GET/PATCH/DELETE /transactions/:id`, `POST /transactions/:id/restore` |
+| Giao dịch | `GET /transactions` (`page`, `pageSize`, `from`, `to`, `type`, `categoryId`, `paymentMethodId`, `q`, `sort`), `POST /transactions`, `GET/PATCH/DELETE /transactions/:id`, `POST /transactions/:id/restore`, `POST /transactions/bulk` (`items`: nhiều giao dịch, ghi tất cả hoặc không ghi gì) |
+| Thông báo ngân hàng | `POST /bank-notifications/preview` (`items`: các thông báo thô; trả bản nháp giao dịch kèm cờ `duplicate`, không ghi gì) |
 | Danh mục | `GET /categories` (`type`, `includeArchived`), `POST /categories`, `PATCH /categories/:id`, `DELETE /categories/:id` (`reassignTo`), `POST /categories/:id/archive`, `POST /categories/:id/restore` |
 | Phương thức | `GET /payment-methods` |
 | Ngân sách | `GET /budgets?month=YYYY-MM`, `POST /budgets`, `PATCH/DELETE /budgets/:id`, `POST /budgets/copy` |
@@ -139,6 +140,7 @@ Quy ước:
 - Danh sách trả `{ data, meta: { page, pageSize, total } }`.
 - Lỗi trả `{ statusCode, message, error }`. `400` khi dữ liệu không hợp lệ, `404` khi không tìm thấy, `409` khi trùng hoặc đang được sử dụng.
 - Các endpoint `POST /data/...` nhận nội dung file. `preview` không ghi gì; `import` / `restore` nhận lại cùng file và kiểm tra lại từ đầu. File sao lưu không hợp lệ trả `400` kèm `errors: string[]`.
+- `POST /transactions/bulk` có dòng không hợp lệ trả `400` kèm `rows: [{ row, messages }]` (dòng đếm từ 1), và không dòng nào được ghi.
 - Xóa danh mục còn giao dịch trả `409` kèm `transactionCount`. Client chọn lưu trữ danh mục, hoặc gọi lại với `reassignTo` để chuyển giao dịch sang danh mục khác rồi xóa.
 
 ## Nhập, xuất và sao lưu dữ liệu

@@ -1,5 +1,6 @@
 import { parseLanguage, setLanguage } from './lib/i18n'
 import * as backup from './backup'
+import * as bankNotifications from './bank-notifications'
 import type { ExcelModule, FileResult } from './excel'
 import * as excel from './excel'
 import * as handlers from './handlers'
@@ -92,6 +93,8 @@ const ROUTES: Route[] = [
   write('PATCH', '/transactions/:id', (c) => json(handlers.updateTransaction(c.data, c.ids[0], c.body))),
   write('DELETE', '/transactions/:id', (c) => (handlers.removeTransaction(c.data, c.ids[0]), empty)),
   write('POST', '/transactions/:id/restore', (c) => json(handlers.restoreTransaction(c.data, c.ids[0]))),
+  write('POST', '/transactions/bulk', (c) => json(bankNotifications.createTransactions(c.data, c.body), 201)),
+  route('POST', '/bank-notifications/preview', (c) => json(bankNotifications.previewDrafts(c.data, c.body))),
 
   read('/statistics/summary', (c) => json(handlers.summary(c.data, c.query))),
   read('/statistics/balance', (c) => json(handlers.balance(c.data))),

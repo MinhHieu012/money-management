@@ -221,9 +221,14 @@ const transactionFields = {
   note: blankToNull(text(1, 255)),
 }
 
-export function createTransaction(data: Data, body: unknown) {
+/** The fields of a new transaction, checked; refuses with the reason when one is not valid. */
+export function checkedTransaction(data: Data, body: unknown) {
   const input = parse(body, transactionFields)
   assertReferences(data, input.type, input.categoryId, input.paymentMethodId)
+  return input
+}
+
+export function insertTransaction(data: Data, input: ReturnType<typeof checkedTransaction>): TransactionRow {
   const transaction: TransactionRow = {
     id: nextId(data, 'transactions'),
     ...input,
@@ -234,8 +239,10 @@ export function createTransaction(data: Data, body: unknown) {
     updatedAt: now(),
   }
   data.transactions.push(transaction)
-  return transactionDto(data, transaction)
+  return transaction
 }
+
+export const createTransaction = (data: Data, body: unknown) => transactionDto(data, insertTransaction(data, checkedTransaction(data, body)))
 
 export function updateTransaction(data: Data, transactionId: number, body: unknown) {
   const input = parse(body, {
