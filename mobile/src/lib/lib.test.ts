@@ -1,6 +1,7 @@
 import { SchedulableTriggerInputTypes } from 'expo-notifications'
 import type { Reminder } from '../api/types'
 import i18n, { detectLanguage } from '../i18n'
+import { accessEnabled, BANK_NOTIFICATIONS_SUPPORTED, capturedBetween, dayBounds, toInput } from './bankNotifications'
 import { addMonths, formatDate, formatDayHeading, formatMonth, monthRange, nowTime, presetRange, today, toLocalDate } from './date'
 import { BACKUP_FILE, EXCEL_FILE, fileProblem } from './files'
 import { formatCompact, formatMoney, formatPercent, formatSigned, parseMoneyInput } from './money'
@@ -96,6 +97,33 @@ describe('reminder notifications', () => {
 
   it('schedules nothing for a reminder that is switched off', () => {
     expect(reminderTrigger({ ...reminder, enabled: false })).toBeNull()
+  })
+})
+
+describe('bank notifications', () => {
+  it('is switched off where there is no native inbox, without calling one', async () => {
+    // Jest runs as iOS, where the module does not exist.
+    expect(BANK_NOTIFICATIONS_SUPPORTED).toBe(false)
+    expect(accessEnabled()).toBe(false)
+    expect(await capturedBetween('2026-10-01', '2026-10-12')).toEqual([])
+  })
+
+  it('reads a range of days as the first moment of the first to the last of the last, on the device clock', () => {
+    const [from, to] = dayBounds('2026-10-01', '2026-10-12')
+    expect(new Date(from)).toEqual(new Date(2026, 9, 1, 0, 0, 0, 0))
+    expect(new Date(to)).toEqual(new Date(2026, 9, 12, 23, 59, 59, 999))
+  })
+
+  it('hands a captured notification to the API with its arrival as a local date and time', () => {
+    const postedAt = new Date(2026, 9, 12, 14, 5, 30).getTime()
+    expect(toInput({ id: 7, app: 'com.VCB', title: 'VCB', text: '-50,000VND', postedAt })).toEqual({
+      id: 7,
+      app: 'com.VCB',
+      title: 'VCB',
+      text: '-50,000VND',
+      date: '2026-10-12',
+      time: '14:05',
+    })
   })
 })
 
