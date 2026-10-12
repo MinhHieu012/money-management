@@ -44,6 +44,7 @@ describe('api', () => {
     expect((JSON.parse(mockDisk.saved ?? '{}') as Data).transactions).toHaveLength(2)
     const summary = await api<Summary>('/statistics/summary', { params: { from: '2026-10-01', to: '2026-10-31' } })
     expect(summary).toMatchObject({ income: 15000000, expense: 85000, balance: 14915000 })
+    await expect(api('/statistics/balance')).resolves.toMatchObject({ balance: 14915000 })
     const list = await api<Page<Transaction>>('/transactions', { params: { q: 'bun cha' } })
     expect(list.meta.total).toBe(1)
   })
@@ -55,6 +56,8 @@ describe('api', () => {
     expect(errorMessage(error)).toBe('Transaction not found')
     await expect(api('/transactions', { method: 'POST', body: { type: 'EXPENSE', amount: 0 } })).rejects.toMatchObject({ status: 400 })
     await expect(api('/transactions/1', { method: 'DELETE' })).resolves.toBeUndefined()
+    // The total balance needs no date range and skips what was deleted.
+    await expect(api('/statistics/balance')).resolves.toEqual({ income: 15000000, expense: 0, balance: 15000000 })
   })
 
   it('exports a backup file under the usual name', async () => {

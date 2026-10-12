@@ -88,6 +88,7 @@ export default {
       'Record your first income or expense. The dashboard, statistics and budgets update themselves from what you enter.',
     welcomeAction: 'Add your first transaction',
     balance: 'Balance',
+    totalBalance: 'Current total balance',
     changeNoData: 'No data for last month',
     changeNone: 'No change from last month',
     changeVersus: 'vs last month',

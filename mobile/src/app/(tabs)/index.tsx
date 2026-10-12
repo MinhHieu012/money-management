@@ -3,7 +3,7 @@ import { TrendingDown, TrendingUp } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { useBudgets, useCategoryStats, useSummary, useTimeseries, useTransactions } from '../../api/hooks'
+import { useBalance, useBudgets,useCategoryStats, useSummary, useTimeseries, useTransactions } from '../../api/hooks'
 import { CategoryDonut, SeriesBars } from '../../components/charts'
 import { BudgetRow, CategoryStatList, TransactionRow } from '../../components/finance'
 import { Button, Card, CardTitle, EmptyState, Fab, LinkText, ListSkeleton, MonthSwitcher, QueryView, Screen, Skeleton, T } from '../../components/ui'
@@ -73,6 +73,7 @@ export default function DashboardScreen() {
   const range = monthRange(month)
   const addTransaction = () => router.push('/transaction')
 
+  const total = useBalance()
   const summary = useSummary(range)
   const categories = useCategoryStats(range)
   const monthly = useTimeseries({ from: monthRange(addMonths(month, -5)).from, to: range.to }, 'month')
@@ -83,7 +84,7 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.fill}>
-      <Screen fab refresh={[summary, categories, monthly, recent, budgets]}>
+      <Screen fab refresh={[total, summary,categories, monthly, recent, budgets]}>
         <MonthSwitcher month={month} onChange={setMonth} />
 
         {isNewUser && (
@@ -99,6 +100,22 @@ export default function DashboardScreen() {
             </Button>
           </Card>
         )}
+
+        <QueryView query={total} loading={<Skeleton height={64} />}>
+          {(data) => {
+            const amount = `${data.balance < 0 ? '− ' : ''}${formatMoney(Math.abs(data.balance))}`
+            return (
+              <Card style={styles.total} accessible accessibilityLabel={`${t('dashboard.totalBalance')}: ${amount}`}>
+                <T size="sm" color="muted">
+                  {t('dashboard.totalBalance')}
+                </T>
+                <T tabular weight="700" size="2xl" adjustsFontSizeToFit numberOfLines={1}>
+                  {amount}
+                </T>
+              </Card>
+            )
+          }}
+        </QueryView>
 
         {/* The balance leads across the full width, then income and spending side by side. */}
         <QueryView
@@ -211,6 +228,7 @@ export default function DashboardScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 16, rowGap: 4 },
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   summaryCard: { gap: 6, flexBasis: '100%' },
   full: { flexBasis: '100%' },
