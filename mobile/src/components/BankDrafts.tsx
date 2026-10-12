@@ -118,6 +118,11 @@ function Loaded({ drafts, categories, methods }: { drafts: BankDraft[]; categori
       const { created } = await saver.mutateAsync(
         chosen.map((row) => ({ id: row.draft.id, input: toTransactionInput(row.values as TransactionFormValues) })),
       )
+      // Should the inbox fail to drop one, it comes back as the bank wrote it and unselected,
+      // so the same transaction cannot be saved a second time by pressing Save again.
+      const savedIds = chosen.map((row) => row.draft.id)
+      setEdits((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !savedIds.includes(Number(id)))))
+      setPicks((current) => ({ ...current, ...Object.fromEntries(savedIds.map((id) => [id, false])) }))
       const methodId = chosen[0].values.paymentMethodId
       if (methodId !== undefined) setPref('lastPaymentMethodId', String(methodId))
       toast.success(t('m.bank.saved', { count: created }))

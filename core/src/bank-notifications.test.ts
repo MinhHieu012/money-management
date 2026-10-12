@@ -59,8 +59,16 @@ describe('POST /bank-notifications/preview', () => {
     expect(after.body.items[0].duplicate).toBe(false)
   })
 
+  it('flags a notification the bank app posted twice', async () => {
+    const { ask } = apiOn()
+    const again = { ...cafe, id: 9, time: '09:31' }
+    const { body } = await ask('POST', '/bank-notifications/preview', { body: { items: [cafe, salary, again] } })
+    expect(body.items.map((x: { duplicate: boolean }) => x.duplicate)).toEqual([false, false, true])
+  })
+
   it('refuses a request without notifications', async () => {
     const { ask } = apiOn()
+    expect((await ask('POST', '/bank-notifications/preview', { body: { items: [cafe], other: 1 } })).status).toBe(400)
     expect((await ask('POST', '/bank-notifications/preview', { body: { items: [] } })).status).toBe(400)
     expect((await ask('POST', '/bank-notifications/preview', { body: {} })).status).toBe(400)
   })

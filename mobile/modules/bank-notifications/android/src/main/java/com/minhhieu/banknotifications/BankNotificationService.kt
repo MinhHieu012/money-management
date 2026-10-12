@@ -10,7 +10,7 @@ import android.service.notification.StatusBarNotification
  * into JavaScript: it only writes to the inbox.
  */
 class BankNotificationService : NotificationListenerService() {
-  private val inbox by lazy { Inbox(applicationContext) }
+  private val inbox by lazy { Inbox.of(this) }
 
   // Only what is posted while the service is connected. Reading what is already showing when
   // it connects would bring back, at every restart, the ones the user has saved or discarded.
@@ -27,6 +27,7 @@ class BankNotificationService : NotificationListenerService() {
     val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))
       ?.toString().orEmpty()
     if (title.isEmpty() && text.isEmpty()) return
-    inbox.add(sbn.key, sbn.packageName, title, text, sbn.postTime)
+    // A full disk or a locked file loses this one notification; it must not take the app down.
+    runCatching { inbox.add(sbn.key, sbn.packageName, title, text, sbn.postTime) }
   }
 }

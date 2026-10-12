@@ -12,7 +12,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 class BankNotificationsModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
-  private val inbox by lazy { Inbox(context.applicationContext) }
+  private val inbox by lazy { Inbox.of(context) }
 
   override fun definition() = ModuleDefinition {
     Name("BankNotifications")

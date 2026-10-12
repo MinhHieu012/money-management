@@ -249,8 +249,8 @@ export function useBankDrafts(range: DateRange) {
 export const useSaveBankDrafts = () =>
   useApiMutation(async (rows: { id: number; input: TransactionInput }[]) => {
     const result = await api<{ created: number }>('/transactions/bulk', { method: 'POST', body: { items: rows.map((row) => row.input) } })
-    // The transactions are saved whatever happens next: a row the inbox fails to drop comes
-    // back flagged as already recorded, so it is not saved twice.
+    // The transactions are saved whatever happens next. A row the inbox fails to drop comes
+    // back in the list; the screen shows it unselected so it is not saved twice.
     await removeCaptured(rows.map((row) => row.id)).catch(() => {})
     return result
   })

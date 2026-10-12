@@ -1,8 +1,7 @@
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
-import Constants from 'expo-constants'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppState, Linking, Platform, StyleSheet, View } from 'react-native'
+import { AppState, Linking, StyleSheet, View } from 'react-native'
 import { BankDrafts } from '../components/BankDrafts'
 import { DateField } from '../components/DateField'
 import { Button, Card, CardTitle, Chip, Field, Screen, T } from '../components/ui'
@@ -13,25 +12,29 @@ import {
   enabledApps,
   lastCapturedAt,
   openAccessSettings,
+  SENSITIVE_COMMAND,
   setEnabledApps,
 } from '../lib/bankNotifications'
 import { formatDateTime, presetRange } from '../lib/date'
 
 const DRAFTS = { queryKey: ['bank-notifications'] }
 
-// From Android 15 (API 35) the system blanks the text of what it takes for a one-time code
-// before a listener sees it, unless the listener's app holds this app-op. Only adb can grant it.
-const HIDES_SENSITIVE = Platform.OS === 'android' && Number(Platform.Version) >= 35
-const SENSITIVE_COMMAND = `adb shell appops set ${Constants.expoConfig?.android?.package} RECEIVE_SENSITIVE_NOTIFICATIONS allow`
-
-/** What the system settings say now; read again whenever the app comes back to the front. */
+/**
+ * What the system settings say now. Coming back to the app reads it again and fetches the
+ * list again: the user may have granted access, or paid for something, while away.
+ */
 function useAccess() {
+  const queryClient = useQueryClient()
   const read = () => ({ enabled: accessEnabled(), last: lastCapturedAt() })
   const [access, setAccess] = useState(read)
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => state === 'active' && setAccess(read()))
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return
+      setAccess(read())
+      void queryClient.invalidateQueries(DRAFTS)
+    })
     return () => subscription.remove()
-  }, [])
+  }, [queryClient])
   return access
 }
 
@@ -95,7 +98,7 @@ export default function BankNotificationsScreen() {
         <T size="sm" color="muted">
           {t('m.bank.onlyFromNow')}
         </T>
-        {HIDES_SENSITIVE && (
+        {SENSITIVE_COMMAND && (
           <>
             <T size="sm" color="muted">
               {t('m.bank.sensitiveNote')}

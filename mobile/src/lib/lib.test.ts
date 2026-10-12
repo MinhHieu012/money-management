@@ -124,6 +124,9 @@ describe('bank notifications', () => {
       date: '2026-10-12',
       time: '14:05',
     })
+    // Longer than the API takes: cut, so one notification cannot refuse the whole range.
+    const long = toInput({ id: 8, app: 'com.VCB', title: 'x'.repeat(1024), text: 'y'.repeat(6000), postedAt })
+    expect([long.title.length, long.text.length]).toEqual([1000, 5000])
   })
 })
 

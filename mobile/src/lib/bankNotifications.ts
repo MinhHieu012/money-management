@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from 'expo'
+import Constants from 'expo-constants'
 import { Platform } from 'react-native'
 import type { BankNotificationInput } from '../api/types'
 import { nowTime, today, toLocalDate } from './date'
@@ -78,10 +79,21 @@ export function dayBounds(from: string, to: string): [number, number] {
 }
 
 /** A kept notification as the API takes it: its arrival as a calendar date and a time. */
-export function toInput({ postedAt, ...rest }: Captured): BankNotificationInput {
+export function toInput({ postedAt, title, text, ...rest }: Captured): BankNotificationInput {
   const at = new Date(postedAt)
-  return { ...rest, date: today(at), time: nowTime(at) }
+  // Cut to what the API takes: one overlong notification must not refuse the whole range.
+  return { ...rest, title: title.slice(0, 1000), text: text.slice(0, 5000), date: today(at), time: nowTime(at) }
 }
+
+/**
+ * From Android 15 (API 35) the system blanks the text of what it takes for a one-time code
+ * before a listener sees it, unless the listener's app holds this app-op. Only adb can grant
+ * it; this is the command, or null where it is not needed.
+ */
+export const SENSITIVE_COMMAND =
+  Platform.OS === 'android' && Number(Platform.Version) >= 35 && Constants.expoConfig?.android?.package
+    ? `adb shell appops set ${Constants.expoConfig.android.package} RECEIVE_SENSITIVE_NOTIFICATIONS allow`
+    : null
 
 /** The notifications that arrived from `from` to `to` (both days included), oldest first. */
 export async function capturedBetween(from: string, to: string): Promise<BankNotificationInput[]> {

@@ -33,7 +33,8 @@ const DATE_RE = /(?<!\d)(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?!\d)/;
 const TIME_RE = /(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?!\d)/;
 const BALANCE_RE = new RegExp(
   `(?<![${LETTER}])(?:SD|SDC|SDKD|SDHT|s[oố] d[uư]|balance)(?![${LETTER}])` +
-    `[^0-9+-]{0,16}[+-]?\\d[\\d.,]*\\s*${CURRENCY}?`,
+    // No sign in between: a signed number after these words is the change, not the balance.
+    `[^0-9+-]{0,16}\\d[\\d.,]*\\s*${CURRENCY}?`,
   'gi',
 );
 const NUMBER = '(\\d{1,3}(?:[.,]\\d{3})+|\\d+)(?:[.,](\\d{1,2}))?(?!\\d)';
@@ -68,19 +69,23 @@ function amountOf(text: string): Pick<BankDraft, 'type' | 'amount'> {
 }
 
 export function parseBankNotification(n: BankNotification): BankDraft {
-  let rest = `${n.title}\n${n.text}`.replace(HEADLINE_RE, ' ');
+  // What follows the content label was typed by whoever paid: a date or a number in it
+  // says nothing about this transaction, so only the part before it is read.
+  const content = NOTE_RE.exec(n.text);
+  const stated = content ? n.text.slice(0, content.index) : n.text;
+  let rest = `${n.title}\n${stated}`.replace(HEADLINE_RE, ' ');
 
   // The date and the time go first: "12-10-2026" would otherwise read as "-10".
   const day = DATE_RE.exec(rest);
-  const stated = day ? `${day[3]}-${pad(day[2])}-${pad(day[1])}` : '';
+  const date = day ? `${day[3]}-${pad(day[2])}-${pad(day[1])}` : '';
   rest = rest.replace(DATE_RE, ' ');
   const clock = TIME_RE.exec(rest);
   rest = rest.replace(TIME_RE, ' ').replace(BALANCE_RE, ' ');
 
-  const note = (NOTE_RE.exec(n.text)?.[1] ?? n.text).trim();
+  const note = (content?.[1] ?? n.text).trim();
   return {
     ...amountOf(rest),
-    date: isRealDate(stated) ? stated : n.date,
+    date: isRealDate(date) ? date : n.date,
     time: clock ? `${pad(clock[1])}:${clock[2]}` : n.time,
     note: [...note].slice(0, NOTE_MAX).join('') || null,
   };

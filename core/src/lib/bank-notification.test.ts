@@ -57,6 +57,24 @@ describe('parseBankNotification', () => {
     expect(parse('Số dư cuối: 3.400.000 VND')).toMatchObject({ amount: null });
   });
 
+  it('keeps a signed amount that follows the words "số dư"', () => {
+    expect(
+      parse('Số dư tài khoản -50.000đ. Số dư hiện tại 1.200.000đ'),
+    ).toMatchObject({ type: 'EXPENSE', amount: 50000 });
+  });
+
+  it('reads nothing from the content the payer typed', () => {
+    expect(
+      parse('TK 1234 GD: -200,000VND. ND: tien nha 01/09/2026 luc 08:00 +5,000,000d'),
+    ).toEqual({
+      type: 'EXPENSE',
+      amount: 200000,
+      date: '2026-10-13',
+      time: '09:30',
+      note: 'tien nha 01/09/2026 luc 08:00 +5,000,000d',
+    });
+  });
+
   it('falls back to the arrival date when the text names a day that does not exist', () => {
     expect(parse('-10,000VND luc 31-02-2026 08:00')).toMatchObject({
       amount: 10000,

@@ -15,8 +15,16 @@ import java.io.File
  * The file is in the no-backup directory: what a bank wrote to its customer must not ride
  * along in Android's automatic backup.
  */
-class Inbox(private val context: Context) :
+class Inbox private constructor(private val context: Context) :
   SQLiteOpenHelper(context, File(context.noBackupFilesDir, "bank-notifications.db").path, null, 1) {
+
+  companion object {
+    @Volatile private var instance: Inbox? = null
+
+    /** One connection for the service and the module, which run in the same process. */
+    fun of(context: Context): Inbox =
+      instance ?: synchronized(this) { instance ?: Inbox(context.applicationContext).also { instance = it } }
+  }
 
   private val prefs get() = context.getSharedPreferences("bank-notifications", Context.MODE_PRIVATE)
 

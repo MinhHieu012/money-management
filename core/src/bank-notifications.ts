@@ -1,7 +1,7 @@
 import { parseBankNotification } from './lib/bank-notification'
 import { t } from './lib/i18n'
 import { checkedTransaction, insertTransaction } from './handlers'
-import { fail, HttpError, int, localDate, parse, text, time } from './http'
+import { fail, HttpError, int, listOf, localDate, parse, text, time } from './http'
 import type { Data } from './store'
 
 // Notifications a phone collected from bank apps, on their way to becoming transactions.
@@ -11,11 +11,7 @@ import type { Data } from './store'
 const MAX_ROWS = 500
 
 /** The `items` of a body: a list that is neither empty nor longer than one request may carry. */
-function itemsOf(body: unknown): unknown[] {
-  const { items } = (body ?? {}) as { items?: unknown }
-  if (!Array.isArray(items) || items.length < 1 || items.length > MAX_ROWS) throw fail(400, ['items is not valid'])
-  return items
-}
+const itemsOf = (body: unknown): unknown[] => parse(body, { items: listOf((item) => item, 1, MAX_ROWS) }).items
 
 const notificationFields = {
   /** The phone's own id for it, handed back so a draft can be matched to its notification */
@@ -30,16 +26,23 @@ const notificationFields = {
 /**
  * What each notification says, as the fields of a transaction. `duplicate` marks a draft
  * whose type, amount, date and time are those of a transaction that is not deleted: a
- * draft has no category or payment method yet, so that is all there is to compare.
+ * draft has no category or payment method yet, so that is all there is to compare. It also
+ * marks a notification whose app and words are those of an earlier one in the request: a
+ * bank app that posts the same notification again must not record the money twice.
  */
 export function previewDrafts(data: Data, body: unknown) {
   const sameMoment = (x: { type: string | null; amount: number | null; date: string; time: string | null }) =>
     [x.type, x.amount, x.date, x.time].join(' ')
   const recorded = new Set(data.transactions.filter((x) => x.deletedAt === null).map(sameMoment))
+  const seen = new Set<string>()
   const items = itemsOf(body).map((item) => {
     const { id, app, title, ...rest } = parse(item, notificationFields)
     const draft = parseBankNotification({ app, title, ...rest })
-    return { id, app, text: rest.text, ...draft, duplicate: draft.type !== null && draft.amount !== null && recorded.has(sameMoment(draft)) }
+    const words = [app, title, rest.text].join('\u0001')
+    const repeated = seen.has(words)
+    seen.add(words)
+    const saved = draft.type !== null && draft.amount !== null && recorded.has(sameMoment(draft))
+    return { id, app, text: rest.text, ...draft, duplicate: repeated || saved }
   })
   return { items }
 }
