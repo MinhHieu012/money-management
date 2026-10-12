@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Search, SlidersHorizontal } from 'lucide-react-native'
+import { Search, SlidersHorizontal } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native'

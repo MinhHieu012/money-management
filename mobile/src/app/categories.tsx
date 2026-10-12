@@ -1,4 +1,4 @@
-import { ArchiveRestore, Plus } from 'lucide-react-native'
+import { ArchiveRestore, Plus } from '@/components/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'

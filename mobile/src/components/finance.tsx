@@ -1,4 +1,4 @@
-import { CircleCheck, OctagonAlert, TriangleAlert } from 'lucide-react-native'
+import { CircleCheck, OctagonAlert, TriangleAlert } from '@/components/icons'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import type { Budget, CategoryStats, Transaction } from '../api/types'

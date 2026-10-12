@@ -1,4 +1,4 @@
-import { X } from 'lucide-react-native'
+import { X } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { createContext, Fragment, use, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'

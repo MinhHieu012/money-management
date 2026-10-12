@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router'
 import { router } from 'expo-router'
 import type { LucideIcon } from 'lucide-react-native'
-import { BellRing, ChevronRight, Database, Settings, Tags } from 'lucide-react-native'
+import { BellRing, ChevronRight, Database, Settings, Tags } from '@/components/icons'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Card, Screen, T } from '../../components/ui'

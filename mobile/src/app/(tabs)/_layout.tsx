@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
-import { ArrowLeftRight, Bell, ChartColumn, Ellipsis, House, Wallet } from 'lucide-react-native'
+import { ArrowLeftRight, Bell, ChartColumn, Ellipsis, House, Wallet } from '@/components/icons'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
