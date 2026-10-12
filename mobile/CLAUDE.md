@@ -25,7 +25,7 @@ Before calling a change done: `npm run typecheck && npm run lint && npm test`, a
 
 - `src/app/`: screens (Expo Router). `(tabs)/` holds the five tabs; the other files are screens pushed on the stack. Only screens live here.
 - `src/api/`: `client.ts` (`api()`, `ApiError`), `local.ts` (`core/` on top of the phone's storage), `hooks.ts` (every TanStack Query hook), `types.ts` (re-exports the web app's types).
-- `src/components/`: `ui.tsx` (primitives), `overlay.tsx` (`Sheet`, `useConfirm`, `useToast`), `DateField.tsx` / `.web.tsx`, `charts.tsx`, `finance.tsx` (rows several screens share), `TransactionForm.tsx`.
+- `src/components/`: `ui.tsx` (primitives), `overlay.tsx` (`Sheet`, `useConfirm`, `useToast`), `DateField.tsx` / `.web.tsx`, `charts.tsx`, `finance.tsx` (rows several screens share), `TransactionForm.tsx`, `icons.ts` (every icon the app uses; add a new one there and import it from there, because importing `lucide-react-native` directly bundles all its icons).
 - `src/lib/`: `money.ts`, `date.ts`, `theme.ts` + `ThemeProvider.tsx`, `storage.ts` (device preferences), `persistence.ts` / `.web.ts` (where the on-device API keeps the data), `files.ts` (pick, save and share), `notifications.ts` (local notifications), `text.ts`.
 - `src/i18n/`: setup and `mobile.en.ts` / `mobile.vi.ts`.
 

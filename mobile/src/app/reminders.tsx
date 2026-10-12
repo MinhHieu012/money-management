@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react-native'
+import { Plus } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Linking, Pressable, StyleSheet, Switch, View } from 'react-native'

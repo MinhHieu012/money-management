@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { X } from 'lucide-react-native'
+import { X } from '@/components/icons'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { errorMessage } from '../api/client'
