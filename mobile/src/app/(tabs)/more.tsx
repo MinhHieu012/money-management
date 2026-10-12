@@ -1,10 +1,11 @@
 import type { Href } from 'expo-router'
 import { router } from 'expo-router'
 import type { LucideIcon } from 'lucide-react-native'
-import { BellRing, ChevronRight, Database, Settings, Tags } from '@/components/icons'
+import { BellRing, ChevronRight, Database, Landmark, Settings, Tags } from '@/components/icons'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Card, Screen, T } from '../../components/ui'
+import { BANK_NOTIFICATIONS_SUPPORTED } from '../../lib/bankNotifications'
 import { useTheme } from '../../lib/theme'
 
 /** Everything that is not opened daily, one tap away instead of crowding the tab bar. */
@@ -14,6 +15,10 @@ export default function MoreScreen() {
   const items: { href: Href; label: string; description: string; Icon: LucideIcon }[] = [
     { href: '/categories', label: t('nav.categories'), description: t('categories.description'), Icon: Tags },
     { href: '/reminders', label: t('nav.reminders'), description: t('reminders.description'), Icon: BellRing },
+    // Android only: the notifications are collected by a native service that exists nowhere else.
+    ...(BANK_NOTIFICATIONS_SUPPORTED
+      ? [{ href: '/bank-notifications' as const, label: t('m.bank.title'), description: t('m.bank.description'), Icon: Landmark }]
+      : []),
     { href: '/data', label: t('m.nav.data'), description: t('data.backupDescription'), Icon: Database },
     { href: '/settings', label: t('nav.settings'), description: t('settings.appearance'), Icon: Settings },
   ]
