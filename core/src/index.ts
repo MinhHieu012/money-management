@@ -5,7 +5,7 @@ import * as excel from './excel'
 import * as handlers from './handlers'
 import { fail, HttpError, idOf } from './http'
 import type { Data, Persistence } from './store'
-import { draftOf, seed } from './store'
+import { draftOf, seed, upgrade } from './store'
 
 export type { ExcelModule, FileResult } from './excel'
 export type { Data, Persistence } from './store'
@@ -140,7 +140,7 @@ export function createLocalApi({ persistence, loadExcel }: LocalApiOptions): Loc
   async function load(): Promise<Data> {
     if (data) return data
     const saved = await persistence.load()
-    if (saved) return (data = saved)
+    if (saved) return (data = upgrade(saved))
     // First use: the starting categories, payment methods and reminder.
     const fresh = seed()
     await persistence.save(fresh)

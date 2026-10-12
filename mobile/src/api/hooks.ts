@@ -219,7 +219,7 @@ export const useDismissNotification = () =>
   useApiMutation((key: string) => api<void>('/notifications/dismiss', { method: 'POST', body: { key } }))
 
 export const useUpdateSettings = () =>
-  useApiMutation((body: Partial<Pick<Settings, 'budgetThresholds'>>) =>
+  useApiMutation((body: Partial<Pick<Settings, 'budgetThresholds' | 'openingBalance'>>) =>
     api<Settings>('/settings', { method: 'PATCH', body }),
   )
 

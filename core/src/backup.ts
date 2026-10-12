@@ -140,7 +140,8 @@ function tallyOf(keys: string[]): Map<string, number> {
 }
 
 /**
- * Merge: nothing here is changed or deleted. A record of the file is added unless the same
+ * Merge: nothing here is changed or deleted, the settings and the opening balance included.
+ * A record of the file is added unless the same
  * record already exists, where "the same" is:
  * - category: type + name; payment method: name; budget: month + category
  *   (the one here is kept, and counted as a conflict when its details differ);
@@ -225,7 +226,11 @@ function apply(data: Data, file: BackupData, mode: RestoreMode, plan: Plan) {
     data.budgets = []
     data.reminders = []
     data.dismissals = file.notificationDismissals.map((d) => ({ key: d.key, createdAt: d.createdAt }))
-    data.settings = { currency: file.settings.currency, budgetThresholds: [...file.settings.budgetThresholds].sort((a, b) => a - b) }
+    data.settings = {
+      currency: file.settings.currency,
+      budgetThresholds: [...file.settings.budgetThresholds].sort((a, b) => a - b),
+      openingBalance: file.settings.openingBalance,
+    }
   }
   const idFor = (collection: Collection, id: number) => {
     if (!keepIds) return nextId(data, collection)

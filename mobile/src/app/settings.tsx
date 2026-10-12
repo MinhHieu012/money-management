@@ -1,18 +1,40 @@
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import { Check } from 'lucide-react-native'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { errorMessage } from '../api/client'
 import { usePaymentMethods, useSettings, useUpdateSettings } from '../api/hooks'
 import { useToast } from '../components/overlay'
-import { Button, Card, CardTitle, Chip, Field, ListSkeleton, QueryView, Screen, Segmented, Skeleton, T } from '../components/ui'
+import { Button, Card, CardTitle, Chip, Field, ListSkeleton, MoneyInput, QueryView, Screen, Segmented, Skeleton, T } from '../components/ui'
 import type { Language } from '../i18n'
 import { currentLanguage, LANGUAGES, setLanguage } from '../i18n'
 import type { ColorMode } from '../lib/theme'
 import { THEME_IDS, THEMES, useTheme } from '../lib/theme'
 
 const THRESHOLD_CHOICES = [50, 70, 80, 90, 100]
+
+/** The opening balance as a small form; an empty field means none. */
+function OpeningBalanceForm({ saved }: { saved: number }) {
+  const { t } = useTranslation()
+  const toast = useToast()
+  const update = useUpdateSettings()
+  const [amount, setAmount] = useState<number | undefined>(saved || undefined)
+  const save = () =>
+    update.mutate(
+      { openingBalance: amount ?? 0 },
+      { onSuccess: () => toast.success(t('settings.openingBalanceSaved')), onError: (error) => toast.error(errorMessage(error)) },
+    )
+  return (
+    <>
+      <MoneyInput accessibilityLabel={t('settings.openingBalanceTitle')} value={amount} onChange={setAmount} />
+      <Button variant="primary" loading={update.isPending} disabled={(amount ?? 0) === saved} onPress={save}>
+        {t('common.saveChanges')}
+      </Button>
+    </>
+  )
+}
 
 export default function SettingsScreen() {
   const { t } = useTranslation()
@@ -89,6 +111,17 @@ export default function SettingsScreen() {
             onChange={setLanguage}
           />
         </Field>
+      </Card>
+
+      <Card>
+        <CardTitle>{t('settings.openingBalanceTitle')}</CardTitle>
+        <T size="sm" color="muted">
+          {t('settings.openingBalanceDescription')}
+        </T>
+        <QueryView query={settings} loading={<Skeleton height={44} />}>
+          {/* Keyed by the saved value, so a restore or another save resets what is typed. */}
+          {(data) => <OpeningBalanceForm key={data.openingBalance} saved={data.openingBalance} />}
+        </QueryView>
       </Card>
 
       <Card>

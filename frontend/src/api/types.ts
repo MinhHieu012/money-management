@@ -159,6 +159,8 @@ export interface AppNotification {
 export interface Settings {
   currency: string
   budgetThresholds: number[]
+  /** The money there was before the first recorded transaction */
+  openingBalance: number
 }
 
 export interface ExcelImportOptions {

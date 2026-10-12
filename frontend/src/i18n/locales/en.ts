@@ -363,6 +363,10 @@ export default {
     thresholdsDescription: 'You are warned when spending reaches these levels of a budget.',
     thresholdsKeepOne: 'Keep at least one warning threshold',
     thresholdsSaved: 'Warning thresholds saved',
+    openingBalanceTitle: 'Opening balance',
+    openingBalanceDescription:
+      'The money you had before your first transaction. It is added to the current total balance and does not count as income.',
+    openingBalanceSaved: 'Opening balance saved',
     paymentMethods: 'Payment methods',
     dataTitle: 'Data',
     dataDescription:

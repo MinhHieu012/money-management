@@ -360,6 +360,10 @@ export default {
     thresholdsDescription: 'Bạn sẽ được cảnh báo khi chi tiêu chạm các mức sau của một ngân sách.',
     thresholdsKeepOne: 'Cần giữ ít nhất một ngưỡng cảnh báo',
     thresholdsSaved: 'Đã lưu ngưỡng cảnh báo',
+    openingBalanceTitle: 'Số dư ban đầu',
+    openingBalanceDescription:
+      'Số tiền bạn đã có trước giao dịch đầu tiên. Số này được cộng vào tổng số dư hiện tại và không tính là thu nhập.',
+    openingBalanceSaved: 'Đã lưu số dư ban đầu',
     paymentMethods: 'Phương thức thanh toán',
     dataTitle: 'Dữ liệu',
     dataDescription:
