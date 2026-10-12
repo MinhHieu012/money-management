@@ -1,10 +1,12 @@
 import clsx from 'clsx'
 import { Check } from 'lucide-react'
+import type { FormEvent } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
 import { usePaymentMethods, useSettings, useUpdateSettings } from '../../api/hooks'
-import { Card, CardTitle, PageHeader, QueryView, Rich, Segmented, Skeleton } from '../../components/ui'
+import { Button, Card, CardTitle, Field, MoneyInput, PageHeader, QueryView, Rich, Segmented, Skeleton } from '../../components/ui'
 import { DataManagement } from '../data/DataManagement'
 import type { Language } from '../../i18n'
 import { LANGUAGES, setLanguage } from '../../i18n'
@@ -73,6 +75,30 @@ function ThemePicker() {
   )
 }
 
+/** The opening balance as a small form; an empty field means none. */
+function OpeningBalanceForm({ saved }: { saved: number }) {
+  const { t } = useTranslation()
+  const update = useUpdateSettings()
+  const [amount, setAmount] = useState<number | undefined>(saved || undefined)
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    update.mutate(
+      { openingBalance: amount ?? 0 },
+      { onSuccess: () => toast.success(t('settings.openingBalanceSaved')), onError: (error) => toast.error(errorMessage(error)) },
+    )
+  }
+  return (
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+      <Field label={t('settings.openingBalanceTitle')} className="min-w-0 flex-1">
+        {(control) => <MoneyInput {...control} value={amount} onChange={setAmount} />}
+      </Field>
+      <Button type="submit" variant="primary" loading={update.isPending} disabled={(amount ?? 0) === saved}>
+        {t('common.saveChanges')}
+      </Button>
+    </form>
+  )
+}
+
 export function SettingsPage() {
   const { t, i18n } = useTranslation()
   const { mode, setMode } = useTheme()
@@ -113,6 +139,15 @@ export function SettingsPage() {
         <Card>
           <CardTitle>{t('language.label')}</CardTitle>
           <Segmented label={t('language.label')} options={LANGUAGE_OPTIONS} value={i18n.language as Language} onChange={setLanguage} />
+        </Card>
+
+        <Card>
+          <CardTitle>{t('settings.openingBalanceTitle')}</CardTitle>
+          <p className="mb-3 text-sm text-muted">{t('settings.openingBalanceDescription')}</p>
+          <QueryView query={settings} loading={<Skeleton className="h-11" />}>
+            {/* Keyed by the saved value, so a restore or another save resets what is typed. */}
+            {(data) => <OpeningBalanceForm key={data.openingBalance} saved={data.openingBalance} />}
+          </QueryView>
         </Card>
 
         <Card>

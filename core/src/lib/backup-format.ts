@@ -11,12 +11,12 @@ import { t } from './i18n';
 // Nothing here touches the database.
 //
 // Versioning: `version` is bumped whenever the shape changes. A file from a newer
-// version is refused. When version 2 exists, a version 1 file is upgraded by a
-// `1 -> 2` step applied here, before validation, so the rest of the code only ever
-// sees the current shape.
+// version is refused. An older file is upgraded here, before validation, so the rest
+// of the code only ever sees the current shape.
+// - 1 -> 2: `settings.openingBalance` was added; a version 1 file has none, which is 0.
 
 export const BACKUP_FORMAT = 'money-management-backup';
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 export const MAX_BACKUP_RECORDS = 200_000;
 const MAX_ERRORS = 50;
@@ -82,7 +82,12 @@ export interface BackupDismissal {
 }
 
 export interface BackupData {
-  settings: { currency: string; budgetThresholds: number[] };
+  settings: {
+    currency: string;
+    budgetThresholds: number[];
+    /** Integer VND */
+    openingBalance: number;
+  };
   categories: BackupCategory[];
   paymentMethods: BackupPaymentMethod[];
   transactions: BackupTransaction[];
@@ -252,6 +257,7 @@ export function parseBackup(
   }
 
   const settings = data.settings;
+  if (root.version === 1 && isObject(settings)) settings.openingBalance ??= 0;
   if (
     !isObject(settings) ||
     !text(1, 10)(settings.currency) ||
@@ -260,7 +266,8 @@ export function parseBackup(
     settings.budgetThresholds.length > 6 ||
     !settings.budgetThresholds.every(int(1, 100)) ||
     repeated(settings.budgetThresholds).length > 0 ||
-    Object.keys(settings).length !== 2
+    !int(0, MAX_AMOUNT)(settings.openingBalance) ||
+    Object.keys(settings).length !== 3
   ) {
     fail(t('backupInvalidStructure', { field: 'settings' }));
   }

@@ -360,7 +360,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -6515,7 +6516,8 @@
     50,
     90,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -6609,7 +6611,8 @@
     50,
     90,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -6620,7 +6623,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -9497,7 +9501,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -10205,7 +10210,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -13745,7 +13751,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -14687,7 +14694,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -16346,7 +16354,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -16577,14 +16586,15 @@
   "filename": "money-management-backup-<today>-<time>.json",
   "content": {
    "format": "money-management-backup",
-   "version": 1,
+   "version": 2,
    "data": {
     "settings": {
      "currency": "VND",
      "budgetThresholds": [
       80,
       100
-     ]
+     ],
+     "openingBalance": 0
     },
     "categories": [
      {
@@ -17117,7 +17127,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 1,
+   "version": 2,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -17162,7 +17172,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 1,
+   "version": 2,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -17327,7 +17337,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 1. Hãy cập nhật ứng dụng rồi thử lại."
+    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 2. Hãy cập nhật ứng dụng rồi thử lại."
    ]
   }
  },
@@ -17338,7 +17348,7 @@
    "statusCode": 400,
    "message": "The backup is not valid. Your current data was not changed.",
    "errors": [
-    "The backup is version 99; this app supports up to version 1. Update the app and try again."
+    "The backup is version 99; this app supports up to version 2. Update the app and try again."
    ]
   }
  },
@@ -17349,7 +17359,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 1. Hãy cập nhật ứng dụng rồi thử lại."
+    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 2. Hãy cập nhật ứng dụng rồi thử lại."
    ]
   }
  },
@@ -18689,7 +18699,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -18989,7 +19000,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 1,
+   "version": 2,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -19034,7 +19045,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 1,
+   "version": 2,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -19804,7 +19815,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -20035,7 +20047,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 1,
+   "version": 2,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -20805,7 +20817,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -21036,7 +21049,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 1,
+   "version": 2,
    "counts": {
     "categories": {
      "inFile": 17,
@@ -21081,7 +21094,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 1,
+   "version": 2,
    "counts": {
     "categories": {
      "inFile": 17,
@@ -21893,7 +21906,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -22151,7 +22165,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 1,
+   "version": 2,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -22196,7 +22210,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 1,
+   "version": 2,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -22939,7 +22953,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {
@@ -23170,14 +23185,15 @@
   "filename": "money-management-backup-<today>-<time>.json",
   "content": {
    "format": "money-management-backup",
-   "version": 1,
+   "version": 2,
    "data": {
     "settings": {
      "currency": "VND",
      "budgetThresholds": [
       80,
       100
-     ]
+     ],
+     "openingBalance": 0
     },
     "categories": [
      {
@@ -24501,7 +24517,8 @@
    "budgetThresholds": [
     80,
     100
-   ]
+   ],
+   "openingBalance": 0
   }
  },
  {

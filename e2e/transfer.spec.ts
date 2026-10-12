@@ -87,7 +87,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   expect(backup.name).toMatch(/^money-management-backup-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
   await expect(page.getByText(`Đã lưu ${backup.name}`)).toBeVisible()
   const exported = JSON.parse(readFileSync(backup.path, 'utf8'))
-  expect(exported).toMatchObject({ format: 'money-management-backup', version: 1 })
+  expect(exported).toMatchObject({ format: 'money-management-backup', version: 2 })
   expect(exported.data).toEqual(snapshot)
 
   // Delete, rename and add things.
@@ -108,7 +108,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   await dialog.locator('input[type=file]').setInputFiles(backup.path)
 
   await expect(dialog).toContainText('Bản sao lưu lúc')
-  await expect(dialog).toContainText('phiên bản định dạng 1')
+  await expect(dialog).toContainText('phiên bản định dạng 2')
   const count = snapshot.transactions.length
   const transactions = dialog.getByRole('listitem').filter({ hasText: 'Giao dịch' })
   await expect(transactions).toContainText(`${count} trong bản sao lưu`)
@@ -160,8 +160,8 @@ test('a file that is not a valid backup is refused with the reason; merging adds
   await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.')
   await expect(dialog.getByRole('alert')).toContainText('File không phải là JSON hợp lệ')
 
-  await input.setInputFiles(jsonFile('newer.json', { ...current, version: 2 }))
-  await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu thuộc phiên bản 2')
+  await input.setInputFiles(jsonFile('newer.json', { ...current, version: 3 }))
+  await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu thuộc phiên bản 3')
 
   const orphan = structuredClone(current)
   orphan.data.transactions[0] = { ...orphan.data.transactions[0], categoryId: 424242 } as BackupData['transactions'][number]

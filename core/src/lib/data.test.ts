@@ -105,7 +105,7 @@ describe('backup validation', () => {
     version: BACKUP_VERSION,
     exportedAt: at,
     data: {
-      settings: { currency: 'VND', budgetThresholds: [80, 100] },
+      settings: { currency: 'VND', budgetThresholds: [80, 100], openingBalance: 0 },
       categories: [
         {
           id: 1,
@@ -228,7 +228,7 @@ describe('backup validation', () => {
   it('refuses a newer version instead of guessing at its shape', () => {
     expect(
       errorsOf((b) => ({ ...b, version: BACKUP_VERSION + 1 }))[0],
-    ).toContain('The backup is version 2; this app supports up to version 1');
+    ).toContain('The backup is version 3; this app supports up to version 2');
     expect(errorsOf((b) => ({ ...b, version: '1' }))).toEqual([
       'The backup structure is not valid: version',
     ]);

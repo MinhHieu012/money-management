@@ -329,9 +329,13 @@ export function summary(data: Data, query: unknown) {
   }
 }
 
-/** Income, expense and balance of every transaction ever recorded: the money there is now. */
+/**
+ * Income and expense of every transaction ever recorded, and the money there is now: the
+ * opening balance plus what came in, minus what went out.
+ */
 export function balance(data: Data) {
-  return totals(data.transactions.filter((x) => x.deletedAt === null))
+  const all = totals(data.transactions.filter((x) => x.deletedAt === null))
+  return { ...all, balance: data.settings.openingBalance + all.balance }
 }
 
 /** Totals per category, largest first, with each category's share of the total. */
@@ -562,10 +566,18 @@ export function dismissNotification(data: Data, body: unknown) {
 
 // ---- Settings -----------------------------------------------------------------
 
-export const getSettings = (data: Data) => ({ currency: data.settings.currency, budgetThresholds: data.settings.budgetThresholds })
+export const getSettings = (data: Data) => ({
+  currency: data.settings.currency,
+  budgetThresholds: data.settings.budgetThresholds,
+  openingBalance: data.settings.openingBalance,
+})
 
 export function updateSettings(data: Data, body: unknown) {
-  const { budgetThresholds } = parse(body, { budgetThresholds: optional(listOf(int(1, 100), 1, 6)) })
+  const { budgetThresholds, openingBalance } = parse(body, {
+    budgetThresholds: optional(listOf(int(1, 100), 1, 6)),
+    openingBalance: optional(int(0, MAX_AMOUNT)),
+  })
   if (budgetThresholds) data.settings.budgetThresholds = [...budgetThresholds].sort((a, b) => a - b)
+  if (openingBalance != null) data.settings.openingBalance = openingBalance
   return getSettings(data)
 }
