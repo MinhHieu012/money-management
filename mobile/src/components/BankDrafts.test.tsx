@@ -105,6 +105,24 @@ describe('BankDrafts', () => {
     expect(checked(promo.text)).toBe(false)
   })
 
+  it('lets a row the API could not read be completed by hand', async () => {
+    await renderDrafts(promo)
+    await fireEvent.press(await screen.findByLabelText(`Edit: ${promo.text}`))
+    await fireEvent.press(await screen.findByText('Expense'))
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '12000')
+    await fireEvent.press(screen.getByLabelText('Ăn uống'))
+    await fireEvent.changeText(screen.getByLabelText('Note'), 'Banh mi')
+    await fireEvent.press(screen.getByText('Done'))
+
+    // Complete now, so it joins the selection and can be saved.
+    expect(checked('Banh mi')).toBe(true)
+    await fireEvent.press(screen.getByText('Save (1)'))
+    expect(await screen.findByText('Saved: 1')).toBeTruthy()
+    expect(await savedTransactions()).toMatchObject([
+      { type: 'EXPENSE', amount: 12000, date: '2003-05-06', time: '09:30', note: 'Banh mi', category: { name: 'Ăn uống' } },
+    ])
+  })
+
   it('gives a category to the selected rows of its type only', async () => {
     await renderDrafts(cafe, taxi, salary)
     await screen.findByText('CAFE')
