@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Plus, TrendingDown, TrendingUp } from 'lucid
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { useBudgets, useCategoryStats, useSummary, useTimeseries, useTransactions } from '../../api/hooks'
+import { useBalance, useBudgets,useCategoryStats, useSummary, useTimeseries, useTransactions } from '../../api/hooks'
 import { CategoryDonut, SeriesChart } from '../../components/charts'
 import { Button, Card, CardTitle, EmptyState, IconButton, PageHeader, QueryView, Rich, Skeleton } from '../../components/ui'
 import { addMonths, formatMonth, formatMonthInline, monthOf, monthRange, today } from '../../lib/date'
@@ -73,6 +73,7 @@ export function DashboardPage() {
   const range = monthRange(month)
   const openTransaction = useTransactionDialog()
 
+  const total = useBalance()
   const summary = useSummary(range)
   const categories = useCategoryStats(range)
   const monthly = useTimeseries({ from: monthRange(addMonths(month, -5)).from, to: range.to }, 'month')
@@ -113,6 +114,19 @@ export function DashboardPage() {
           </Button>
         </Card>
       )}
+
+      {/* No region label: "Số dư" would then name two regions. The text is read as it is. */}
+      <QueryView query={total} loading={<Skeleton className="mb-3 h-16 md:mb-4" />}>
+        {(data) => (
+          <Card className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 md:mb-4">
+            <p className="text-sm text-muted">{t('dashboard.totalBalance')}</p>
+            <p className="tabular text-2xl font-bold break-words">
+              {data.balance < 0 ? '− ' : ''}
+              {formatMoney(Math.abs(data.balance))}
+            </p>
+          </Card>
+        )}
+      </QueryView>
 
       {/* Phones and tablets lead with the balance across the full width, then income and spending side by side. */}
       <QueryView

@@ -21,6 +21,7 @@ import type {
   Settings,
   Summary,
   Timeseries,
+  Totals,
   Transaction,
   TransactionInput,
   TransactionQuery,
@@ -57,6 +58,14 @@ export function useSummary(range: DateRange) {
     queryKey: ['statistics', 'summary', range],
     queryFn: () => api<Summary>('/statistics/summary', { params: { ...range } }),
     placeholderData: keepPreviousData,
+  })
+}
+
+/** The balance of everything recorded so far, whatever month is on screen. */
+export function useBalance() {
+  return useQuery({
+    queryKey: ['statistics', 'balance'],
+    queryFn: () => api<Totals>('/statistics/balance'),
   })
 }
 

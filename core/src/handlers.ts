@@ -293,10 +293,10 @@ function assertRange(from: string, to: string) {
 const inRange = (data: Data, from: string, to: string) =>
   data.transactions.filter((x) => x.deletedAt === null && x.date >= from && x.date <= to)
 
-function totals(data: Data, from: string, to: string) {
+function totals(transactions: Data['transactions']) {
   let income = 0
   let expense = 0
-  for (const x of inRange(data, from, to)) {
+  for (const x of transactions) {
     if (x.type === 'INCOME') income += x.amount
     else expense += x.amount
   }
@@ -314,8 +314,8 @@ export function summary(data: Data, query: unknown) {
   const { from, to } = parse(query, rangeFields)
   assertRange(from, to)
   const previousRange = previousPeriod(from, to)
-  const current = totals(data, from, to)
-  const previous = totals(data, previousRange.from, previousRange.to)
+  const current = totals(inRange(data, from, to))
+  const previous = totals(inRange(data, previousRange.from, previousRange.to))
   return {
     from,
     to,
@@ -327,6 +327,11 @@ export function summary(data: Data, query: unknown) {
       balance: changePercent(current.balance, previous.balance),
     },
   }
+}
+
+/** Income, expense and balance of every transaction ever recorded: the money there is now. */
+export function balance(data: Data) {
+  return totals(data.transactions.filter((x) => x.deletedAt === null))
 }
 
 /** Totals per category, largest first, with each category's share of the total. */

@@ -90,6 +90,7 @@ export default {
       'Hãy ghi lại khoản thu hoặc khoản chi đầu tiên. Tổng quan, thống kê và ngân sách sẽ tự cập nhật theo những gì bạn nhập.',
     welcomeAction: 'Thêm giao dịch đầu tiên',
     balance: 'Số dư',
+    totalBalance: 'Tổng số dư hiện tại',
     changeNoData: 'Chưa có dữ liệu tháng trước',
     changeNone: 'Không đổi so với tháng trước',
     changeVersus: 'so với tháng trước',

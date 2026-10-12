@@ -94,7 +94,8 @@ const ROUTES: Route[] = [
   write('POST', '/transactions/:id/restore', (c) => json(handlers.restoreTransaction(c.data, c.ids[0]))),
 
   read('/statistics/summary', (c) => json(handlers.summary(c.data, c.query))),
-  read('/statistics/categories', (c) => json(handlers.statsByCategory(c.data, c.query))),
+  read('/statistics/balance', (c) => json(handlers.balance(c.data))),
+  read('/statistics/categories',(c) => json(handlers.statsByCategory(c.data, c.query))),
   read('/statistics/timeseries', (c) => json(handlers.timeseries(c.data, c.query))),
 
   read('/budgets', (c) => json(handlers.listBudgets(c.data, c.query))),
