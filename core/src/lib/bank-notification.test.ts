@@ -20,8 +20,8 @@ describe('parseBankNotification', () => {
     });
   });
 
-  // A real notification, as a phone kept it (the phone number in the content is changed).
-  it('reads a real one: fields between bars, a two-digit year', () => {
+  // A real MB Bank notification, as a phone kept it (the phone number in the content is changed).
+  it('reads MB Bank: fields between bars, a two-digit year', () => {
     expect(
       parse(
         'TK 09xxx509|GD: -100,000VND 12/10/26 21:42 |SD: 6,355,173VND|ND: AP-CASHIN-0900000000-O4CI188dflyyh-bank2wallet',
