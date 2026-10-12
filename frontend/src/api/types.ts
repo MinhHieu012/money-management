@@ -43,7 +43,38 @@ export interface TransactionInput {
   note?: string | null
 }
 
-export type TransactionSort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'
+/** A notification the phone collected from a bank app, as it is sent for a preview */
+export interface BankNotificationInput {
+  /** The phone's id for it */
+  id: number
+  app: string
+  title: string
+  text: string
+  date: string
+  time: string
+}
+
+/** What the API read from one notification; a field the text does not state is null */
+export interface BankDraft {
+  id: number
+  app: string
+  text: string
+  type: TransactionType | null
+  amount: number | null
+  date: string
+  time: string
+  note: string | null
+  /** A transaction with this type, amount, date and time is already recorded */
+  duplicate: boolean
+}
+
+/** Why one row of `POST /transactions/bulk` was refused; `row` counts from 1 */
+export interface BulkRowError {
+  row: number
+  messages: string[]
+}
+
+export type TransactionSort ='date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'
 
 export interface TransactionQuery {
   page?: number

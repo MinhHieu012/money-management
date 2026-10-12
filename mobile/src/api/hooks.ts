@@ -1,10 +1,12 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { capturedBetween, removeCaptured } from '../lib/bankNotifications'
 import type { DateRange } from '../lib/date'
 import { nowTime, today } from '../lib/date'
 import type { DownloadedFile } from './client'
 import { api, apiDownload } from './client'
 import type {
   AppNotification,
+  BankDraft,
   BudgetMonth,
   Category,
   CategoryStats,
@@ -222,6 +224,38 @@ export const useUpdateSettings = () =>
   useApiMutation((body: Partial<Pick<Settings, 'budgetThresholds' | 'openingBalance'>>) =>
     api<Settings>('/settings', { method: 'PATCH', body }),
   )
+
+// ---- Bank notifications -----------------------------------------------------
+// The phone keeps the notifications (lib/bankNotifications.ts); the API reads them into
+// drafts and, later, saves the ones the user kept.
+
+/** As many as one request may carry. */
+const DRAFTS_PER_REQUEST = 500
+
+/** The bank notifications that arrived in a range of days, each read into a draft transaction. */
+export function useBankDrafts(range: DateRange) {
+  return useQuery({
+    queryKey: ['bank-notifications', range],
+    queryFn: async () => {
+      // ponytail: the oldest 500 of the range; the rest show once these are saved or discarded.
+      const items = (await capturedBetween(range.from, range.to)).slice(0, DRAFTS_PER_REQUEST)
+      if (items.length === 0) return []
+      return (await api<{ items: BankDraft[] }>('/bank-notifications/preview', { method: 'POST', body: { items } })).items
+    },
+  })
+}
+
+/** Saves every row in one write, or none, then takes them out of the phone's inbox. */
+export const useSaveBankDrafts = () =>
+  useApiMutation(async (rows: { id: number; input: TransactionInput }[]) => {
+    const result = await api<{ created: number }>('/transactions/bulk', { method: 'POST', body: { items: rows.map((row) => row.input) } })
+    // The transactions are saved whatever happens next. A row the inbox fails to drop comes
+    // back in the list; the screen shows it unselected so it is not saved twice.
+    await removeCaptured(rows.map((row) => row.id)).catch(() => {})
+    return result
+  })
+
+export const useDiscardBankDrafts = () => useApiMutation((ids: number[]) => removeCaptured(ids))
 
 // ---- Files ------------------------------------------------------------------
 // Previews and downloads change nothing, so they do not refetch anything.

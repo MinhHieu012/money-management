@@ -77,6 +77,7 @@ function Shell() {
           <Stack.Screen name="reminders" options={{ title: t('reminders.title') }} />
           <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
           <Stack.Screen name="data" options={{ title: t('m.nav.data') }} />
+          <Stack.Screen name="bank-notifications" options={{ title: t('m.bank.title') }} />
         </Stack>
       </OverlayHost>
     </NavigationThemeProvider>
