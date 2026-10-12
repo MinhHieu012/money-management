@@ -29,7 +29,8 @@ const CURRENCY = '(?:VND|VNĐ|đ|d)';
 const LETTER = 'A-Za-zÀ-ỹ';
 
 const HEADLINE_RE = /bi[eế]n\s*[dđ][oộ]ng\s*s[oố]\s*d[uư]/gi;
-const DATE_RE = /(?<!\d)(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?!\d)/;
+// Day first. A two-digit year ("12/10/26") is of this century.
+const DATE_RE = /(?<!\d)(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)/;
 const TIME_RE = /(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?!\d)/;
 const BALANCE_RE = new RegExp(
   `(?<![${LETTER}])(?:SD|SDC|SDKD|SDHT|s[oố] d[uư]|balance)(?![${LETTER}])` +
@@ -77,7 +78,9 @@ export function parseBankNotification(n: BankNotification): BankDraft {
 
   // The date and the time go first: "12-10-2026" would otherwise read as "-10".
   const day = DATE_RE.exec(rest);
-  const date = day ? `${day[3]}-${pad(day[2])}-${pad(day[1])}` : '';
+  const date = day
+    ? `${day[3].padStart(4, '20')}-${pad(day[2])}-${pad(day[1])}`
+    : '';
   rest = rest.replace(DATE_RE, ' ');
   const clock = TIME_RE.exec(rest);
   rest = rest.replace(TIME_RE, ' ').replace(BALANCE_RE, ' ');
