@@ -28,6 +28,7 @@ Before calling a change done: `npm run typecheck && npm run lint && npm test`, a
 - `src/components/`: `ui.tsx` (primitives), `overlay.tsx` (`Sheet`, `useConfirm`, `useToast`), `DateField.tsx` / `.web.tsx`, `charts.tsx`, `finance.tsx` (rows several screens share), `TransactionForm.tsx`, `icons.ts` (every icon the app uses; add a new one there and import it from there, because importing `lucide-react-native` directly bundles all its icons).
 - `src/lib/`: `money.ts`, `date.ts`, `theme.ts` + `ThemeProvider.tsx`, `storage.ts` (device preferences), `persistence.ts` / `.web.ts` (where the on-device API keeps the data), `files.ts` (pick, save and share), `notifications.ts` (local notifications), `text.ts`.
 - `src/i18n/`: setup and `mobile.en.ts` / `mobile.vi.ts`.
+- `modules/bank-notifications/`: a local Expo module (Kotlin, Android only), picked up by autolinking. A `NotificationListenerService` keeps the notifications of the bank apps the user chose in its own SQLite file; `lib/bankNotifications.ts` is the only JavaScript that talks to it.
 
 ## Rules
 
@@ -76,6 +77,7 @@ Before calling a change done: `npm run typecheck && npm run lint && npm test`, a
 - The app needs no network permission beyond what Expo adds and must not start making requests: there is no server to call. `app.json` therefore allows no cleartext traffic.
 - No `ios/` or `android/` folders are checked in; native settings go in `app.json` and config plugins.
 - Web (`npm start`, then `w`) is a development convenience for checking flows in a browser, not a product: the web app is `frontend/`. Keep platform differences in `.web.tsx` files or behind `Platform.OS` in `lib/`.
+- Bank notifications (`/bank-notifications`, Android only): the native service writes to its inbox with the app closed, so it never calls into JavaScript. The inbox is not part of the money data: it lives in Android's no-backup directory, outside `core/` and outside the backup file, and a notification becomes data only when the user saves it through `POST /transactions/bulk`. Reading a notification into a draft is `core/`'s job (`POST /bank-notifications/preview`). A change to the Kotlin code needs a new native build (`npx expo run:android`); Jest and the browser run without the module, where `BANK_NOTIFICATIONS_SUPPORTED` is false.
 - Local notifications are scheduled by the phone from the reminders, each time they change and each time the app opens (`lib/notifications.ts`). There is no push.
 
 ## Tests
@@ -83,6 +85,7 @@ Before calling a change done: `npm run typecheck && npm run lint && npm test`, a
 - `lib/lib.test.ts`: money and date formatting in both languages, plural forms, API address rules, file checks, notification triggers.
 - `api/client.test.ts`: `api()` on the real `core/` with the store replaced by memory: first-start data, writes, totals, refused requests, the backup file, a failed save.
 - `components/TransactionForm.test.tsx`: the validation schema, and the form on the real `core/`: what gets saved, the refetch after a save and a refused save.
+- `components/BankDrafts.test.tsx`: the bank notification drafts on the real `core/`, with the phone's inbox replaced: what is selected by default, assigning a category, a refused save, the rows leaving the inbox after a save, discarding.
 - `jest.setup.ts` replaces the native modules Jest cannot load.
 - Jest runs with `forceExit`: something in the Expo test environment keeps the process alive after the last test.
 - There is no on-device E2E suite yet. Flows were checked by hand in the browser build (`npm start`, then `w`).

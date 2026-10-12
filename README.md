@@ -279,6 +279,24 @@ Ba phần tách biệt: nhắc nhở được lưu cùng dữ liệu trên máy;
 
 Giới hạn: lịch thông báo được đặt lại mỗi khi mở app và mỗi khi nhắc nhở thay đổi; nhắc hằng ngày vẫn báo dù hôm đó đã ghi giao dịch; nhắc hằng tháng báo lúc 09:00 và bị bỏ qua ở tháng không có ngày đó (ví dụ ngày 31). Trên Android nên thử thông báo bằng development build: Expo Go không còn hỗ trợ đầy đủ `expo-notifications`.
 
+### Thông báo ngân hàng (chỉ Android)
+
+*Thêm → Thông báo ngân hàng* biến thông báo biến động số dư của các app ngân hàng thành giao dịch, để không phải gõ lại.
+
+- **Bật.** Cấp *quyền truy cập thông báo* cho ứng dụng trong cài đặt hệ thống (màn hình có nút mở), rồi bật các app ngân hàng muốn theo dõi. Với bản cài từ file APK, Android 13 trở lên chặn quyền này cho tới khi bạn vào *Thông tin ứng dụng → menu góc trên → Cho phép cài đặt bị hạn chế*.
+- **Ghi lại.** Một service native (`mobile/modules/bank-notifications`) giữ thông báo của đúng các app đã bật, kể cả khi ứng dụng đang đóng. Thông báo của app khác không bao giờ được lưu. Chỉ thông báo đến **sau** khi bật mới được ghi: Android không cho đọc lại thông báo cũ.
+- **Duyệt.** Chọn khoảng ngày → mỗi thông báo hiện thành một bản nháp (thu hay chi, số tiền, ngày giờ, nội dung) do `core/` tách ra. Trường nào thông báo không ghi rõ thì để trống, không đoán. Sửa từng dòng, gán danh mục và phương thức cho nhiều dòng cùng lúc, bỏ dòng không cần (mã OTP, quảng cáo).
+- **Lưu.** Mọi dòng đã chọn được ghi trong một lần: hoặc tất cả, hoặc không dòng nào, kèm lý do của từng dòng bị từ chối. Dòng trùng loại, số tiền, ngày và giờ với một giao dịch đã có được đánh dấu *Đã ghi rồi* và mặc định không chọn.
+- **Nơi lưu.** Thông báo chưa xử lý nằm trong một database riêng ở vùng không sao lưu của Android, không thuộc dữ liệu thu chi: chúng không tính vào số dư, không có trong file sao lưu, và không được gửi đi đâu.
+
+**Android 15 trở lên** che nội dung những thông báo hệ thống cho là mã dùng một lần trước khi ứng dụng đọc được, và một thông báo biến động số dư có số tài khoản ngắn có thể bị xếp vào loại đó. Khi ấy bản nháp chỉ có dòng chữ báo nội dung bị ẩn. Để ứng dụng đọc được, nối điện thoại với máy tính và chạy một lần, rồi tắt và bật lại quyền truy cập thông báo:
+
+```bash
+adb shell appops set com.minhhieu.moneymanagement RECEIVE_SENSITIVE_NOTIFICATIONS allow
+```
+
+Bộ tách hiện nhận các mẫu chung (dấu `+`/`-` đi kèm số tiền, `VND`/`đ`, ngày giờ, phần sau `ND:`/`Nội dung:`, bỏ qua số dư). Quy tắc riêng cho một ngân hàng chỉ được thêm khi có thông báo thật của ngân hàng đó làm mẫu test (`core/src/lib/bank-notification.test.ts`).
+
 ### Bảo mật
 
 Dữ liệu không rời điện thoại và app không mở kết nối mạng nào. Nó nằm trong vùng lưu trữ riêng của app và không được mã hóa thêm ngoài cơ chế của hệ điều hành: ai mở khóa được máy và mở app là xem được. File sao lưu là JSON đọc được, nên hãy giữ nó ở nơi bạn tin tưởng.
