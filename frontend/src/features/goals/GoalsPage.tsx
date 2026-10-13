@@ -192,7 +192,14 @@ function GoalDetail({ goalId, onEdit, onDelete }: { goalId: number; onEdit: (goa
     if (!confirmed) return
     remove.mutate(
       { goalId, id: contribution.id },
-      { onSuccess: () => toast.success(t('goals.contributionDeleted')), onError: (error) => toast.error(errorMessage(error)) },
+      {
+        onSuccess: () => {
+          // The form may still hold the contribution that just went away.
+          setEditing((current) => (current?.id === contribution.id ? null : current))
+          toast.success(t('goals.contributionDeleted'))
+        },
+        onError: (error) => toast.error(errorMessage(error)),
+      },
     )
   }
 

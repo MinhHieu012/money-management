@@ -109,6 +109,16 @@ describe('goals in the stored data and the backup file', () => {
     ])
   })
 
+  it('merge pairs equal contributions one to one with the ones that are here', async () => {
+    const api = apiOn()
+    await restore(api, await fileWith([goal(1, 'Du lịch')], [gift(1, 1, 300_000, '2026-10-05')]), 'replace')
+    const file = await fileWith([goal(1, 'Du lịch')], [gift(1, 1, 300_000, '2026-10-05'), gift(2, 1, 300_000, '2026-10-05')])
+
+    expect((await restore(api, file, 'merge')).body.counts.goalContributions).toMatchObject({ add: 1, skip: 1 })
+    expect((await restore(api, file, 'merge')).body.counts.goalContributions).toMatchObject({ add: 0, skip: 2 })
+    expect((await exported(api)).data.goalContributions).toHaveLength(2)
+  })
+
   it('merge keeps two contributions that look the same as two', async () => {
     const api = apiOn()
     const twice = [gift(1, 5, 300_000, '2026-10-05'), gift(2, 5, 300_000, '2026-10-05')]

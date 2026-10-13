@@ -238,9 +238,13 @@ test('a savings goal says what to save each month and follows its contributions'
   await detail.getByRole('button', { name: 'Lưu thay đổi' }).click()
   await expect(detail).toContainText('Còn thiếu 6.000.000đ')
 
+  // Deleted while it is open in the form: the form goes back to adding.
+  await detail.getByRole('button', { name: /^Sửa lần đóng góp 6\.000\.000đ/ }).click()
+  await expect(detail.getByRole('button', { name: 'Lưu thay đổi' })).toBeVisible()
   await detail.getByRole('button', { name: /^Xóa lần đóng góp 6\.000\.000đ/ }).click()
   await page.getByRole('dialog', { name: 'Xóa lần đóng góp?' }).getByRole('button', { name: 'Xóa' }).click()
   await expect(detail.getByText('Chưa có lần đóng góp nào.')).toBeVisible()
+  await expect(detail.getByRole('button', { name: 'Thêm đóng góp' })).toBeVisible()
   await expect(detail).toContainText('Còn thiếu 12.000.000đ')
 
   // Renaming the goal renames the open dialog.
