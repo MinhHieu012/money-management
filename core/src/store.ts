@@ -2,6 +2,8 @@ import type {
   BackupBudget,
   BackupCategory,
   BackupDismissal,
+  BackupGoal,
+  BackupGoalContribution,
   BackupPaymentMethod,
   BackupReminder,
   BackupTransaction,
@@ -20,13 +22,16 @@ export type PaymentMethodRow = BackupPaymentMethod
 export type TransactionRow = BackupTransaction & { deletedAt: string | null }
 export type BudgetRow = BackupBudget
 export type ReminderRow = BackupReminder
+export type GoalRow = BackupGoal
+/** Money set aside for a goal. A record of its own: never a transaction, never part of a total. */
+export type GoalContributionRow = BackupGoalContribution
 
-export const COLLECTIONS = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders'] as const
+export const COLLECTIONS = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders', 'goals', 'goalContributions'] as const
 export type Collection = (typeof COLLECTIONS)[number]
 
 export interface Data {
   /** Bumped when the stored shape changes, so an older save can be upgraded on load */
-  schema: 2
+  schema: 3
   /** The id the next record of each kind gets. Ids are never reused. */
   nextId: Record<Collection, number>
   settings: {
@@ -40,6 +45,8 @@ export interface Data {
   transactions: TransactionRow[]
   budgets: BudgetRow[]
   reminders: ReminderRow[]
+  goals: GoalRow[]
+  goalContributions: GoalContributionRow[]
   dismissals: BackupDismissal[]
 }
 
@@ -93,8 +100,8 @@ export function seed(now = new Date().toISOString()): Data {
     ...stamps,
   }))
   return {
-    schema: 2,
-    nextId: { categories: categories.length + 1, paymentMethods: paymentMethods.length + 1, transactions: 1, budgets: 1, reminders: 2 },
+    schema: 3,
+    nextId: { categories: categories.length + 1, paymentMethods: paymentMethods.length + 1, transactions: 1, budgets: 1, reminders: 2, goals: 1, goalContributions: 1 },
     settings: { currency: 'VND', budgetThresholds: [80, 100], openingBalance: 0 },
     categories,
     paymentMethods,
@@ -103,14 +110,20 @@ export function seed(now = new Date().toISOString()): Data {
     reminders: [
       { id: 1, type: 'DAILY', title: 'Nhắc bạn nhập chi tiêu hôm nay', time: '21:00', amount: null, dayOfMonth: null, categoryId: null, enabled: true, ...stamps },
     ],
+    goals: [],
+    goalContributions: [],
     dismissals: [],
   }
 }
 
-/** Brings a save of an older schema to the current one. Schema 1 had no opening balance. */
+/** Brings a save of an older schema to the current one. Schema 1 had no opening balance, schema 2 no goals. */
 export function upgrade(saved: Data): Data {
   saved.settings.openingBalance ??= 0
-  saved.schema = 2
+  saved.goals ??= []
+  saved.goalContributions ??= []
+  saved.nextId.goals ??= 1
+  saved.nextId.goalContributions ??= 1
+  saved.schema = 3
   return saved
 }
 

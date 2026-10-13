@@ -446,6 +446,8 @@ export default {
       transactions: 'Transactions',
       budgets: 'Budgets',
       reminders: 'Reminders',
+      goals: 'Savings goals',
+      goalContributions: 'Goal contributions',
     },
     countInFile: '{{count}} in the backup',
     countAdd: 'add {{count}}',

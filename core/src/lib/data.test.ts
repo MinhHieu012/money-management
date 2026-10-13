@@ -193,6 +193,25 @@ describe('backup validation', () => {
           ...stamps,
         },
       ],
+      goals: [
+        {
+          id: 1,
+          name: 'Du lịch',
+          targetAmount: 10_000_000,
+          deadline: '2027-03-31',
+          ...stamps,
+        },
+      ],
+      goalContributions: [
+        {
+          id: 1,
+          goalId: 1,
+          amount: 500_000,
+          date: '2026-10-05',
+          note: null,
+          ...stamps,
+        },
+      ],
       notificationDismissals: [{ key: 'budget:1:80', createdAt: at }],
     },
   });
@@ -228,7 +247,7 @@ describe('backup validation', () => {
   it('refuses a newer version instead of guessing at its shape', () => {
     expect(
       errorsOf((b) => ({ ...b, version: BACKUP_VERSION + 1 }))[0],
-    ).toContain('The backup is version 3; this app supports up to version 2');
+    ).toContain('The backup is version 4; this app supports up to version 3');
     expect(errorsOf((b) => ({ ...b, version: '1' }))).toEqual([
       'The backup structure is not valid: version',
     ]);

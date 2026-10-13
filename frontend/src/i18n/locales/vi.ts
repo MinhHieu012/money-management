@@ -438,6 +438,8 @@ export default {
       transactions: 'Giao dịch',
       budgets: 'Ngân sách',
       reminders: 'Nhắc nhở',
+      goals: 'Mục tiêu tiết kiệm',
+      goalContributions: 'Lần đóng góp',
     },
     countInFile: '{{count}} trong bản sao lưu',
     countAdd: 'thêm {{count}}',
