@@ -11,9 +11,10 @@ Core has no tooling of its own. Its tests run with the web app's Vitest: `npm te
 - `src/index.ts`: `createLocalApi({ persistence, loadExcel })`, the route table, and the queue that runs one request at a time.
 - `src/store.ts`: the shape of the data (`Data`), the first-start seed, the `Persistence` interface each app implements (IndexedDB in `frontend/src/api/local.ts`, SQLite in `mobile/src/lib/persistence.ts`).
 - `src/handlers.ts`: categories, payment methods, transactions, statistics, budgets, reminders, notifications, settings.
+- `src/goals.ts`: savings goals and the contributions made to them.
 - `src/excel.ts`, `src/backup.ts`: the `/data/*` endpoints.
 - `src/http.ts`: `HttpError`, and the rules that check a request's body and query.
-- `src/lib/`: pure logic with its unit tests. `i18n.ts` (every message the API writes, in Vietnamese and English), `date.util.ts`, `money.util.ts`, `text.util.ts`, `constants.ts`, `budget-progress.ts`, `due.ts` (which notifications are due), `backup-format.ts` (the backup file and its checks), `excel-cells.ts` (reading cells, building sheets), `transaction-key.ts`.
+- `src/lib/`: pure logic with its unit tests. `i18n.ts` (every message the API writes, in Vietnamese and English), `date.util.ts`, `money.util.ts`, `text.util.ts`, `constants.ts`, `budget-progress.ts`, `goal-progress.ts`, `due.ts` (which notifications are due), `backup-format.ts` (the backup file and its checks), `excel-cells.ts` (reading cells, building sheets), `transaction-key.ts`.
 - `src/api.test.ts` and `src/__fixtures__/backend-answers.json`: the reference suite, see Tests.
 
 The files in `src/lib/` came from the NestJS backend this project used to have and keep its formatting (semicolons, 80 columns). The rest of core follows the web app's style.
@@ -40,7 +41,8 @@ The files in `src/lib/` came from the NestJS backend this project used to have a
 - Ids come from `nextId` and are never reused, including after a restore that brings its own ids.
 - Transactions are soft-deleted (`deletedAt`). Every read and every total must skip deleted ones.
 - A category's type never changes. A transaction's category must have the same type. Deleting a category that still has live transactions is a 409 with `transactionCount`; the caller archives it or passes `reassignTo`.
-- There is no database enforcing constraints: uniqueness (category type + name, one budget per month and scope) and what happens to the records that point at a deleted one are written out in the handlers. Keep them there when adding a relation.
+- A goal contribution is not a transaction: it never enters the balance, the statistics or a budget. A goal's progress (`lib/goal-progress.ts`) is worked out on each read from its contributions and the `date` of the request, never stored. Deleting a goal deletes its contributions.
+- There is no database enforcing constraints: uniqueness (category type + name, one budget per month and scope, goal name) and what happens to the records that point at a deleted one are written out in the handlers. Keep them there when adding a relation.
 - `ponytail:` the whole data set is in memory and saved as one value per write (see `store.ts`). That is the ceiling to lift first if the data ever outgrows one person's records.
 - Changing the stored shape means bumping `Data.schema` and upgrading older saves in `load()`.
 

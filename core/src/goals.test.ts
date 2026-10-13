@@ -163,3 +163,141 @@ describe('goals in the stored data and the backup file', () => {
     expect((await exported(api)).data.goals).toEqual([])
   })
 })
+
+const TODAY = '2026-10-13'
+const trip = { name: 'Du lịch', targetAmount: 12_000_000, deadline: '2027-02-28' }
+const on = (date: string) => ({ params: { date } })
+
+describe('goals and their contributions', () => {
+  it('creates a goal and lists it with its progress', async () => {
+    const { ask } = apiOn()
+    const created = await ask('POST', '/goals', { body: trip })
+    expect(created.status).toBe(201)
+    expect(created.body).toMatchObject({ id: 1, ...trip })
+
+    expect((await ask('GET', '/goals', on(TODAY))).body).toEqual([
+      { id: 1, ...trip, saved: 0, remaining: 12_000_000, percent: 0, status: 'active', monthsLeft: 5, monthlyAmount: 2_400_000, contributionCount: 0 },
+    ])
+  })
+
+  it('refuses two goals with the same name', async () => {
+    const { ask } = apiOn()
+    await ask('POST', '/goals', { body: trip })
+    await ask('POST', '/goals', { body: { ...trip, name: 'Điện thoại' } })
+
+    expect((await ask('POST', '/goals', { body: trip })).status).toBe(409)
+    expect((await ask('POST', '/goals', { body: { ...trip, name: '  Du lịch ' } })).status).toBe(409)
+    expect((await ask('PATCH', '/goals/2', { body: { name: 'Du lịch' } })).status).toBe(409)
+    // Keeping its own name while changing something else is not a clash.
+    const changed = await ask('PATCH', '/goals/1', { body: { name: 'Du lịch', targetAmount: 9_000_000 } })
+    expect(changed.status).toBe(200)
+    expect(changed.body).toMatchObject({ id: 1, name: 'Du lịch', targetAmount: 9_000_000, deadline: trip.deadline })
+  })
+
+  it('refuses what is not a goal or a contribution', async () => {
+    const { ask } = apiOn()
+    await ask('POST', '/goals', { body: trip })
+    for (const change of [{ targetAmount: 0 }, { targetAmount: 1.5 }, { targetAmount: 1e12 }, { deadline: '2026-02-30' }, { name: ' ' }, { icon: '✈️' }]) {
+      expect((await ask('POST', '/goals', { body: { ...trip, name: 'Khác', ...change } })).status).toBe(400)
+    }
+    for (const change of [{ amount: 0 }, { amount: 1.5 }, { date: '2026-02-30' }, { goalId: 2 }]) {
+      expect((await ask('POST', '/goals/1/contributions', { body: { amount: 100, date: TODAY, ...change } })).status).toBe(400)
+    }
+    expect((await ask('GET', '/goals', on(TODAY))).body).toHaveLength(1)
+    expect((await ask('GET', '/goals/1', on(TODAY))).body.contributions).toEqual([])
+  })
+
+  it('adds up the contributions and lists the newest first', async () => {
+    const { ask } = apiOn()
+    await ask('POST', '/goals', { body: trip })
+    const first = await ask('POST', '/goals/1/contributions', { body: { amount: 1_000_000, date: '2026-09-05', note: ' Lương tháng 9 ' } })
+    expect(first.status).toBe(201)
+    expect(first.body).toEqual({ id: 1, amount: 1_000_000, date: '2026-09-05', note: 'Lương tháng 9' })
+    await ask('POST', '/goals/1/contributions', { body: { amount: 500_000, date: '2026-10-05' } })
+    await ask('POST', '/goals/1/contributions', { body: { amount: 500_000, date: '2026-10-05', note: '' } })
+
+    const goal = (await ask('GET', '/goals/1', on(TODAY))).body
+    expect(goal).toMatchObject({ saved: 2_000_000, remaining: 10_000_000, monthsLeft: 5, monthlyAmount: 2_000_000, contributionCount: 3 })
+    expect(goal.contributions).toEqual([
+      { id: 3, amount: 500_000, date: '2026-10-05', note: null },
+      { id: 2, amount: 500_000, date: '2026-10-05', note: null },
+      { id: 1, amount: 1_000_000, date: '2026-09-05', note: 'Lương tháng 9' },
+    ])
+  })
+
+  it('follows a contribution that is changed or deleted', async () => {
+    const { ask } = apiOn()
+    await ask('POST', '/goals', { body: trip })
+    await ask('POST', '/goals/1/contributions', { body: { amount: 1_000_000, date: '2026-09-05', note: 'Lương' } })
+    const saved = async () => (await ask('GET', '/goals/1', on(TODAY))).body.saved
+
+    const changed = await ask('PATCH', '/goals/1/contributions/1', { body: { amount: 3_000_000 } })
+    expect(changed.body).toEqual({ id: 1, amount: 3_000_000, date: '2026-09-05', note: 'Lương' })
+    expect(await saved()).toBe(3_000_000)
+    expect((await ask('PATCH', '/goals/1/contributions/1', { body: { note: null } })).body.note).toBeNull()
+
+    expect((await ask('DELETE', '/goals/1/contributions/1')).status).toBe(204)
+    expect(await saved()).toBe(0)
+  })
+
+  it('finds a contribution only through its own goal', async () => {
+    const { ask } = apiOn()
+    await ask('POST', '/goals', { body: trip })
+    await ask('POST', '/goals', { body: { ...trip, name: 'Điện thoại' } })
+    await ask('POST', '/goals/1/contributions', { body: { amount: 100, date: TODAY } })
+
+    expect((await ask('POST', '/goals/9/contributions', { body: { amount: 100, date: TODAY } })).status).toBe(404)
+    expect((await ask('PATCH', '/goals/2/contributions/1', { body: { amount: 5 } })).status).toBe(404)
+    expect((await ask('DELETE', '/goals/2/contributions/1')).status).toBe(404)
+    expect((await ask('GET', '/goals/9', on(TODAY))).status).toBe(404)
+    expect((await ask('GET', '/goals/1', on(TODAY))).body.saved).toBe(100)
+  })
+
+  it('deletes a goal with its contributions and never reuses the id', async () => {
+    const { ask } = apiOn()
+    await ask('POST', '/goals', { body: trip })
+    await ask('POST', '/goals/1/contributions', { body: { amount: 100, date: TODAY } })
+
+    expect((await ask('DELETE', '/goals/1')).status).toBe(204)
+    expect((await ask('DELETE', '/goals/1')).status).toBe(404)
+    expect((await ask('GET', '/goals', on(TODAY))).body).toEqual([])
+    expect((await ask('POST', '/goals', { body: trip })).body.id).toBe(2)
+    expect((await ask('GET', '/goals/2', on(TODAY))).body.contributions).toEqual([])
+  })
+
+  it('leaves the balance and the statistics alone', async () => {
+    const { ask } = apiOn()
+    await ask('POST', '/transactions', { body: { type: 'INCOME', amount: 500, categoryId: 10, paymentMethodId: 1, date: '2026-10-01' } })
+    const october = { params: { from: '2026-10-01', to: '2026-10-31' } }
+    const before = [(await ask('GET', '/statistics/balance')).body, (await ask('GET', '/statistics/summary', october)).body]
+
+    await ask('POST', '/goals', { body: trip })
+    await ask('POST', '/goals/1/contributions', { body: { amount: 200, date: '2026-10-02' } })
+    expect([(await ask('GET', '/statistics/balance')).body, (await ask('GET', '/statistics/summary', october)).body]).toEqual(before)
+    expect((await ask('GET', '/transactions')).body.meta.total).toBe(1)
+  })
+
+  it('takes today from the request, and lists the goals still open first', async () => {
+    const { ask } = apiOn()
+    await ask('POST', '/goals', { body: { name: 'Xa', targetAmount: 100, deadline: '2027-06-30' } })
+    await ask('POST', '/goals', { body: { name: 'Xong', targetAmount: 100, deadline: '2026-11-30' } })
+    await ask('POST', '/goals', { body: { name: 'Gần', targetAmount: 100, deadline: '2026-12-31' } })
+    await ask('POST', '/goals/2/contributions', { body: { amount: 100, date: TODAY } })
+
+    const statuses = async (date: string) => ((await ask('GET', '/goals', on(date))).body as unknown as { name: string; status: string }[]).map((g) => `${g.name} ${g.status}`)
+    expect(await statuses(TODAY)).toEqual(['Gần active', 'Xa active', 'Xong completed'])
+    expect(await statuses('2027-01-01')).toEqual(['Gần overdue', 'Xa active', 'Xong completed'])
+    expect((await ask('GET', '/goals', on('13/10/2026'))).status).toBe(400)
+  })
+
+  it('travels in a backup with its progress', async () => {
+    const source = apiOn()
+    await source.ask('POST', '/goals', { body: trip })
+    await source.ask('POST', '/goals/1/contributions', { body: { amount: 2_000_000, date: '2026-10-05', note: 'Lương' } })
+    const file = (await source.ask('GET', '/data/backup')).file!.bytes
+
+    const target = apiOn()
+    expect((await restore(target, file, 'replace')).status).toBe(200)
+    expect((await target.ask('GET', '/goals/1', on(TODAY))).body).toEqual((await source.ask('GET', '/goals/1', on(TODAY))).body)
+  })
+})
