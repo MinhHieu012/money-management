@@ -25,7 +25,7 @@ Before calling a change done: `npm run typecheck && npm run lint && npm test`, a
 
 - `src/app/`: screens (Expo Router). `(tabs)/` holds the five tabs; the other files are screens pushed on the stack. Only screens live here.
 - `src/api/`: `client.ts` (`api()`, `ApiError`), `local.ts` (`core/` on top of the phone's storage), `hooks.ts` (every TanStack Query hook), `types.ts` (re-exports the web app's types).
-- `src/components/`: `ui.tsx` (primitives), `overlay.tsx` (`Sheet`, `useConfirm`, `useToast`), `DateField.tsx` / `.web.tsx`, `charts.tsx`, `finance.tsx` (rows several screens share), `TransactionForm.tsx`, `icons.ts` (every icon the app uses; add a new one there and import it from there, because importing `lucide-react-native` directly bundles all its icons).
+- `src/components/`: `ui.tsx` (primitives), `overlay.tsx` (`Sheet`, `useConfirm`, `useToast`), `DateField.tsx` / `.web.tsx`, `charts.tsx`, `finance.tsx` (rows several screens share), `TransactionForm.tsx`, `Goals.tsx` (savings goals: the list, one goal and their forms; `app/goals.tsx` and `app/goal.tsx` only place them), `icons.ts` (every icon the app uses; add a new one there and import it from there, because importing `lucide-react-native` directly bundles all its icons).
 - `src/lib/`: `money.ts`, `date.ts`, `theme.ts` + `ThemeProvider.tsx`, `storage.ts` (device preferences), `persistence.ts` / `.web.ts` (where the on-device API keeps the data), `files.ts` (pick, save and share), `notifications.ts` (local notifications), `text.ts`.
 - `src/i18n/`: setup and `mobile.en.ts` / `mobile.vi.ts`.
 - `modules/bank-notifications/`: a local Expo module (Kotlin, Android only), picked up by autolinking. A `NotificationListenerService` keeps the notifications of the bank apps the user chose in its own SQLite file; `lib/bankNotifications.ts` is the only JavaScript that talks to it.
@@ -85,6 +85,7 @@ Before calling a change done: `npm run typecheck && npm run lint && npm test`, a
 - `lib/lib.test.ts`: money and date formatting in both languages, plural forms, API address rules, file checks, notification triggers.
 - `api/client.test.ts`: `api()` on the real `core/` with the store replaced by memory: first-start data, writes, totals, refused requests, the backup file, a failed save.
 - `components/TransactionForm.test.tsx`: the validation schema, and the form on the real `core/`: what gets saved, the refetch after a save and a refused save.
+- `components/Goals.test.tsx`: savings goals on the real `core/`: creating a goal, a refused name, contributions moving the progress, deleting.
 - `components/BankDrafts.test.tsx`: the bank notification drafts on the real `core/`, with the phone's inbox replaced: what is selected by default, assigning a category, a refused save, the rows leaving the inbox after a save, discarding.
 - `jest.setup.ts` replaces the native modules Jest cannot load.
 - Jest runs with `forceExit`: something in the Expo test environment keeps the process alive after the last test.
