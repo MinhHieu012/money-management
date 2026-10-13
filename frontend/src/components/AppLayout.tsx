@@ -14,6 +14,7 @@ import {
   Settings,
   Sun,
   Tags,
+  Target,
   Wallet,
 } from 'lucide-react'
 import { Suspense, useRef, useState } from 'react'
@@ -45,6 +46,7 @@ const PRIMARY: NavItem[] = [
   { to: '/budgets', label: 'nav.budgets', icon: Wallet },
 ]
 const SECONDARY: NavItem[] = [
+  { to: '/goals', label: 'nav.goals', icon: Target },
   { to: '/reminders', label: 'nav.reminders', icon: BellRing },
   { to: '/categories', label: 'nav.categories', icon: Tags },
   { to: '/settings', label: 'nav.settings', icon: Settings },
@@ -53,8 +55,8 @@ const SECONDARY: NavItem[] = [
 // Sidebar grouping: looking at money, planning it, setting the app up.
 const NAV_GROUPS: { label: TranslationKey; items: NavItem[] }[] = [
   { label: 'nav.groupTrack', items: PRIMARY.slice(0, 3) },
-  { label: 'nav.groupPlan', items: [PRIMARY[3], SECONDARY[0]] },
-  { label: 'nav.groupSetup', items: SECONDARY.slice(1) },
+  { label: 'nav.groupPlan', items: [PRIMARY[3], ...SECONDARY.slice(0, 2)] },
+  { label: 'nav.groupSetup', items: SECONDARY.slice(2) },
 ]
 
 /** This month's balance, always in view at the bottom of the full sidebar. */

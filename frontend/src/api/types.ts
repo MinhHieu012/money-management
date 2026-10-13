@@ -155,6 +155,43 @@ export interface BudgetMonth {
   categories: Budget[]
 }
 
+export type GoalStatus = 'active' | 'completed' | 'overdue'
+
+/** A savings goal with where it stands on the day asked about. */
+export interface Goal {
+  id: number
+  name: string
+  targetAmount: number
+  /** YYYY-MM-DD */
+  deadline: string
+  saved: number
+  /** Never below zero */
+  remaining: number
+  percent: number
+  status: GoalStatus
+  /** Calendar months left, this one included; only while the goal is active */
+  monthsLeft: number | null
+  /** What to save each month to arrive on time; only while the goal is active */
+  monthlyAmount: number | null
+  contributionCount: number
+}
+
+export interface GoalContribution {
+  id: number
+  amount: number
+  /** YYYY-MM-DD */
+  date: string
+  note: string | null
+}
+
+export interface GoalDetail extends Goal {
+  /** Newest first */
+  contributions: GoalContribution[]
+}
+
+export type GoalInput = Pick<Goal, 'name' | 'targetAmount' | 'deadline'>
+export type GoalContributionInput = Omit<GoalContribution, 'id'>
+
 export type ReminderType = 'DAILY' | 'RECURRING_PAYMENT'
 
 export interface Reminder {

@@ -319,7 +319,7 @@ for (const theme of NEW_THEMES) {
 
 // ---- Layout in every theme ---------------------------------------------------
 
-const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/categories', '/reminders', '/settings', '/missing']
+const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/goals', '/categories', '/reminders', '/settings', '/missing']
 const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 430, height: 932 },
@@ -333,7 +333,7 @@ const VIEWPORTS = [
 for (const theme of NEW_THEMES) {
   for (const language of ['vi', 'en'] as const) {
     test(`layout holds at every size in the ${theme} theme in ${language}`, async ({ browser, baseURL }) => {
-      test.setTimeout(300_000) // 7 sizes x 8 pages
+      test.setTimeout(340_000) // 7 sizes x 9 pages
       const { context, page } = await openWith(browser, baseURL, { uiTheme: theme, language })
       for (const viewport of VIEWPORTS) {
         await page.setViewportSize(viewport)
