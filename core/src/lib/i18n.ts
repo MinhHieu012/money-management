@@ -38,6 +38,7 @@ const vi = {
   transferNotFound: 'Không tìm thấy lần chuyển tiền',
   transferSameAccount: 'Tài khoản nguồn và tài khoản đích phải khác nhau',
   goalAccountRequired: 'Hãy chọn tài khoản giữ tiền của mục tiêu',
+  paymentQrInvalid: 'Mã QR này không phải mã chuyển khoản VietQR',
   goalHasNoAccount:
     'Mục tiêu này chưa có tài khoản, nên đóng góp không chuyển tiền từ tài khoản nào',
   contributionSourceRequired: 'Hãy chọn tài khoản nguồn của lần đóng góp',
@@ -161,6 +162,7 @@ const en: Record<MessageKey, Message> = {
   transferNotFound: 'Transfer not found',
   transferSameAccount: 'The two accounts must be different',
   goalAccountRequired: 'Choose the account that keeps the money of the goal',
+  paymentQrInvalid: 'This QR code is not a VietQR bank transfer',
   goalHasNoAccount:
     'This goal has no account, so a contribution to it moves no money from one',
   contributionSourceRequired: 'Choose the account the contribution comes from',
