@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native'
@@ -55,6 +55,12 @@ export interface TransactionFormProps {
   onSaved: (transaction: Transaction) => void
   /** Tells the screen whether leaving now would lose input */
   onDirtyChange?: (dirty: boolean) => void
+  /** Runs once the values are valid, before anything is saved; resolving false saves nothing */
+  beforeSave?: (values: TransactionFormValues) => Promise<boolean>
+  /** The save button's label, for a screen whose save does more than save */
+  submitLabel?: string
+  /** Locks the save button while the screen still needs something */
+  submitDisabled?: boolean
 }
 
 export function TransactionForm(props: TransactionFormProps) {
@@ -90,14 +96,26 @@ interface LoadedFormProps extends TransactionFormProps {
   accounts: Account[]
 }
 
-function LoadedForm({ transaction, defaults, onSaved, onDirtyChange, categories, methods, accounts }: LoadedFormProps) {
+function LoadedForm({
+  transaction,
+  defaults,
+  onSaved,
+  onDirtyChange,
+  beforeSave,
+  submitLabel,
+  submitDisabled,
+  categories,
+  methods,
+  accounts,
+}: LoadedFormProps) {
   const { t } = useTranslation()
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const toast = useToast()
   const create = useCreateTransaction()
   const update = useUpdateTransaction()
-  const saving = create.isPending || update.isPending
+  const [preparing, setPreparing] = useState(false)
+  const saving = preparing || create.isPending || update.isPending
 
   const lastMethodId = Number(getPref('lastPaymentMethodId')) || undefined
   const {
@@ -133,6 +151,11 @@ function LoadedForm({ transaction, defaults, onSaved, onDirtyChange, categories,
   }
 
   const submit = handleSubmit(async (values) => {
+    if (beforeSave) {
+      setPreparing(true)
+      const proceed = await beforeSave(values).finally(() => setPreparing(false))
+      if (!proceed) return
+    }
     const payload = toTransactionInput(values)
     try {
       const saved = transaction ? await update.mutateAsync({ id: transaction.id, ...payload }) : await create.mutateAsync(payload)
@@ -289,8 +312,8 @@ function LoadedForm({ transaction, defaults, onSaved, onDirtyChange, categories,
 
       {/* Pinned above the keyboard, in reach of the thumb. */}
       <View style={[styles.footer, { backgroundColor: c.surface, borderColor: c.line, paddingBottom: insets.bottom + 12 }]}>
-        <Button variant="primary" loading={saving} onPress={() => void submit()}>
-          {transaction ? t('common.saveChanges') : t('transactions.formSave')}
+        <Button variant="primary" loading={saving} disabled={submitDisabled} onPress={() => void submit()}>
+          {submitLabel ?? (transaction ? t('common.saveChanges') : t('transactions.formSave'))}
         </Button>
       </View>
     </KeyboardAvoidingView>

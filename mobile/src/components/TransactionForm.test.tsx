@@ -7,6 +7,7 @@ import type { Page, Transaction } from '../api/types'
 import { setPref } from '../lib/storage'
 import { ThemeProvider } from '../lib/ThemeProvider'
 import { OverlayHost } from './overlay'
+import type { TransactionFormProps } from './TransactionForm'
 import { TransactionForm, transactionSchema, toTransactionInput } from './TransactionForm'
 import { T } from './ui'
 
@@ -36,7 +37,7 @@ function Spent() {
   return <T>{summary.data ? `spent ${summary.data.expense}` : 'loading'}</T>
 }
 
-async function renderForm(onSaved = jest.fn()) {
+async function renderForm(onSaved = jest.fn(), props: Partial<TransactionFormProps> = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
   await render(
     <QueryClientProvider client={queryClient}>
@@ -47,6 +48,7 @@ async function renderForm(onSaved = jest.fn()) {
             // A fixed date inside the range `Spent` reads, whatever day the test runs.
             defaults={{ date: '2003-05-06' }}
             onSaved={onSaved}
+            {...props}
           />
         </OverlayHost>
       </ThemeProvider>
@@ -143,5 +145,52 @@ describe('TransactionForm', () => {
     expect(await savedTransactions()).toHaveLength(0)
     // What was typed is still there to correct.
     expect(screen.getByLabelText('Amount').props.value).toBe('20,000')
+  })
+
+  describe('with a step before saving', () => {
+    const fillIn = async () => {
+      await fireEvent.changeText(screen.getByLabelText('Amount'), '30000')
+      await fireEvent.press(screen.getByLabelText('Ăn uống'))
+    }
+
+    it('saves nothing and keeps the values when the step says no', async () => {
+      const beforeSave = jest.fn(async () => false)
+      const onSaved = await renderForm(jest.fn(), { beforeSave })
+      await fillIn()
+      await fireEvent.press(screen.getByText('Save transaction'))
+
+      await waitFor(() => expect(beforeSave).toHaveBeenCalledWith(expect.objectContaining({ amount: 30000 })))
+      expect(onSaved).not.toHaveBeenCalled()
+      expect(await savedTransactions()).toHaveLength(0)
+      expect(screen.getByLabelText('Amount').props.value).toBe('30,000')
+    })
+
+    it('saves as usual when the step says yes, under the label it was given', async () => {
+      const onSaved = await renderForm(jest.fn(), { beforeSave: async () => true, submitLabel: 'Transfer' })
+      await fillIn()
+      await fireEvent.press(screen.getByText('Transfer'))
+
+      await waitFor(() => expect(onSaved).toHaveBeenCalled())
+      expect(await savedTransactions()).toEqual([expect.objectContaining({ amount: 30000 })])
+    })
+
+    it('does not run the step while the form is not valid', async () => {
+      const beforeSave = jest.fn(async () => true)
+      await renderForm(jest.fn(), { beforeSave })
+      await fireEvent.press(screen.getByText('Save transaction'))
+
+      expect(await screen.findByText('Choose a category')).toBeTruthy()
+      expect(beforeSave).not.toHaveBeenCalled()
+    })
+
+    it('cannot be pressed while the screen locks it', async () => {
+      const beforeSave = jest.fn(async () => true)
+      await renderForm(jest.fn(), { beforeSave, submitDisabled: true })
+      await fillIn()
+      await fireEvent.press(screen.getByText('Save transaction'))
+
+      expect(beforeSave).not.toHaveBeenCalled()
+      expect(await savedTransactions()).toHaveLength(0)
+    })
   })
 })
