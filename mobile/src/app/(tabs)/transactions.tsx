@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native'
 import { errorMessage } from '../../api/client'
-import { useCategories, useDeleteTransaction, usePaymentMethods, useRestoreTransaction, useTransactionList } from '../../api/hooks'
+import { useAccounts, useCategories, useDeleteTransaction, usePaymentMethods, useRestoreTransaction, useTransactionList } from '../../api/hooks'
 import type { Transaction, TransactionFilter, TransactionSort, TransactionType } from '../../api/types'
 import { DateField } from '../../components/DateField'
 import { TransactionRow } from '../../components/finance'
@@ -32,7 +32,7 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 const appliedCount = (filter: Filter) =>
-  [filter.from, filter.to, filter.type, filter.categoryId, filter.paymentMethodId].filter(Boolean).length +
+  [filter.from, filter.to, filter.type, filter.categoryId, filter.paymentMethodId, filter.accountId].filter(Boolean).length +
   (filter.sort && filter.sort !== DEFAULT_SORT ? 1 : 0)
 
 interface FilterSheetProps {
@@ -54,6 +54,7 @@ function FilterSheet({ open, filter, onApply, onClose }: FilterSheetProps) {
   }
   const categories = useCategories({ includeArchived: true })
   const methods = usePaymentMethods()
+  const accounts = useAccounts()
   const set = (patch: Filter) => setDraft((current) => ({ ...current, ...patch }))
 
   const categoryOptions = (categories.data ?? [])
@@ -121,6 +122,14 @@ function FilterSheet({ open, filter, onApply, onClose }: FilterSheetProps) {
         value={draft.paymentMethodId ?? ALL}
         onChange={(id) => set({ paymentMethodId: id || undefined })}
       />
+      {accounts.data && accounts.data.length > 0 && (
+        <Chips
+          label={t('accounts.account')}
+          options={[{ value: ALL, label: t('common.all') }, ...accounts.data.map((account) => ({ value: account.id, label: account.name }))]}
+          value={draft.accountId ?? ALL}
+          onChange={(id) => set({ accountId: id || undefined })}
+        />
+      )}
       <Chips
         label={t('transactions.sortLabel')}
         options={SORTS.map((sort) => ({ value: sort, label: t(`transactions.sort.${sort}`) }))}
@@ -351,6 +360,7 @@ export default function TransactionsScreen() {
             <DetailLine label={t('transactions.detailTime')} value={[formatDate(detail.date), detail.time].filter(Boolean).join(' · ')} />
             <DetailLine label={t('common.category')} value={`${detail.category.icon} ${detail.category.name}`} />
             <DetailLine label={t('transactions.detailMethod')} value={`${detail.paymentMethod.icon} ${detail.paymentMethod.name}`} />
+            {detail.account && <DetailLine label={t('accounts.account')} value={detail.account.name} />}
             {detail.note && <DetailLine label={t('transactions.formNote')} value={detail.note} />}
           </View>
         )}

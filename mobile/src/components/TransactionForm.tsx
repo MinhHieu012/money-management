@@ -6,8 +6,8 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { z } from 'zod'
 import { errorMessage } from '../api/client'
-import { useCategories, useCreateTransaction, usePaymentMethods, useUpdateTransaction } from '../api/hooks'
-import type { Category, PaymentMethod, Transaction, TransactionInput } from '../api/types'
+import { useAccounts, useCategories, useCreateTransaction, usePaymentMethods, useUpdateTransaction } from '../api/hooks'
+import type { Account, Category, PaymentMethod, Transaction, TransactionInput } from '../api/types'
 import type { TranslationKey } from '../i18n'
 import { nowTime, today } from '../lib/date'
 import { MAX_AMOUNT } from '../lib/money'
@@ -30,6 +30,8 @@ export const transactionSchema = z.object({
     .max(MAX_AMOUNT, message('validation.amountTooLarge')),
   categoryId: z.number({ error: message('transactions.errorCategory') }),
   paymentMethodId: z.number({ error: message('transactions.errorMethod') }),
+  // Only there once the app has accounts.
+  accountId: z.number().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, message('transactions.errorDate')),
   time: z
     .string()
@@ -58,15 +60,19 @@ export interface TransactionFormProps {
 export function TransactionForm(props: TransactionFormProps) {
   const categories = useCategories()
   const methods = usePaymentMethods()
+  const accounts = useAccounts()
 
-  if (categories.data && methods.data) return <LoadedForm {...props} categories={categories.data} methods={methods.data} />
-  if (categories.isError || methods.isError) {
+  if (categories.data && methods.data && accounts.data) {
+    return <LoadedForm {...props} categories={categories.data} methods={methods.data} accounts={accounts.data} />
+  }
+  if (categories.isError || methods.isError || accounts.isError) {
     return (
       <ErrorState
-        error={categories.error ?? methods.error}
+        error={categories.error ?? methods.error ?? accounts.error}
         onRetry={() => {
           void categories.refetch()
           void methods.refetch()
+          void accounts.refetch()
         }}
       />
     )
@@ -81,9 +87,10 @@ export function TransactionForm(props: TransactionFormProps) {
 interface LoadedFormProps extends TransactionFormProps {
   categories: Category[]
   methods: PaymentMethod[]
+  accounts: Account[]
 }
 
-function LoadedForm({ transaction, defaults, onSaved, onDirtyChange, categories, methods }: LoadedFormProps) {
+function LoadedForm({ transaction, defaults, onSaved, onDirtyChange, categories, methods, accounts }: LoadedFormProps) {
   const { t } = useTranslation()
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
@@ -108,6 +115,7 @@ function LoadedForm({ transaction, defaults, onSaved, onDirtyChange, categories,
         transaction?.paymentMethod.id ??
         defaults?.paymentMethodId ??
         (methods.some((m) => m.id === lastMethodId) ? lastMethodId : methods[0]?.id),
+      accountId: transaction?.account?.id ?? defaults?.accountId ?? accounts.find((account) => account.isDefault)?.id,
       date: transaction?.date ?? defaults?.date ?? today(),
       time: transaction ? transaction.time : (defaults?.time ?? nowTime()),
       note: transaction?.note ?? defaults?.note ?? '',
@@ -230,6 +238,21 @@ function LoadedForm({ transaction, defaults, onSaved, onDirtyChange, categories,
             </Field>
           </View>
         </View>
+
+        {accounts.length > 0 && (
+          <Controller
+            control={control}
+            name="accountId"
+            render={({ field }) => (
+              <Chips
+                label={t('accounts.account')}
+                options={accounts.map((account) => ({ value: account.id, label: account.name }))}
+                value={field.value as number}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        )}
 
         <Controller
           control={control}

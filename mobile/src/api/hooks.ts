@@ -5,6 +5,8 @@ import { nowTime, today } from '../lib/date'
 import type { DownloadedFile } from './client'
 import { api, apiDownload } from './client'
 import type {
+  Account,
+  AccountInput,
   AppNotification,
   BankDraft,
   BudgetMonth,
@@ -35,6 +37,8 @@ import type {
   TransactionInput,
   TransactionQuery,
   TransactionType,
+  Transfer,
+  TransferInput,
 } from './types'
 
 // Every request the app makes. The same endpoints, query keys and refetch rule as the web
@@ -125,6 +129,14 @@ export function useBudgets(month: string) {
     queryFn: () => api<BudgetMonth>('/budgets', { params: { month } }),
     placeholderData: keepPreviousData,
   })
+}
+
+export function useAccounts() {
+  return useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('/accounts') })
+}
+
+export function useTransfers(accountId?: number) {
+  return useQuery({ queryKey: ['transfers', accountId], queryFn: () => api<Transfer[]>('/transfers', { params: { accountId } }) })
 }
 
 // A goal is further along or overdue depending on the day, so the request says which day it is.
@@ -220,6 +232,20 @@ export const useCopyBudgets = () =>
   useApiMutation((body: { fromMonth: string; toMonth: string }) =>
     api<{ copied: number }>('/budgets/copy', { method: 'POST', body }),
   )
+
+export const useCreateAccount = () => useApiMutation((body: AccountInput) => api<Account>('/accounts', { method: 'POST', body }))
+
+export const useUpdateAccount = () =>
+  useApiMutation(({ id, ...body }: Partial<AccountInput> & { id: number }) => api<Account>(`/accounts/${id}`, { method: 'PATCH', body }))
+
+export const useDeleteAccount = () => useApiMutation((id: number) => remove(`/accounts/${id}`))
+
+export const useCreateTransfer = () => useApiMutation((body: TransferInput) => api<Transfer>('/transfers', { method: 'POST', body }))
+
+export const useUpdateTransfer = () =>
+  useApiMutation(({ id, ...body }: Partial<TransferInput> & { id: number }) => api<Transfer>(`/transfers/${id}`, { method: 'PATCH', body }))
+
+export const useDeleteTransfer = () => useApiMutation((id: number) => remove(`/transfers/${id}`))
 
 export const useCreateGoal = () => useApiMutation((body: GoalInput) => api('/goals', { method: 'POST', body }))
 
