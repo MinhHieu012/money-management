@@ -1,6 +1,7 @@
 import { SchedulableTriggerInputTypes } from 'expo-notifications'
 import type { Reminder } from '../api/types'
 import i18n, { detectLanguage } from '../i18n'
+import { BANK_APPS, bankAppLink } from './bankApps'
 import { accessEnabled, BANK_NOTIFICATIONS_SUPPORTED, capturedBetween, dayBounds, toInput } from './bankNotifications'
 import { addMonths, formatDate, formatDayHeading, formatMonth, monthRange, nowTime, presetRange, today, toLocalDate } from './date'
 import { BACKUP_FILE, EXCEL_FILE, fileProblem } from './files'
@@ -135,5 +136,31 @@ describe('themes', () => {
     expect(Object.keys(THEMES)).toEqual(['default', 'terminal', 'minimal', 'glass', 'soft'])
     expect(isThemeId('glass')).toBe(true)
     expect(isThemeId('neon')).toBe(false)
+  })
+})
+
+describe('bank app links', () => {
+  const to = { accountNumber: '0123456789', bankCode: 'mb' }
+  const params = (link: string) => Object.fromEntries(new URL(link).searchParams)
+
+  it('carries the recipient, the amount and the content, each encoded', () => {
+    const link = bankAppLink('mb', to, 60000, 'Tiền điện & nước')
+    expect(link.startsWith('https://dl.vietqr.io/pay?')).toBe(true)
+    expect(params(link)).toEqual({ app: 'mb', ba: '0123456789@mb', am: '60000', tn: 'Tiền điện & nước' })
+  })
+
+  it('leaves out an amount and a content it does not have', () => {
+    expect(params(bankAppLink('mb', to))).toEqual({ app: 'mb', ba: '0123456789@mb' })
+    expect(params(bankAppLink('mb', to, 5000, '  '))).toEqual({ app: 'mb', ba: '0123456789@mb', am: '5000' })
+  })
+
+  it('only opens the app when there is no recipient VietQR knows', () => {
+    expect(params(bankAppLink('vcb', null, 30000, 'x'))).toEqual({ app: 'vcb' })
+    expect(params(bankAppLink('vcb', { accountNumber: '12345', bankCode: null }, 30000))).toEqual({ app: 'vcb' })
+  })
+
+  it('lists each app once and marks the five that fill in a transfer', () => {
+    expect(new Set(BANK_APPS.map((app) => app.id)).size).toBe(BANK_APPS.length)
+    expect(BANK_APPS.filter((app) => app.autofill).map((app) => app.id)).toEqual(['icb', 'bidv', 'ocb', 'acb', 'mb'])
   })
 })
