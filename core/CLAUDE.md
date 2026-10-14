@@ -13,7 +13,7 @@ Core has no tooling of its own. Its tests run with the web app's Vitest: `npm te
 - `src/handlers.ts`: categories, payment methods, transactions, statistics, budgets, reminders, notifications, settings.
 - `src/goals.ts`: savings goals and the contributions made to them.
 - `src/accounts.ts`: accounts, the default account, transfers between accounts, and the overdraft rule.
-- `src/payment-qr.ts`: `POST /payment-qr/preview`, reading a scanned VietQR code with `lib/vietqr.ts` (TLV, CRC, NAPAS transfer, the BIN table). It writes nothing.
+- `src/payment-qr.ts`: `POST /payment-qr/preview` reads a scanned VietQR code with `lib/vietqr.ts` (TLV, CRC, NAPAS transfer, the BIN table); `POST /payment-qr/transfer` rebuilds it for an amount (and the note, when the code has no content) so a bank app's scanner fills in the transfer. Neither writes anything.
 - `src/excel.ts`, `src/backup.ts`: the `/data/*` endpoints.
 - `src/http.ts`: `HttpError`, and the rules that check a request's body and query.
 - `src/lib/`: pure logic with its unit tests. `i18n.ts` (every message the API writes, in Vietnamese and English), `date.util.ts`, `money.util.ts`, `text.util.ts`, `constants.ts`, `budget-progress.ts`, `goal-progress.ts`, `account-balance.ts`, `due.ts` (which notifications are due), `backup-format.ts` (the backup file and its checks), `excel-cells.ts` (reading cells, building sheets), `transaction-key.ts`, `vietqr.ts` (payment codes).

@@ -10,8 +10,8 @@ function apiOn() {
     persistence: { load: async () => saved, save: async (data) => void (saved = data) },
     loadExcel: () => Promise.reject(new Error('not used')),
   })
-  return async (body: unknown, extra: Partial<LocalRequest> = {}) => {
-    const answer = await api.request({ method: 'POST', path: '/payment-qr/preview', body, ...extra })
+  return async (body: unknown, extra: Partial<LocalRequest> = {}, path = '/payment-qr/preview') => {
+    const answer = await api.request({ method: 'POST', path, body, ...extra })
     return { status: answer.status, body: answer.body as Record<string, any> }
   }
 }
@@ -27,7 +27,6 @@ describe('POST /payment-qr/preview', () => {
       body: {
         bin: '970422',
         bankName: 'MBBank',
-        bankCode: 'mb',
         accountNumber: '0123456789',
         amount: 50000,
         name: 'NGUYEN VAN A',
@@ -48,5 +47,22 @@ describe('POST /payment-qr/preview', () => {
   it('refuses a field it does not know', async () => {
     const ask = apiOn()
     expect((await ask({ code: DYNAMIC_MB, extra: 1 })).status).toBe(400)
+  })
+})
+
+describe('POST /payment-qr/transfer', () => {
+  it('answers with the code rebuilt for the chosen amount', async () => {
+    const ask = apiOn()
+    const { status, body } = await ask({ code: DYNAMIC_MB, amount: 60000, note: 'x' }, {}, '/payment-qr/transfer')
+    expect(status).toBe(200)
+    const read = await ask({ code: body.code })
+    expect(read.body).toMatchObject({ accountNumber: '0123456789', amount: 60000, note: 'Tra tien' })
+  })
+
+  it('refuses a code that is not a VietQR transfer, and an amount that is not a whole positive number', async () => {
+    const ask = apiOn()
+    expect((await ask({ code: 'https://example.com/pay', amount: 5000 }, {}, '/payment-qr/transfer')).status).toBe(400)
+    expect((await ask({ code: DYNAMIC_MB, amount: 0 }, {}, '/payment-qr/transfer')).status).toBe(400)
+    expect((await ask({ code: DYNAMIC_MB, amount: 12.5 }, {}, '/payment-qr/transfer')).status).toBe(400)
   })
 })

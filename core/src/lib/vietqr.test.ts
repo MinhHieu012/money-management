@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readVietQr } from './vietqr';
+import { readVietQr, withTransfer } from './vietqr';
 
 // The codes below were built outside this code, with their CRC worked out by
 // Python's binascii.crc_hqx (CRC-16/CCITT-FALSE), the checksum VietQR uses.
@@ -13,7 +13,6 @@ describe('readVietQr', () => {
     expect(readVietQr(STATIC_VCB)).toEqual({
       bin: '970436',
       bankName: 'Vietcombank',
-      bankCode: 'vcb',
       accountNumber: '0011001234567',
       amount: null,
       name: null,
@@ -25,7 +24,6 @@ describe('readVietQr', () => {
     expect(readVietQr(DYNAMIC_MB)).toEqual({
       bin: '970422',
       bankName: 'MBBank',
-      bankCode: 'mb',
       accountNumber: '0123456789',
       amount: 50000,
       name: 'NGUYEN VAN A',
@@ -38,7 +36,7 @@ describe('readVietQr', () => {
       readVietQr(
         '00020101021138490010A000000727011900069709990105123450208QRIBFTTA53037045802VN63043C22',
       ),
-    ).toMatchObject({ bin: '970999', bankName: '970999', bankCode: null, accountNumber: '12345' });
+    ).toMatchObject({ bin: '970999', bankName: '970999', accountNumber: '12345' });
   });
 
   it.each([
@@ -63,5 +61,44 @@ describe('readVietQr', () => {
     ['an empty string', ''],
   ])('refuses %s', (_, code) => {
     expect(readVietQr(code)).toBeNull();
+  });
+});
+
+describe('withTransfer', () => {
+  it('gives a static code the amount and the note, as a code a bank app can read', () => {
+    const code = withTransfer(STATIC_VCB, 120000, 'Tiền điện tháng 10');
+    expect(readVietQr(code ?? '')).toEqual({
+      bin: '970436',
+      bankName: 'Vietcombank',
+      accountNumber: '0011001234567',
+      amount: 120000,
+      name: null,
+      note: 'Tien dien thang 10',
+    });
+    // One payment: the code is marked as carrying its amount.
+    expect(code?.startsWith('000201010212')).toBe(true);
+  });
+
+  it("keeps the code's own content and replaces its amount", () => {
+    expect(readVietQr(withTransfer(DYNAMIC_MB, 60000, 'Cà phê') ?? '')).toMatchObject({
+      amount: 60000,
+      name: 'NGUYEN VAN A',
+      note: 'Tra tien',
+    });
+  });
+
+  it('cuts a note to what bank apps read: 25 unaccented letters, digits and spaces', () => {
+    const note = readVietQr(
+      withTransfer(STATIC_VCB, 5000, 'Đơn #12 – giao hàng nhanh, trước 5h chiều nay') ?? '',
+    )?.note;
+    expect(note).toBe('Don 12 giao hang nhanh tr');
+  });
+
+  it('leaves the content empty when there is no note', () => {
+    expect(readVietQr(withTransfer(STATIC_VCB, 5000, null) ?? '')?.note).toBeNull();
+  });
+
+  it('refuses a code that is not a VietQR transfer', () => {
+    expect(withTransfer('https://example.com/pay', 5000, null)).toBeNull();
   });
 });
