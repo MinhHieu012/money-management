@@ -59,7 +59,8 @@ The files in `src/lib/` came from the NestJS backend this project used to have a
 - A write is always two requests with the same file: `preview` (reads only) and then `import` / `restore`, which validates again from scratch.
 - Validate the whole file before the first write, so a failure leaves the data as it was.
 - Never repair a value: a row or record that is not valid is reported with its row number or index and the reason, not defaulted, rounded or moved to another category.
-- "The same transaction" is `transactionKey()` (every user-visible field). Excel skips duplicates; a backup merge pairs equal records one to one.
+- "The same transaction" is `transactionKey()` (every user-visible field, the account included).
+- Both apps only replace: a restore is `mode=replace`, and an Excel import passes `replace` and then deletes every transaction before writing the rows (its preview tries that on a copy and reports `replaces` and `overdraft`). A backup merge and an Excel import that adds stay in the API only because the recorded answers in `api.test.ts` go through them; no screen calls them. Remove them only together with those recorded requests.
 - A new kind of record or field must be added to the backup: the interface and `FIELDS` in `lib/backup-format.ts`, then `exportBackup`, the plans and `apply` in `backup.ts`. Unknown fields are refused, so changing the shape means bumping `BACKUP_VERSION` and adding an upgrade step for older files.
 
 **Dependencies**
