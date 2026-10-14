@@ -1,6 +1,6 @@
 # Moni Note
 
-Ứng dụng web và di động quản lý thu chi cá nhân: ghi giao dịch, xem tổng quan theo tháng, thống kê bằng biểu đồ, đặt ngân sách, theo dõi mục tiêu tiết kiệm và nhận nhắc nhở.
+Ứng dụng web và di động quản lý thu chi cá nhân: ghi giao dịch, xem tổng quan theo tháng, thống kê bằng biểu đồ, đặt ngân sách, quản lý nhiều tài khoản và chuyển tiền giữa chúng, theo dõi mục tiêu tiết kiệm và nhận nhắc nhở.
 
 Không có server. Web lưu dữ liệu ngay trong trình duyệt, app mobile lưu trong SQLite trên điện thoại, và không có gì được gửi ra ngoài. Mỗi thiết bị giữ dữ liệu riêng; chuyển qua lại bằng file sao lưu JSON.
 
@@ -41,16 +41,17 @@ money-management/
 │       ├── store.ts         hình dạng dữ liệu, dữ liệu mặc định lần đầu, interface lưu trữ
 │       ├── handlers.ts      giao dịch, danh mục, ngân sách, thống kê, nhắc nhở, thông báo, cài đặt
 │       ├── goals.ts         mục tiêu tiết kiệm và các lần đóng góp
+│       ├── accounts.ts      tài khoản, tài khoản mặc định, chuyển tiền, quy tắc số dư không âm
 │       ├── excel.ts         nhập/xuất Excel
 │       ├── backup.ts        sao lưu và khôi phục JSON
 │       ├── http.ts          lỗi và kiểm tra dữ liệu đầu vào
-│       ├── lib/             logic thuần: ngày, tiền, câu chữ, tiến độ ngân sách, tiến độ mục tiêu, thông báo đến hạn, định dạng file
+│       ├── lib/             logic thuần: ngày, tiền, câu chữ, tiến độ ngân sách, tiến độ mục tiêu, số dư tài khoản, thông báo đến hạn, định dạng file
 │       └── __fixtures__/    câu trả lời đã ghi của backend cũ, dùng làm chuẩn cho test
 ├── frontend/
 │   └── src/
 │       ├── api/             client (gọi core/), lưu IndexedDB, kiểu dữ liệu, hook TanStack Query
 │       ├── components/      ui, Modal, charts, AppLayout
-│       ├── features/        dashboard, transactions, statistics, budgets, goals, categories, reminders, settings, data
+│       ├── features/        dashboard, transactions, statistics, budgets, accounts, goals, categories, reminders, settings, data
 │       ├── lib/             định dạng tiền, ngày, theme (danh sách theme, ThemeProvider)
 │       └── themes.css       design token của từng theme, cho cả chế độ sáng và tối
 ├── mobile/                  app React Native (Expo), project npm độc lập, xem "Ứng dụng di động"
@@ -129,7 +130,9 @@ Theme chỉ đổi cách hiển thị: mỗi theme là một bộ CSS variable t
 | Danh mục | `GET /categories` (`type`, `includeArchived`), `POST /categories`, `PATCH /categories/:id`, `DELETE /categories/:id` (`reassignTo`), `POST /categories/:id/archive`, `POST /categories/:id/restore` |
 | Phương thức | `GET /payment-methods` |
 | Ngân sách | `GET /budgets?month=YYYY-MM`, `POST /budgets`, `PATCH/DELETE /budgets/:id`, `POST /budgets/copy` |
-| Mục tiêu tiết kiệm | `GET /goals` (`date`), `POST /goals`, `GET /goals/:id` (`date`; kèm lịch sử đóng góp), `PATCH/DELETE /goals/:id`, `POST /goals/:id/contributions`, `PATCH/DELETE /goals/:id/contributions/:id`. Đóng góp không phải giao dịch và không làm đổi số dư |
+| Tài khoản | `GET /accounts` (kèm số dư), `POST /accounts`, `PATCH/DELETE /accounts/:id`. Tài khoản đầu tiên nhận mọi giao dịch và số dư ban đầu đã có và là mặc định; xóa một tài khoản chuyển những gì nó giữ sang tài khoản mặc định. Giao dịch nhận `accountId` tùy chọn (thiếu thì vào tài khoản mặc định) và lọc được theo `accountId`. Mọi thao tác ghi làm một tài khoản xuống dưới 0 bị từ chối (409) |
+| Chuyển tiền | `GET /transfers` (`accountId`), `POST /transfers`, `PATCH/DELETE /transfers/:id`. Không phải thu hay chi: không vào thống kê hay ngân sách |
+| Mục tiêu tiết kiệm | `GET /goals` (`date`), `POST /goals`, `GET /goals/:id` (`date`; kèm lịch sử đóng góp), `PATCH/DELETE /goals/:id`, `POST /goals/:id/contributions`, `PATCH/DELETE /goals/:id/contributions/:id`. Đóng góp không phải giao dịch và không làm đổi tổng số dư; khi mục tiêu có tài khoản (`accountId`), mỗi lần đóng góp nhận `fromAccountId` và là một lần chuyển tiền sang tài khoản đó |
 | Thống kê | `GET /statistics/summary`, `GET /statistics/categories` (`type`), `GET /statistics/timeseries` (`granularity=day\|month`); tất cả nhận `from`, `to` |
 | Nhắc nhở | `GET/POST /reminders`, `PATCH/DELETE /reminders/:id` |
 | Thông báo | `GET /notifications` (`date`, `time`), `POST /notifications/dismiss` |

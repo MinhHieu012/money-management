@@ -3,9 +3,10 @@ import { Check } from 'lucide-react'
 import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
-import { usePaymentMethods, useSettings, useUpdateSettings } from '../../api/hooks'
+import { useAccounts, usePaymentMethods, useSettings, useUpdateSettings } from '../../api/hooks'
 import { Button, Card, CardTitle, Field, MoneyInput, PageHeader, QueryView, Rich, Segmented, Skeleton } from '../../components/ui'
 import { DataManagement } from '../data/DataManagement'
 import type { Language } from '../../i18n'
@@ -102,6 +103,7 @@ function OpeningBalanceForm({ saved }: { saved: number }) {
 export function SettingsPage() {
   const { t, i18n } = useTranslation()
   const { mode, setMode } = useTheme()
+  const accounts = useAccounts()
   const modeOptions: readonly { value: ColorMode; label: string }[] = [
     { value: 'light', label: t('settings.themeLight') },
     { value: 'dark', label: t('settings.themeDark') },
@@ -146,7 +148,19 @@ export function SettingsPage() {
           <p className="mb-3 text-sm text-muted">{t('settings.openingBalanceDescription')}</p>
           <QueryView query={settings} loading={<Skeleton className="h-11" />}>
             {/* Keyed by the saved value, so a restore or another save resets what is typed. */}
-            {(data) => <OpeningBalanceForm key={data.openingBalance} saved={data.openingBalance} />}
+            {(data) =>
+              // With accounts, each one says what it opened with.
+              accounts.data && accounts.data.length > 0 ? (
+                <p className="text-sm">
+                  {t('settings.openingBalanceOnAccounts')}{' '}
+                  <Link to="/accounts" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 md:min-h-0">
+                    {t('settings.openingBalanceAccountsLink')}
+                  </Link>
+                </p>
+              ) : (
+                <OpeningBalanceForm key={data.openingBalance} saved={data.openingBalance} />
+              )
+            }
           </QueryView>
         </Card>
 

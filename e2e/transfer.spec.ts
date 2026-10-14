@@ -9,6 +9,8 @@ import { addTransaction, api, backupNow, layoutProblems } from './helpers'
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const HEADER = ['Type', 'Amount', 'Category', 'Date', 'Time', 'Payment Method', 'Note']
+// The app has accounts by the time this file runs (app.spec.ts made them), so what it exports names them.
+const EXPORTED_HEADER = [...HEADER, 'Account']
 
 const consoleErrors: string[] = []
 
@@ -73,11 +75,13 @@ test('a backup brings everything back on every page, without a reload', async ({
   const now = new Date()
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   await api(page, '/budgets', { method: 'POST', body: { month, categoryId: category.id, amount: 3_000_000 } })
+  // The goal keeps its money in the default account, and the contribution comes from the other one.
+  const [main, wallet] = await api<{ id: number }[]>(page, '/accounts')
   const goal = await api<{ id: number }>(page, '/goals', {
     method: 'POST',
-    body: { name: 'Xe máy', targetAmount: 40_000_000, deadline: `${now.getFullYear() + 1}-12-31` },
+    body: { name: 'Xe máy', targetAmount: 40_000_000, deadline: `${now.getFullYear() + 1}-12-31`, accountId: main.id },
   })
-  await api(page, `/goals/${goal.id}/contributions`, { method: 'POST', body: { amount: 5_000_000, date: `${month}-01` } })
+  await api(page, `/goals/${goal.id}/contributions`, { method: 'POST', body: { amount: 1_000_000, date: `${month}-01`, fromAccountId: wallet.id } })
   await page.reload()
 
   const summary = () =>
@@ -147,7 +151,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   await go(page, 'Thống kê')
   await expect(page.getByRole('heading', { name: 'Danh mục chi nhiều nhất' })).toBeVisible()
   await go(page, 'Mục tiêu')
-  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Xe máy' })).toContainText('5.000.000 / 40.000.000đ')
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Xe máy' })).toContainText('1.000.000 / 40.000.000đ')
   expect(await page.evaluate(() => 'stillHere' in window)).toBe(true)
 
   // And record for record, the database is what the backup held.
@@ -200,8 +204,8 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   const template = await downloadFrom(page, page.getByRole('button', { name: 'Tải file mẫu' }), saveTo)
   expect(template.name).toBe('transactions-template.xlsx')
   const templateSheet = await sheetRows(template.path, 'Transactions')
-  expect(templateSheet.sheets).toEqual(['Transactions', 'Categories', 'Payment Methods', 'Instructions'])
-  expect(templateSheet.rows).toEqual([HEADER])
+  expect(templateSheet.sheets).toEqual(['Transactions', 'Categories', 'Payment Methods', 'Accounts', 'Instructions'])
+  expect(templateSheet.rows).toEqual([EXPORTED_HEADER])
 
   // 25 good rows in one month, more than a page of the list, and two bad ones.
   const good = Array.from({ length: 25 }, (_, i) => [
@@ -226,7 +230,7 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   // The template is also one press away at the moment a file has to be chosen.
   const offered = await downloadFrom(page, dialog.getByRole('button', { name: 'Tải file mẫu' }), saveTo)
   expect(offered.name).toBe('transactions-template.xlsx')
-  expect((await sheetRows(offered.path, 'Transactions')).rows).toEqual([HEADER])
+  expect((await sheetRows(offered.path, 'Transactions')).rows).toEqual([EXPORTED_HEADER])
   await dialog.locator('input[type=file]').setInputFiles(file)
   await expect(dialog.getByText('import.xlsx')).toBeVisible()
   // A category the app does not have is created by default; without the option its row is refused.
@@ -279,7 +283,7 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   const exported = await downloadFrom(page, page.getByRole('button', { name: 'Xuất Excel' }), saveTo)
   expect(exported.name).toBe('transactions-2035-06.xlsx')
   const exportedRows = (await sheetRows(exported.path, 'Transactions')).rows
-  expect(exportedRows[0]).toEqual(HEADER)
+  expect(exportedRows[0]).toEqual(EXPORTED_HEADER)
   expect(exportedRows.slice(1).map((r) => r[1])).toHaveLength(25)
   expect(exportedRows.slice(1).map((r) => r[6]).sort()).toEqual(good.map((r) => r[6]).sort())
   expect(exportedRows.slice(1).reduce((sum, r) => sum + (r[1] as number), 0)).toBe(25 * 10_000 + 300)
@@ -295,8 +299,10 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
     'Transactions',
     'Categories',
     'Payment Methods',
+    'Accounts',
     'Budgets',
     'Reminders',
+    'Transfers',
   ])
   await expect(exportDialog).toBeHidden()
 
@@ -306,7 +312,7 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   await exportDialog.locator('label', { hasText: /^Thu$/ }).click()
   const incomeOnly = await downloadFrom(page, exportDialog.getByRole('button', { name: 'Xuất file' }), saveTo)
   expect(incomeOnly.name).toBe('transactions-2035-06.xlsx')
-  expect((await sheetRows(incomeOnly.path, 'Transactions')).rows).toEqual([HEADER])
+  expect((await sheetRows(incomeOnly.path, 'Transactions')).rows).toEqual([EXPORTED_HEADER])
 })
 
 test('the data dialogs are bottom sheets that fit a phone', async ({ page }) => {

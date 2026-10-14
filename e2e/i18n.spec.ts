@@ -143,7 +143,7 @@ test('data that cannot be read is reported in the current language', async ({ br
 
 // ---- Layout in both languages -----------------------------------------------
 
-const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/goals', '/categories', '/reminders', '/settings', '/missing']
+const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/accounts', '/goals', '/categories', '/reminders', '/settings', '/missing']
 const VIEWPORTS = [
   { width: 375, height: 812 },
   { width: 390, height: 844 },
@@ -152,12 +152,12 @@ const VIEWPORTS = [
   { width: 1920, height: 1080 },
 ]
 const KEY_GROUPS =
-  'meta|language|common|validation|errors|date|money|nav|dashboard|transactions|statistics|budgets|goals|categories|reminders|notifications|settings'
+  'meta|language|common|validation|errors|date|money|nav|dashboard|transactions|statistics|budgets|accounts|goals|categories|reminders|notifications|settings'
 const RAW_KEY = new RegExp(`\\b(${KEY_GROUPS})\\.[a-zA-Z_]+\\b`)
 
 for (const language of ['vi', 'en'] as const) {
   test(`layout holds at every size in ${language}`, async ({ page }) => {
-    test.setTimeout(270_000) // 5 sizes x 9 pages
+    test.setTimeout(300_000) // 5 sizes x 10 pages
     await page.addInitScript((value) => localStorage.setItem('language', value), language)
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport)

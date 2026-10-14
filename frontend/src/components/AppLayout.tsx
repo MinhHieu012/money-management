@@ -7,6 +7,7 @@ import {
   Check,
   ChevronRight,
   Ellipsis,
+  Landmark,
   Languages,
   LayoutDashboard,
   Moon,
@@ -46,6 +47,7 @@ const PRIMARY: NavItem[] = [
   { to: '/budgets', label: 'nav.budgets', icon: Wallet },
 ]
 const SECONDARY: NavItem[] = [
+  { to: '/accounts', label: 'nav.accounts', icon: Landmark },
   { to: '/goals', label: 'nav.goals', icon: Target },
   { to: '/reminders', label: 'nav.reminders', icon: BellRing },
   { to: '/categories', label: 'nav.categories', icon: Tags },
@@ -55,8 +57,8 @@ const SECONDARY: NavItem[] = [
 // Sidebar grouping: looking at money, planning it, setting the app up.
 const NAV_GROUPS: { label: TranslationKey; items: NavItem[] }[] = [
   { label: 'nav.groupTrack', items: PRIMARY.slice(0, 3) },
-  { label: 'nav.groupPlan', items: [PRIMARY[3], ...SECONDARY.slice(0, 2)] },
-  { label: 'nav.groupSetup', items: SECONDARY.slice(2) },
+  { label: 'nav.groupPlan', items: [PRIMARY[3], ...SECONDARY.slice(0, 3)] },
+  { label: 'nav.groupSetup', items: SECONDARY.slice(3) },
 ]
 
 /** This month's balance, always in view at the bottom of the full sidebar. */

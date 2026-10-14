@@ -13,6 +13,7 @@ import { useTheme } from './lib/theme'
 import { ThemeProvider } from './lib/ThemeProvider'
 
 // Each page is its own chunk, so the charting library only loads with the pages that draw charts.
+const AccountsPage = lazy(() => import('./features/accounts/AccountsPage').then((m) => ({ default: m.AccountsPage })))
 const BudgetsPage = lazy(() => import('./features/budgets/BudgetsPage').then((m) => ({ default: m.BudgetsPage })))
 const CategoriesPage = lazy(() => import('./features/categories/CategoriesPage').then((m) => ({ default: m.CategoriesPage })))
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
@@ -121,6 +122,7 @@ export default function App() {
                     <Route path="transactions" element={<TransactionsPage />} />
                     <Route path="statistics" element={<StatisticsPage />} />
                     <Route path="budgets" element={<BudgetsPage />} />
+                    <Route path="accounts" element={<AccountsPage />} />
                     <Route path="goals" element={<GoalsPage />} />
                     <Route path="categories" element={<CategoriesPage />} />
                     <Route path="reminders" element={<RemindersPage />} />

@@ -6,11 +6,11 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { errorMessage } from '../../api/client'
-import { useCategories, useCreateTransaction, usePaymentMethods, useUpdateTransaction } from '../../api/hooks'
-import type { Transaction, TransactionInput } from '../../api/types'
+import { useAccounts, useCategories, useCreateTransaction, usePaymentMethods, useUpdateTransaction } from '../../api/hooks'
+import type { Account, Transaction, TransactionInput } from '../../api/types'
 import { ModalActions } from '../../components/Modal'
 import type { TranslationKey } from '../../i18n'
-import { Button, ErrorState, Field, Input, MoneyInput, Segmented, Skeleton } from '../../components/ui'
+import { Button, ErrorState, Field, Input, MoneyInput, Segmented, Select, Skeleton } from '../../components/ui'
 import { nowTime, today } from '../../lib/date'
 import { MAX_AMOUNT } from '../../lib/money'
 
@@ -26,6 +26,8 @@ const schema = z.object({
     .max(MAX_AMOUNT, message('validation.amountTooLarge')),
   categoryId: z.number({ error: message('transactions.errorCategory') }),
   paymentMethodId: z.number({ error: message('transactions.errorMethod') }),
+  // Only there once the app has accounts.
+  accountId: z.number().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, message('transactions.errorDate')),
   time: z.string(),
   note: z.string().max(255, message('transactions.errorNote')),
@@ -107,19 +109,21 @@ export interface TransactionFormProps {
 export function TransactionForm(props: TransactionFormProps) {
   const categories = useCategories()
   const methods = usePaymentMethods()
+  const accounts = useAccounts()
 
-  if (categories.isError || methods.isError) {
+  if (categories.isError || methods.isError || accounts.isError) {
     return (
       <ErrorState
-        error={categories.error ?? methods.error}
+        error={categories.error ?? methods.error ?? accounts.error}
         onRetry={() => {
           void categories.refetch()
           void methods.refetch()
+          void accounts.refetch()
         }}
       />
     )
   }
-  if (!categories.data || !methods.data) {
+  if (!categories.data || !methods.data || !accounts.data) {
     return (
       <div className="flex flex-col gap-4" aria-busy>
         <Skeleton className="h-11" />
@@ -129,15 +133,16 @@ export function TransactionForm(props: TransactionFormProps) {
       </div>
     )
   }
-  return <LoadedForm {...props} categories={categories.data} methods={methods.data} />
+  return <LoadedForm {...props} categories={categories.data} methods={methods.data} accounts={accounts.data} />
 }
 
 interface LoadedFormProps extends TransactionFormProps {
   categories: (ChipOption & { type: string })[]
   methods: ChipOption[]
+  accounts: Account[]
 }
 
-function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, methods }: LoadedFormProps) {
+function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, methods, accounts }: LoadedFormProps) {
   const { t } = useTranslation()
   const create = useCreateTransaction()
   const update = useUpdateTransaction()
@@ -160,6 +165,7 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
         transaction?.paymentMethod.id ??
         defaults?.paymentMethodId ??
         (methods.some((m) => m.id === lastMethodId) ? lastMethodId : methods[0]?.id),
+      accountId: transaction?.account?.id ?? defaults?.accountId ?? accounts.find((a) => a.isDefault)?.id,
       date: transaction?.date ?? defaults?.date ?? today(),
       time: transaction ? (transaction.time ?? '') : (defaults?.time ?? nowTime()),
       note: transaction?.note ?? defaults?.note ?? '',
@@ -262,6 +268,20 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
         </Field>
         <Field label={t('transactions.formTime')}>{(control_) => <Input type="time" {...control_} {...register('time')} />}</Field>
       </div>
+
+      {accounts.length > 0 && (
+        <Field label={t('accounts.account')}>
+          {(control_) => (
+            <Select {...control_} {...register('accountId', { valueAsNumber: true })}>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      )}
 
       <Controller
         control={control}
