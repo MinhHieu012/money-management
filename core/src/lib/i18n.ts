@@ -38,12 +38,12 @@ const vi = {
   transferNotFound: 'Không tìm thấy lần chuyển tiền',
   transferSameAccount: 'Tài khoản nguồn và tài khoản đích phải khác nhau',
   goalAccountRequired: 'Hãy chọn tài khoản giữ tiền của mục tiêu',
-  paymentQrInvalid: 'Mã QR này không phải mã chuyển khoản VietQR',
   goalHasNoAccount:
     'Mục tiêu này chưa có tài khoản, nên đóng góp không chuyển tiền từ tài khoản nào',
   contributionSourceRequired: 'Hãy chọn tài khoản nguồn của lần đóng góp',
   transferOwnedByGoal:
     'Lần chuyển tiền này thuộc một lần đóng góp cho mục tiêu. Hãy sửa hoặc xóa lần đóng góp đó.',
+  paymentQrInvalid: 'Mã QR này không phải mã chuyển khoản VietQR',
   reminderNotFound: 'Không tìm thấy nhắc nhở',
   reminderDailyNeedsTime: 'Nhắc nhở hằng ngày cần có giờ nhắc',
   reminderRecurringNeedsFields:
@@ -162,12 +162,12 @@ const en: Record<MessageKey, Message> = {
   transferNotFound: 'Transfer not found',
   transferSameAccount: 'The two accounts must be different',
   goalAccountRequired: 'Choose the account that keeps the money of the goal',
-  paymentQrInvalid: 'This QR code is not a VietQR bank transfer',
   goalHasNoAccount:
     'This goal has no account, so a contribution to it moves no money from one',
   contributionSourceRequired: 'Choose the account the contribution comes from',
   transferOwnedByGoal:
     'This transfer belongs to a goal contribution. Change or delete that contribution instead.',
+  paymentQrInvalid: 'This QR code is not a VietQR bank transfer',
   reminderNotFound: 'Reminder not found',
   reminderDailyNeedsTime: 'A daily reminder needs a time',
   reminderRecurringNeedsFields:
