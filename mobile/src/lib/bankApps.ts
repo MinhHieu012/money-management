@@ -1,4 +1,5 @@
 import type { PaymentQr } from '../api/types'
+import { getPref } from './storage'
 
 // The bank apps a QR payment can be handed to, by their id in VietQR's links
 // (https://api.vietqr.io/v2/android-app-deeplinks). `autofill` marks the apps that fill in the
@@ -44,6 +45,15 @@ export const BANK_APPS: { id: string; name: string; autofill?: true }[] = [
 ]
 
 export const bankApp = (id: string | undefined) => BANK_APPS.find((app) => app.id === id)
+
+/** The bank apps as choices, the ones that fill in a transfer marked with ✓. */
+export const bankAppOptions = BANK_APPS.map((app) => ({ value: app.id, label: app.autofill ? `${app.name} ✓` : app.name }))
+
+/** The account chosen for QR payments in Settings, while it still exists. */
+export function savedQrAccountId(accounts: { id: number }[]) {
+  const saved = Number(getPref('qrAccountId'))
+  return accounts.some((account) => account.id === saved) ? saved : undefined
+}
 
 /**
  * The link that opens a bank app on a transfer to `to`. Without a recipient the bank is not

@@ -10,7 +10,7 @@ import { useToast } from '../components/overlay'
 import { Button, Card, CardTitle, Chip, Chips, Field, ListSkeleton, MoneyInput, QueryView, Screen, Segmented, Skeleton, T } from '../components/ui'
 import type { Language } from '../i18n'
 import { currentLanguage, LANGUAGES, setLanguage } from '../i18n'
-import { BANK_APPS } from '../lib/bankApps'
+import { bankAppOptions, savedQrAccountId } from '../lib/bankApps'
 import { getPref, setPref } from '../lib/storage'
 import type { ColorMode } from '../lib/theme'
 import { THEME_IDS, THEMES, useTheme } from '../lib/theme'
@@ -42,8 +42,7 @@ function OpeningBalanceForm({ saved }: { saved: number }) {
 function QrPaymentDefaults({ accounts }: { accounts: { id: number; name: string }[] }) {
   const { t } = useTranslation()
   const [app, setApp] = useState(getPref('qrBankApp') ?? '')
-  const saved = Number(getPref('qrAccountId'))
-  const [accountId, setAccountId] = useState(accounts.some((account) => account.id === saved) ? saved : 0)
+  const [accountId, setAccountId] = useState(savedQrAccountId(accounts) ?? 0)
   return (
     <>
       <T size="sm" color="muted">
@@ -51,10 +50,7 @@ function QrPaymentDefaults({ accounts }: { accounts: { id: number; name: string 
       </T>
       <Chips
         label={t('m.qr.bankApp')}
-        options={[
-          { value: '', label: t('m.qr.chooseEachTime') },
-          ...BANK_APPS.map((bank) => ({ value: bank.id, label: bank.autofill ? `${bank.name} ✓` : bank.name })),
-        ]}
+        options={[{ value: '', label: t('m.qr.chooseEachTime') }, ...bankAppOptions]}
         value={app}
         onChange={(next) => {
           setApp(next)

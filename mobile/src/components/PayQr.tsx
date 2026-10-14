@@ -5,7 +5,7 @@ import { AppState, Linking, StyleSheet, View } from 'react-native'
 import { errorMessage } from '../api/client'
 import { useAccounts, usePaymentMethods, usePaymentQrPreview } from '../api/hooks'
 import type { Account, PaymentMethod, PaymentQr, Transaction } from '../api/types'
-import { BANK_APPS, bankApp, bankAppLink } from '../lib/bankApps'
+import { bankApp, bankAppLink, bankAppOptions, savedQrAccountId } from '../lib/bankApps'
 import { getPref } from '../lib/storage'
 import { useTheme } from '../lib/theme'
 import { useConfirm, useToast } from './overlay'
@@ -142,8 +142,7 @@ function PayForm({ recipient, methods, accounts, onSaved }: PayFormProps) {
   const transferred = useRef(false)
   const [paid, setPaid] = useState(false)
 
-  const savedAccount = Number(getPref('qrAccountId'))
-  const accountId = accounts.some((account) => account.id === savedAccount) ? savedAccount : undefined
+  const accountId = savedQrAccountId(accounts)
   const chosen = bankApp(app)
   const fillsIn = !!chosen?.autofill && !!recipient?.bankCode
 
@@ -193,7 +192,7 @@ function PayForm({ recipient, methods, accounts, onSaved }: PayFormProps) {
       {!bankApp(preferredApp) && (
         <Chips
           label={t('m.qr.bankApp')}
-          options={BANK_APPS.map((bank) => ({ value: bank.id, label: bank.autofill ? `${bank.name} ✓` : bank.name }))}
+          options={bankAppOptions}
           value={app}
           onChange={setApp}
         />
