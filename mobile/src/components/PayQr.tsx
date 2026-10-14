@@ -17,16 +17,33 @@ import { Button, Card, Chips, ErrorState, ErrorText, ListSkeleton, T } from './u
 const bankMethod = (methods: PaymentMethod[]) =>
   methods.find((method) => method.icon === '🏦') ?? methods.find((method) => method.name === 'Ngân hàng')
 
-/** Resolves the next time the app comes back to the foreground. */
+// ponytail: a guess at how long a bank app (or the browser hop through dl.vietqr.io) takes to
+// cover this app; raise it if slow phones report "could not be opened" for an app that did open.
+const LEAVE_WITHIN_MS = 3000
+
+/**
+ * Resolves true when the app went to the background and came back, false when it never left
+ * within LEAVE_WITHIN_MS: then the link opened nothing, and waiting longer would hang the form.
+ */
 function nextReturn() {
   let stop = () => {}
-  const returned = new Promise<void>((resolve) => {
+  const returned = new Promise<boolean>((resolve) => {
+    let left = false
+    const finish = (value: boolean) => {
+      stop()
+      resolve(value)
+    }
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return
-      subscription.remove()
-      resolve()
+      if (state !== 'active') left = true
+      else if (left) finish(true)
     })
-    stop = () => subscription.remove()
+    const timer = setTimeout(() => {
+      if (!left) finish(false)
+    }, LEAVE_WITHIN_MS)
+    stop = () => {
+      clearTimeout(timer)
+      subscription.remove()
+    }
   })
   return { returned, stop }
 }
@@ -177,7 +194,10 @@ function PayForm({ recipient, methods, accounts, onUnsavedPayment, onSaved }: Pa
       toast.error(t('m.qr.openFailed'))
       return false
     }
-    await back.returned
+    if (!(await back.returned)) {
+      toast.error(t('m.qr.openFailed'))
+      return false
+    }
     const done = await confirm({
       title: t('m.qr.doneTitle'),
       message: t('m.qr.doneMessage'),

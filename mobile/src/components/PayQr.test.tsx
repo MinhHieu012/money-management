@@ -38,7 +38,12 @@ const savedTransactions = async () => (await api<Page<Transaction>>('/transactio
 const linkParams = () => Object.fromEntries(new URL(jest.mocked(Linking.openURL).mock.calls.at(-1)![0]).searchParams)
 
 let appStateListeners: ((state: string) => void)[] = []
-const comeBack = () => act(() => appStateListeners.forEach((listener) => listener('active')))
+// The bank app takes the app to the background, then the person comes back.
+const comeBack = () =>
+  act(() => {
+    appStateListeners.forEach((listener) => listener('background'))
+    appStateListeners.forEach((listener) => listener('active'))
+  })
 
 beforeEach(() => {
   // React Native's Linking is already a Jest mock, and its calls outlive a restore.
@@ -136,6 +141,25 @@ describe('PayQr', () => {
 
     expect(await screen.findByText('The bank app could not be opened')).toBeTruthy()
     expect(await savedTransactions()).toHaveLength(0)
+  })
+
+  it('stops waiting when the link opens nothing, and lets the person try again', async () => {
+    jest.useFakeTimers()
+    try {
+      await renderPay()
+      await scanAndTransfer()
+      // The app never leaves the screen: no bank app took over.
+      await act(() => jest.advanceTimersByTime(5000))
+
+      expect(await screen.findByText('The bank app could not be opened')).toBeTruthy()
+      expect(screen.queryByText('Transfer finished?')).toBeNull()
+      expect(await savedTransactions()).toHaveLength(0)
+      // The button works again: a second press opens the bank app again.
+      await fireEvent.press(screen.getByText('Transfer'))
+      await waitFor(() => expect(Linking.openURL).toHaveBeenCalledTimes(2))
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('sends the code content to the bank even when the note is changed, and saves the note', async () => {
