@@ -13,6 +13,11 @@ import type {
   ExcelExportQuery,
   ExcelImportOptions,
   ExcelReport,
+  Goal,
+  GoalContribution,
+  GoalContributionInput,
+  GoalDetail,
+  GoalInput,
   Granularity,
   Page,
   PaymentMethod,
@@ -122,6 +127,15 @@ export function useBudgets(month: string) {
   })
 }
 
+// A goal is further along or overdue depending on the day, so the request says which day it is.
+export function useGoals() {
+  return useQuery({ queryKey: ['goals'], queryFn: () => api<Goal[]>('/goals', { params: { date: today() } }) })
+}
+
+export function useGoal(id: number) {
+  return useQuery({ queryKey: ['goals', id], queryFn: () => api<GoalDetail>(`/goals/${id}`, { params: { date: today() } }) })
+}
+
 export function useReminders() {
   return useQuery({ queryKey: ['reminders'], queryFn: () => api<Reminder[]>('/reminders') })
 }
@@ -206,6 +220,26 @@ export const useCopyBudgets = () =>
   useApiMutation((body: { fromMonth: string; toMonth: string }) =>
     api<{ copied: number }>('/budgets/copy', { method: 'POST', body }),
   )
+
+export const useCreateGoal = () => useApiMutation((body: GoalInput) => api('/goals', { method: 'POST', body }))
+
+export const useUpdateGoal = () =>
+  useApiMutation(({ id, ...body }: Partial<GoalInput> & { id: number }) => api(`/goals/${id}`, { method: 'PATCH', body }))
+
+export const useDeleteGoal = () => useApiMutation((id: number) => remove(`/goals/${id}`))
+
+export const useAddGoalContribution = () =>
+  useApiMutation(({ goalId, ...body }: GoalContributionInput & { goalId: number }) =>
+    api<GoalContribution>(`/goals/${goalId}/contributions`, { method: 'POST', body }),
+  )
+
+export const useUpdateGoalContribution = () =>
+  useApiMutation(({ goalId, id, ...body }: Partial<GoalContributionInput> & { goalId: number; id: number }) =>
+    api<GoalContribution>(`/goals/${goalId}/contributions/${id}`, { method: 'PATCH', body }),
+  )
+
+export const useDeleteGoalContribution = () =>
+  useApiMutation(({ goalId, id }: { goalId: number; id: number }) => remove(`/goals/${goalId}/contributions/${id}`))
 
 export const useCreateReminder = () =>
   useApiMutation((body: ReminderInput) => api<Reminder>('/reminders', { method: 'POST', body }))

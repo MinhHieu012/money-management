@@ -34,6 +34,9 @@ export default {
     chartSummary: '{{count}} periods, highest {{max}}',
     noData: 'No transactions in this range',
   },
+  goals: {
+    contributionEditTitle: 'Edit contribution',
+  },
   reminders: {
     deviceTitle: 'Notifications on this device',
     deviceDescription:

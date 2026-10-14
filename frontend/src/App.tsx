@@ -16,6 +16,7 @@ import { ThemeProvider } from './lib/ThemeProvider'
 const BudgetsPage = lazy(() => import('./features/budgets/BudgetsPage').then((m) => ({ default: m.BudgetsPage })))
 const CategoriesPage = lazy(() => import('./features/categories/CategoriesPage').then((m) => ({ default: m.CategoriesPage })))
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const GoalsPage = lazy(() => import('./features/goals/GoalsPage').then((m) => ({ default: m.GoalsPage })))
 const RemindersPage = lazy(() => import('./features/reminders/RemindersPage').then((m) => ({ default: m.RemindersPage })))
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const StatisticsPage = lazy(() => import('./features/statistics/StatisticsPage').then((m) => ({ default: m.StatisticsPage })))
@@ -120,6 +121,7 @@ export default function App() {
                     <Route path="transactions" element={<TransactionsPage />} />
                     <Route path="statistics" element={<StatisticsPage />} />
                     <Route path="budgets" element={<BudgetsPage />} />
+                    <Route path="goals" element={<GoalsPage />} />
                     <Route path="categories" element={<CategoriesPage />} />
                     <Route path="reminders" element={<RemindersPage />} />
                     <Route path="settings" element={<SettingsPage />} />

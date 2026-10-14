@@ -35,6 +35,9 @@ const vi: typeof en = {
     chartSummary: '{{count}} kỳ, cao nhất {{max}}',
     noData: 'Không có giao dịch trong khoảng này',
   },
+  goals: {
+    contributionEditTitle: 'Sửa đóng góp',
+  },
   reminders: {
     deviceTitle: 'Thông báo trên thiết bị này',
     deviceDescription:

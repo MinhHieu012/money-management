@@ -14,9 +14,10 @@ import { t } from './i18n';
 // version is refused. An older file is upgraded here, before validation, so the rest
 // of the code only ever sees the current shape.
 // - 1 -> 2: `settings.openingBalance` was added; a version 1 file has none, which is 0.
+// - 2 -> 3: `goals` and `goalContributions` were added; an older file has none of either.
 
 export const BACKUP_FORMAT = 'money-management-backup';
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 export const MAX_BACKUP_RECORDS = 200_000;
 const MAX_ERRORS = 50;
@@ -76,6 +77,25 @@ export interface BackupReminder extends Timestamps {
   enabled: boolean;
 }
 
+export interface BackupGoal extends Timestamps {
+  id: number;
+  name: string;
+  /** Integer VND */
+  targetAmount: number;
+  /** Local calendar date, YYYY-MM-DD */
+  deadline: string;
+}
+
+export interface BackupGoalContribution extends Timestamps {
+  id: number;
+  goalId: number;
+  /** Integer VND */
+  amount: number;
+  /** Local calendar date, YYYY-MM-DD */
+  date: string;
+  note: string | null;
+}
+
 export interface BackupDismissal {
   key: string;
   createdAt: string;
@@ -93,6 +113,8 @@ export interface BackupData {
   transactions: BackupTransaction[];
   budgets: BackupBudget[];
   reminders: BackupReminder[];
+  goals: BackupGoal[];
+  goalContributions: BackupGoalContribution[];
   notificationDismissals: BackupDismissal[];
 }
 
@@ -130,6 +152,7 @@ const matches =
 const id = int(1, 2_147_483_647);
 const amount = int(1, MAX_AMOUNT);
 const time = matches(TIME_RE);
+const date: Check = (v) => typeof v === 'string' && isRealDate(v);
 const timestamp: Check = (v) =>
   matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/)(
     v,
@@ -142,6 +165,8 @@ const ENTITIES = [
   'transactions',
   'budgets',
   'reminders',
+  'goals',
+  'goalContributions',
   'notificationDismissals',
 ] as const;
 type Entity = (typeof ENTITIES)[number];
@@ -169,7 +194,7 @@ const FIELDS: Record<Entity, Record<string, Check>> = {
     amount,
     categoryId: id,
     paymentMethodId: id,
-    date: (v) => typeof v === 'string' && isRealDate(v),
+    date,
     time: nullable(time),
     note: nullable(text(1, 255)),
     ...timestamps,
@@ -190,6 +215,15 @@ const FIELDS: Record<Entity, Record<string, Check>> = {
     dayOfMonth: nullable(int(1, 31)),
     categoryId: nullable(id),
     enabled: (v) => typeof v === 'boolean',
+    ...timestamps,
+  },
+  goals: { id, name: text(1, 50), targetAmount: amount, deadline: date, ...timestamps },
+  goalContributions: {
+    id,
+    goalId: id,
+    amount,
+    date,
+    note: nullable(text(1, 255)),
     ...timestamps,
   },
   notificationDismissals: { key: text(1, 200), createdAt: timestamp },
@@ -254,6 +288,11 @@ export function parseBackup(
     if (key !== 'settings' && !ENTITIES.includes(key as Entity)) {
       fail(t('backupUnknownEntity', { entity: key }));
     }
+  }
+
+  if ((root.version as number) < 3) {
+    data.goals ??= [];
+    data.goalContributions ??= [];
   }
 
   const settings = data.settings;
@@ -327,6 +366,7 @@ function checkRelations(data: BackupData, fail: (message: string) => void) {
       'budgets',
       data.budgets.map((b) => `${b.month} ${b.categoryId ?? 'overall'}`),
     ],
+    ['goals', data.goals.map((g) => g.name)],
     ['notificationDismissals', data.notificationDismissals.map((d) => d.key)],
   ];
   for (const [entity, values] of keys) {
@@ -377,6 +417,18 @@ function checkRelations(data: BackupData, fail: (message: string) => void) {
       } else if (category.type !== 'EXPENSE') {
         fail(t('backupExpenseCategoryOnly', { entity, id: record.id }));
       }
+    }
+  }
+
+  const goals = new Set(data.goals.map((g) => g.id));
+  for (const contribution of data.goalContributions) {
+    if (!goals.has(contribution.goalId)) {
+      missing(
+        'goalContributions',
+        contribution,
+        'goalId',
+        contribution.goalId,
+      );
     }
   }
 

@@ -16586,7 +16586,7 @@
   "filename": "money-management-backup-<today>-<time>.json",
   "content": {
    "format": "money-management-backup",
-   "version": 2,
+   "version": 3,
    "data": {
     "settings": {
      "currency": "VND",
@@ -17114,6 +17114,8 @@
       "enabled": true
      }
     ],
+    "goals": [],
+    "goalContributions": [],
     "notificationDismissals": [
      {
       "key": "budget:1:80"
@@ -17127,7 +17129,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 2,
+   "version": 3,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -17163,6 +17165,20 @@
      "skip": 5,
      "conflicts": 0,
      "remove": 0
+    },
+    "goals": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
     }
    }
   }
@@ -17172,7 +17188,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 2,
+   "version": 3,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -17208,6 +17224,20 @@
      "skip": 0,
      "conflicts": 0,
      "remove": 5
+    },
+    "goals": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
     }
    }
   }
@@ -17337,7 +17367,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 2. Hãy cập nhật ứng dụng rồi thử lại."
+    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 3. Hãy cập nhật ứng dụng rồi thử lại."
    ]
   }
  },
@@ -17348,7 +17378,7 @@
    "statusCode": 400,
    "message": "The backup is not valid. Your current data was not changed.",
    "errors": [
-    "The backup is version 99; this app supports up to version 2. Update the app and try again."
+    "The backup is version 99; this app supports up to version 3. Update the app and try again."
    ]
   }
  },
@@ -17359,7 +17389,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 2. Hãy cập nhật ứng dụng rồi thử lại."
+    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 3. Hãy cập nhật ứng dụng rồi thử lại."
    ]
   }
  },
@@ -19000,7 +19030,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 2,
+   "version": 3,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -19034,6 +19064,20 @@
      "inFile": 5,
      "add": 1,
      "skip": 4,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goals": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
      "conflicts": 0,
      "remove": 0
     }
@@ -19045,7 +19089,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 2,
+   "version": 3,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -19079,6 +19123,20 @@
      "inFile": 5,
      "add": 1,
      "skip": 4,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goals": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
      "conflicts": 0,
      "remove": 0
     }
@@ -20047,7 +20105,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 2,
+   "version": 3,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -20081,6 +20139,20 @@
      "inFile": 5,
      "add": 0,
      "skip": 5,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goals": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
      "conflicts": 0,
      "remove": 0
     }
@@ -21049,7 +21121,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 2,
+   "version": 3,
    "counts": {
     "categories": {
      "inFile": 17,
@@ -21083,6 +21155,20 @@
      "inFile": 6,
      "add": 1,
      "skip": 5,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goals": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
      "conflicts": 0,
      "remove": 0
     }
@@ -21094,7 +21180,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 2,
+   "version": 3,
    "counts": {
     "categories": {
      "inFile": 17,
@@ -21128,6 +21214,20 @@
      "inFile": 6,
      "add": 1,
      "skip": 5,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goals": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
      "conflicts": 0,
      "remove": 0
     }
@@ -22165,7 +22265,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 2,
+   "version": 3,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -22201,6 +22301,20 @@
      "skip": 0,
      "conflicts": 0,
      "remove": 6
+    },
+    "goals": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
     }
    }
   }
@@ -22210,7 +22324,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 2,
+   "version": 3,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -22246,6 +22360,20 @@
      "skip": 0,
      "conflicts": 0,
      "remove": 6
+    },
+    "goals": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
     }
    }
   }
@@ -23185,7 +23313,7 @@
   "filename": "money-management-backup-<today>-<time>.json",
   "content": {
    "format": "money-management-backup",
-   "version": 2,
+   "version": 3,
    "data": {
     "settings": {
      "currency": "VND",
@@ -23713,6 +23841,8 @@
       "enabled": true
      }
     ],
+    "goals": [],
+    "goalContributions": [],
     "notificationDismissals": [
      {
       "key": "budget:1:80"

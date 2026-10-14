@@ -3,6 +3,7 @@ import * as backup from './backup'
 import * as bankNotifications from './bank-notifications'
 import type { ExcelModule, FileResult } from './excel'
 import * as excel from './excel'
+import * as goals from './goals'
 import * as handlers from './handlers'
 import { fail, HttpError, idOf } from './http'
 import type { Data, Persistence } from './store'
@@ -106,6 +107,15 @@ const ROUTES: Route[] = [
   write('POST', '/budgets/copy', (c) => json(handlers.copyBudgets(c.data, c.body))),
   write('PATCH', '/budgets/:id', (c) => json(handlers.updateBudget(c.data, c.ids[0], c.body))),
   write('DELETE', '/budgets/:id', (c) => (handlers.removeBudget(c.data, c.ids[0]), empty)),
+
+  read('/goals', (c) => json(goals.listGoals(c.data, c.query))),
+  read('/goals/:id', (c) => json(goals.findGoal(c.data, c.ids[0], c.query))),
+  write('POST', '/goals', (c) => json(goals.createGoal(c.data, c.body), 201)),
+  write('PATCH', '/goals/:id', (c) => json(goals.updateGoal(c.data, c.ids[0], c.body))),
+  write('DELETE', '/goals/:id', (c) => (goals.removeGoal(c.data, c.ids[0]), empty)),
+  write('POST', '/goals/:id/contributions', (c) => json(goals.addContribution(c.data, c.ids[0], c.body), 201)),
+  write('PATCH', '/goals/:id/contributions/:id', (c) => json(goals.updateContribution(c.data, c.ids[0], c.ids[1], c.body))),
+  write('DELETE', '/goals/:id/contributions/:id', (c) => (goals.removeContribution(c.data, c.ids[0], c.ids[1]), empty)),
 
   read('/reminders', (c) => json(handlers.listReminders(c.data))),
   write('POST', '/reminders', (c) => json(handlers.createReminder(c.data, c.body), 201)),

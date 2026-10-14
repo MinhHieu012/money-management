@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { addTransaction, blockStorage, unblockStorage } from './helpers'
+import { addTransaction, api, blockStorage, unblockStorage } from './helpers'
 
 // The flows a first-time user goes through, in order, starting from the data of a first start.
 // Flow tests run at the default desktop size; the responsive tests at the end resize the page.
@@ -184,6 +184,102 @@ test('statistics, reminders and settings render with data', async ({ page }) => 
   await expect(page.getByRole('checkbox', { name: /90%/ })).toBeChecked()
 })
 
+test('a savings goal says what to save each month and follows its contributions', async ({ page }) => {
+  await page.goto('/')
+  const balance = await page.getByRole('region', { name: 'Số dư' }).innerText()
+
+  await page.goto('/goals')
+  await expect(page.getByText('Chưa có mục tiêu tiết kiệm')).toBeVisible()
+
+  // The form says what is missing.
+  await page.getByRole('button', { name: 'Thêm mục tiêu' }).first().click()
+  const form = page.getByRole('dialog', { name: 'Thêm mục tiêu' })
+  await form.getByRole('button', { name: 'Tạo mục tiêu' }).click()
+  await expect(form.getByText('Nhập tên mục tiêu')).toBeVisible()
+  await expect(form.getByText('Nhập số tiền cần đạt')).toBeVisible()
+  await expect(form.getByText('Chọn thời hạn')).toBeVisible()
+
+  // Six calendar months are left, this one included: 12 million is 2 million a month.
+  const now = new Date()
+  const due = new Date(now.getFullYear(), now.getMonth() + 5, 1)
+  const deadline = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-01`
+  await form.getByLabel('Tên mục tiêu').fill('Quỹ dự phòng')
+  await form.getByLabel('Số tiền cần đạt').fill('12000000')
+  await form.getByLabel('Thời hạn').fill(deadline)
+  await form.getByRole('button', { name: 'Tạo mục tiêu' }).click()
+  const card = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Quỹ dự phòng' })
+  await expect(card).toContainText('0 / 12.000.000đ')
+  await expect(card).toContainText('Còn thiếu 12.000.000đ')
+  await expect(card).toContainText('Cần tiết kiệm 2.000.000đ mỗi tháng trong 6 tháng tới')
+
+  // Two goals cannot share a name; the form stays open with what was typed.
+  await page.getByRole('button', { name: 'Thêm mục tiêu' }).click()
+  await form.getByLabel('Tên mục tiêu').fill('Quỹ dự phòng')
+  await form.getByLabel('Số tiền cần đạt').fill('1000')
+  await form.getByLabel('Thời hạn').fill(deadline)
+  await form.getByRole('button', { name: 'Tạo mục tiêu' }).click()
+  await expect(page.getByText('Đã có mục tiêu với tên này')).toBeVisible()
+  await expect(form.getByLabel('Tên mục tiêu')).toHaveValue('Quỹ dự phòng')
+  await page.keyboard.press('Escape')
+
+  // A contribution moves the progress; changing and deleting it moves it back.
+  await card.getByRole('button', { name: /Chi tiết và đóng góp/ }).click()
+  const detail = page.getByRole('dialog', { name: 'Quỹ dự phòng' })
+  await expect(detail.getByText('Chưa có lần đóng góp nào.')).toBeVisible()
+  await detail.getByLabel('Số tiền').fill('3000000')
+  await detail.getByLabel('Ghi chú').fill('Lương tháng này')
+  await detail.getByRole('button', { name: 'Thêm đóng góp' }).click()
+  await expect(detail).toContainText('Còn thiếu 9.000.000đ')
+  await expect(detail).toContainText('Cần tiết kiệm 1.500.000đ mỗi tháng')
+  await expect(detail.getByRole('listitem')).toContainText('Lương tháng này')
+
+  await detail.getByRole('button', { name: /^Sửa lần đóng góp 3\.000\.000đ/ }).click()
+  await detail.getByLabel('Số tiền').fill('6000000')
+  await detail.getByRole('button', { name: 'Lưu thay đổi' }).click()
+  await expect(detail).toContainText('Còn thiếu 6.000.000đ')
+
+  // Deleted while it is open in the form: the form goes back to adding.
+  await detail.getByRole('button', { name: /^Sửa lần đóng góp 6\.000\.000đ/ }).click()
+  await expect(detail.getByRole('button', { name: 'Lưu thay đổi' })).toBeVisible()
+  await detail.getByRole('button', { name: /^Xóa lần đóng góp 6\.000\.000đ/ }).click()
+  await page.getByRole('dialog', { name: 'Xóa lần đóng góp?' }).getByRole('button', { name: 'Xóa' }).click()
+  await expect(detail.getByText('Chưa có lần đóng góp nào.')).toBeVisible()
+  await expect(detail.getByRole('button', { name: 'Thêm đóng góp' })).toBeVisible()
+  await expect(detail).toContainText('Còn thiếu 12.000.000đ')
+
+  // Renaming the goal renames the open dialog.
+  await detail.getByRole('button', { name: 'Sửa mục tiêu' }).click()
+  const edit = page.getByRole('dialog', { name: 'Sửa mục tiêu' })
+  await edit.getByLabel('Tên mục tiêu').fill('Quỹ dự phòng 6 tháng')
+  await edit.getByRole('button', { name: 'Lưu thay đổi' }).click()
+  const renamed = page.getByRole('dialog', { name: 'Quỹ dự phòng 6 tháng' })
+
+  // Reaching the target completes the goal, and there is nothing left to save each month.
+  await renamed.getByLabel('Số tiền').fill('12000000')
+  await renamed.getByRole('button', { name: 'Thêm đóng góp' }).click()
+  await expect(renamed).toContainText('Đã hoàn thành')
+  await expect(renamed.getByText(/Cần tiết kiệm/)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(card).toContainText('100%')
+
+  // Deleting a goal says how many contributions go with it.
+  const spare = await api<{ id: number }>(page, '/goals', { method: 'POST', body: { name: 'Tạm', targetAmount: 1000, deadline } })
+  await api(page, `/goals/${spare.id}/contributions`, { method: 'POST', body: { amount: 100, date: deadline } })
+  await page.reload()
+  const spareCard = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Tạm' })
+  await spareCard.getByRole('button', { name: /Chi tiết và đóng góp/ }).click()
+  await page.getByRole('dialog', { name: 'Tạm' }).getByRole('button', { name: 'Xóa mục tiêu' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Xóa mục tiêu?' })
+  await expect(confirm).toContainText('1 lần đóng góp')
+  await confirm.getByRole('button', { name: 'Xóa' }).click()
+  await expect(page.getByText('Đã xóa mục tiêu')).toBeVisible()
+  await expect(spareCard).toHaveCount(0)
+
+  // Contributions are not transactions: the balance is what it was.
+  await page.goto('/')
+  await expect.poll(() => page.getByRole('region', { name: 'Số dư' }).innerText()).toBe(balance)
+})
+
 test('the theme switches and is remembered', async ({ page }) => {
   await page.goto('/')
   const html = page.locator('html')
@@ -207,7 +303,7 @@ test('data that cannot be read shows an error with a retry, not a blank page', a
 
 // ---- Responsive layout ------------------------------------------------------
 
-const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/categories', '/reminders', '/settings']
+const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/goals', '/categories', '/reminders', '/settings']
 const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 430, height: 932 },
@@ -219,7 +315,7 @@ const VIEWPORTS = [
 ]
 
 test('no page scrolls sideways at any supported size', async ({ page }) => {
-  test.setTimeout(180_000) // 7 sizes x 7 pages
+  test.setTimeout(210_000) // 7 sizes x 8 pages
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport)
     for (const path of PAGES) {

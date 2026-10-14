@@ -62,7 +62,7 @@ const jsonFile = (name: string, content: unknown) => ({
 })
 
 test('a backup brings everything back on every page, without a reload', async ({ page }, testInfo) => {
-  // Income, expense, a category and a budget for it.
+  // Income, expense, a category and a budget for it, and a savings goal with a contribution.
   await page.goto('/')
   await addTransaction(page, { type: 'Khoản thu', amount: '2500000', category: 'Thưởng', note: 'Thưởng dự án' })
   await addTransaction(page, { amount: '120000', category: 'Đi lại', note: 'Taxi sân bay' })
@@ -73,6 +73,11 @@ test('a backup brings everything back on every page, without a reload', async ({
   const now = new Date()
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   await api(page, '/budgets', { method: 'POST', body: { month, categoryId: category.id, amount: 3_000_000 } })
+  const goal = await api<{ id: number }>(page, '/goals', {
+    method: 'POST',
+    body: { name: 'Xe máy', targetAmount: 40_000_000, deadline: `${now.getFullYear() + 1}-12-31` },
+  })
+  await api(page, `/goals/${goal.id}/contributions`, { method: 'POST', body: { amount: 5_000_000, date: `${month}-01` } })
   await page.reload()
 
   const summary = () =>
@@ -87,7 +92,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   expect(backup.name).toMatch(/^money-management-backup-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
   await expect(page.getByText(`Đã lưu ${backup.name}`)).toBeVisible()
   const exported = JSON.parse(readFileSync(backup.path, 'utf8'))
-  expect(exported).toMatchObject({ format: 'money-management-backup', version: 2 })
+  expect(exported).toMatchObject({ format: 'money-management-backup', version: 3 })
   expect(exported.data).toEqual(snapshot)
 
   // Delete, rename and add things.
@@ -96,6 +101,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   await api(page, `/transactions/${taxi?.id}`, { method: 'DELETE' })
   await api(page, `/budgets/${budget?.id}`, { method: 'DELETE' })
   await api(page, `/categories/${category.id}`, { method: 'PATCH', body: { name: 'Công tác' } })
+  await api(page, `/goals/${goal.id}`, { method: 'DELETE' })
   await go(page, 'Tổng quan')
   await addTransaction(page, { amount: '999000', category: 'Mua sắm', note: 'Mua nhầm' })
   await expect.poll(summary).not.toEqual(before)
@@ -108,7 +114,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   await dialog.locator('input[type=file]').setInputFiles(backup.path)
 
   await expect(dialog).toContainText('Bản sao lưu lúc')
-  await expect(dialog).toContainText('phiên bản định dạng 2')
+  await expect(dialog).toContainText('phiên bản định dạng 3')
   const count = snapshot.transactions.length
   const transactions = dialog.getByRole('listitem').filter({ hasText: 'Giao dịch' })
   await expect(transactions).toContainText(`${count} trong bản sao lưu`)
@@ -140,6 +146,8 @@ test('a backup brings everything back on every page, without a reload', async ({
   await expect(page.getByRole('main').getByText('Du lịch').first()).toBeVisible()
   await go(page, 'Thống kê')
   await expect(page.getByRole('heading', { name: 'Danh mục chi nhiều nhất' })).toBeVisible()
+  await go(page, 'Mục tiêu')
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Xe máy' })).toContainText('5.000.000 / 40.000.000đ')
   expect(await page.evaluate(() => 'stillHere' in window)).toBe(true)
 
   // And record for record, the database is what the backup held.
@@ -160,8 +168,8 @@ test('a file that is not a valid backup is refused with the reason; merging adds
   await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.')
   await expect(dialog.getByRole('alert')).toContainText('File không phải là JSON hợp lệ')
 
-  await input.setInputFiles(jsonFile('newer.json', { ...current, version: 3 }))
-  await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu thuộc phiên bản 3')
+  await input.setInputFiles(jsonFile('newer.json', { ...current, version: 4 }))
+  await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu thuộc phiên bản 4')
 
   const orphan = structuredClone(current)
   orphan.data.transactions[0] = { ...orphan.data.transactions[0], categoryId: 424242 } as BackupData['transactions'][number]

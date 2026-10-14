@@ -21,6 +21,9 @@ const vi = {
   categoryReassignInvalid:
     'Danh mục nhận giao dịch phải cùng loại, đang hoạt động và khác danh mục bị xóa',
   categoryNotFound: 'Không tìm thấy danh mục',
+  goalNotFound: 'Không tìm thấy mục tiêu',
+  goalContributionNotFound: 'Không tìm thấy lần đóng góp',
+  goalExists: 'Đã có mục tiêu với tên này',
   reminderNotFound: 'Không tìm thấy nhắc nhở',
   reminderDailyNeedsTime: 'Nhắc nhở hằng ngày cần có giờ nhắc',
   reminderRecurringNeedsFields:
@@ -117,6 +120,9 @@ const en: Record<MessageKey, Message> = {
   categoryReassignInvalid:
     'The receiving category must be of the same type, active and different from the one being deleted',
   categoryNotFound: 'Category not found',
+  goalNotFound: 'Goal not found',
+  goalContributionNotFound: 'Contribution not found',
+  goalExists: 'There is already a goal with this name',
   reminderNotFound: 'Reminder not found',
   reminderDailyNeedsTime: 'A daily reminder needs a time',
   reminderRecurringNeedsFields:
