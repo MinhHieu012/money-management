@@ -297,7 +297,7 @@ function download(request: Download): Promise<DownloadedFile> {
       return apiDownload('/data/excel/errors', {
         method: 'POST',
         file: request.file,
-        params: { createMissing: request.createMissing, importDuplicates: request.importDuplicates },
+        params: { createMissing: request.createMissing, importDuplicates: request.importDuplicates, replace: request.replace },
       })
   }
 }

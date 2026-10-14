@@ -24,10 +24,12 @@ import {
 } from './lib/excel-cells'
 import { transactionKey } from './lib/transaction-key'
 import { accountFor } from './accounts'
+import { overdrawn } from './lib/account-balance'
+import { formatVnd } from './lib/money.util'
 import { matchingTransactions, parseExportQuery } from './handlers'
 import { fail, flag, optional, parse } from './http'
 import type { Data } from './store'
-import { nextId } from './store'
+import { draftOf, nextId } from './store'
 
 // Excel import and export. Reading cells and building sheets is in lib/excel-cells.ts.
 // The Excel library is large, so the app hands it in only when one of these runs.
@@ -100,9 +102,12 @@ interface Analysis {
 interface ImportOptions {
   createMissing?: boolean | null
   importDuplicates?: boolean | null
+  /** The file replaces every transaction there is. What both apps send; without it the rows are added. */
+  replace?: boolean | null
 }
 
-const optionsOf = (query: unknown): ImportOptions => parse(query, { createMissing: optional(flag), importDuplicates: optional(flag) })
+const optionsOf = (query: unknown): ImportOptions =>
+  parse(query, { createMissing: optional(flag), importDuplicates: optional(flag), replace: optional(flag) })
 
 /** Exact name first, then the only one that differs by letter case. Never a guess. */
 function findByName<T extends { name: string }>(items: T[], name: string): T | undefined {
@@ -291,8 +296,9 @@ function report(analysis: Analysis) {
  * A row is a duplicate when a transaction that is not deleted has the same type, amount,
  * date, time, category, payment method, note and account, or when an earlier row of the file does.
  */
-function markDuplicates(data: Data, rows: ValidRow[]) {
-  const existing = new Set(data.transactions.filter((x) => x.deletedAt === null).map((x) => transactionKey(x)))
+function markDuplicates(data: Data, rows: ValidRow[], replace: boolean) {
+  // A file that replaces everything cannot repeat what it is about to delete; only its own rows can repeat.
+  const existing = new Set(replace ? [] : data.transactions.filter((x) => x.deletedAt === null).map((x) => transactionKey(x)))
   const firstRow = new Map<string, number>()
   for (const row of rows) {
     const v = row.value
@@ -442,7 +448,7 @@ async function analyze(excel: ExcelModule, data: Data, file: Uint8Array | undefi
   })
 
   const valid = rows.filter((row): row is ValidRow => row.value !== undefined)
-  markDuplicates(data, valid)
+  markDuplicates(data, valid, options.replace === true)
   const importable = valid.filter((row) => options.importDuplicates || !row.duplicate)
 
   // Only what an imported row needs is created.
@@ -458,7 +464,20 @@ async function analyze(excel: ExcelModule, data: Data, file: Uint8Array | undefi
 
 /** What an import of this file would do. Writes nothing. */
 export async function previewImport(excel: ExcelModule, data: Data, query: unknown, file: Uint8Array | undefined) {
-  return report(await analyze(excel, data, file, optionsOf(query)))
+  const options = optionsOf(query)
+  const analysis = await analyze(excel, data, file, options)
+  if (!options.replace) return report(analysis)
+  // The import is tried on a copy, to say before anything is written how many transactions go and
+  // whether an account would end below zero, which the import itself would then refuse.
+  const after = draftOf(data)
+  writeRows(after, analysis, true)
+  const short = overdrawn(data, after)
+  const name = short && data.accounts.find((a) => a.id === short.id)?.name
+  return {
+    ...report(analysis),
+    replaces: data.transactions.filter((x) => x.deletedAt === null).length,
+    overdraft: short ? t('accountBalanceNegative', { name: name ?? '', amount: formatVnd(-short.balance) }) : null,
+  }
 }
 
 /**
@@ -467,7 +486,16 @@ export async function previewImport(excel: ExcelModule, data: Data, query: unkno
  * written; they are reported, and `errorFile` returns them for fixing.
  */
 export async function importRows(excel: ExcelModule, data: Data, query: unknown, file: Uint8Array | undefined) {
-  const analysis = await analyze(excel, data, file, optionsOf(query))
+  const options = optionsOf(query)
+  const analysis = await analyze(excel, data, file, options)
+  writeRows(data, analysis, options.replace === true)
+  return { ...report(analysis), imported: analysis.importable.length }
+}
+
+/** Writes the importable rows, and what they need, into `data`; replacing, the transactions there were go first. */
+function writeRows(data: Data, analysis: Analysis, replace: boolean) {
+  // Deleted ones too: a replaced list has nothing left to bring back.
+  if (replace) data.transactions = []
   const now = new Date().toISOString()
   const stamps = { createdAt: now, updatedAt: now }
 
@@ -503,7 +531,6 @@ export async function importRows(excel: ExcelModule, data: Data, query: unknown,
       ...stamps,
     })
   }
-  return { ...report(analysis), imported: analysis.importable.length }
 }
 
 /** The rows that were refused, with the reason in a last column, ready to fix and import again. */

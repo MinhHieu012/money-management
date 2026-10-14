@@ -291,6 +291,8 @@ export interface ExcelImportOptions {
   createMissing: boolean
   /** Import a row even when the same transaction already exists */
   importDuplicates: boolean
+  /** The file replaces every transaction in the app; both apps always import this way */
+  replace?: boolean
 }
 
 export type ExcelCells = Record<'type' | 'amount' | 'category' | 'date' | 'time' | 'paymentMethod' | 'note', string>
@@ -310,6 +312,10 @@ export interface ExcelReport {
   issues: { row: number; kind: 'error' | 'duplicate'; cells: ExcelCells; messages: string[] }[]
   issuesOmitted: number
   sample: { row: number; cells: ExcelCells }[]
+  /** When replacing: how many transactions in the app the import deletes */
+  replaces?: number
+  /** When replacing: why the import would be refused, an account that would end below zero */
+  overdraft?: string | null
 }
 
 export type TransactionFilter = Omit<TransactionQuery, 'page' | 'pageSize'>

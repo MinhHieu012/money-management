@@ -691,3 +691,81 @@ describe('accounts and what the review found', () => {
     expect((await api.ask('PATCH', '/goals/1', { body: { accountId: 1 } })).status).toBe(400)
   })
 })
+
+describe('an Excel file that replaces every transaction', () => {
+  function withExcel() {
+    let saved: Data | null = null
+    const api = createLocalApi({
+      persistence: { load: async () => saved, save: async (data) => void (saved = data) },
+      loadExcel: () => Promise.resolve(ExcelJS),
+    })
+    const ask = async (method: LocalRequest['method'], path: string, extra: Partial<LocalRequest> = {}) => {
+      const answer = await api.request({ method, path, ...extra })
+      return { status: answer.status, body: answer.body as Record<string, any>, file: answer.file }
+    }
+    return { ask, saved: () => saved }
+  }
+  async function workbook(rows: unknown[][]) {
+    const book = new ExcelJS.Workbook()
+    book.addWorksheet('Transactions').addRows(rows)
+    return new Uint8Array(await book.xlsx.writeBuffer())
+  }
+  const HEADER = ['Type', 'Amount', 'Category', 'Date', 'Time', 'Payment Method', 'Note']
+  const row = (type: string, amount: number, note: string) => [type, amount, type === 'INCOME' ? 'Lương' : 'Ăn uống', '2026-10-03', null, 'Tiền mặt', note]
+  const replace = { replace: true }
+  const notes = async ({ ask }: { ask: ReturnType<typeof withExcel>['ask'] }) =>
+    ((await ask('GET', '/transactions')).body.data as { note: string }[]).map((x) => x.note).sort()
+
+  it('says how many transactions go, and that a row repeating one of them is not a duplicate', async () => {
+    const api = withExcel()
+    for (const note of ['Một', 'Hai', 'Ba', 'Bốn', 'Năm']) await api.ask('POST', '/transactions', { body: { ...income(100), date: '2026-10-03', note } })
+    const file = await workbook([HEADER, row('INCOME', 100, 'Một'), row('INCOME', 200, 'Mới'), row('INCOME', 200, 'Mới')])
+
+    const preview = await api.ask('POST', '/data/excel/preview', { file, params: replace })
+    expect(preview.body).toMatchObject({ total: 3, duplicates: 1, toImport: 2, replaces: 5, overdraft: null })
+    expect(await notes(api)).toHaveLength(5)
+  })
+
+  it('deletes every transaction there was and keeps only the rows of the file', async () => {
+    const api = withExcel()
+    await api.ask('POST', '/accounts', { body: { name: 'Ngân hàng', type: 'BANK', openingBalance: 1_000_000 } })
+    await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'E_WALLET' } })
+    await api.ask('POST', '/transfers', { body: { fromAccountId: 1, toAccountId: 2, amount: 100_000, date: '2026-10-01' } })
+    await api.ask('POST', '/budgets', { body: { month: '2026-10', amount: 500_000 } })
+    for (const note of ['Một', 'Hai', 'Ba']) await api.ask('POST', '/transactions', { body: { ...expense(1_000), date: '2026-10-03', note } })
+    await api.ask('DELETE', '/transactions/3')
+
+    const imported = await api.ask('POST', '/data/excel/import', { file: await workbook([HEADER, row('EXPENSE', 5_000, 'Từ file')]), params: replace })
+    expect(imported.body).toMatchObject({ imported: 1 })
+    expect(await notes(api)).toEqual(['Từ file'])
+    // A deleted transaction cannot be brought back either.
+    expect((await api.ask('POST', '/transactions/3/restore')).status).toBe(404)
+    // The rest of the data is untouched.
+    expect((await api.ask('GET', '/transfers')).body).toHaveLength(1)
+    expect((await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body.overall).toMatchObject({ amount: 500_000 })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 895_000, Ví: 100_000 })
+  })
+
+  it('warns before importing a file that would leave an account below zero, and then refuses it', async () => {
+    const api = withExcel()
+    await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'CASH', openingBalance: 100_000 } })
+    await api.ask('POST', '/transactions', { body: { ...income(500_000), date: '2026-10-03', note: 'Lương' } })
+    // Without that income, the wallet cannot pay what the file spends.
+    const file = await workbook([HEADER, row('EXPENSE', 300_000, 'Tiền nhà')])
+
+    const preview = await api.ask('POST', '/data/excel/preview', { file, params: replace })
+    expect(preview.body.overdraft).toBe('Số dư tài khoản "Ví" không đủ, còn thiếu 200.000đ.')
+    const refused = await api.ask('POST', '/data/excel/import', { file, params: replace })
+    expect(refused.status).toBe(409)
+    expect(await notes(api)).toEqual(['Lương'])
+  })
+
+  it('still adds the rows when the file does not ask to replace', async () => {
+    const api = withExcel()
+    await api.ask('POST', '/transactions', { body: { ...income(100), date: '2026-10-03', note: 'Có sẵn' } })
+    const file = await workbook([HEADER, row('INCOME', 200, 'Thêm')])
+    expect((await api.ask('POST', '/data/excel/preview', { file })).body).not.toHaveProperty('replaces')
+    await api.ask('POST', '/data/excel/import', { file })
+    expect(await notes(api)).toEqual(['Có sẵn', 'Thêm'])
+  })
+})

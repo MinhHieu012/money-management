@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, errorMessage } from '../../api/client'
 import { useBackupPreview, useBackupRestore } from '../../api/hooks'
-import type { RestoreMode, RestoreReport } from '../../api/types'
+import type { RestoreReport } from '../../api/types'
 import { RESTORE_ENTITIES } from '../../api/types'
 import { useConfirm } from '../../components/confirm'
 import { Modal, ModalActions } from '../../components/Modal'
-import { Button, Rich, Segmented } from '../../components/ui'
+import { Button, Rich } from '../../components/ui'
 import { formatDateTime } from '../../lib/date'
 import { Checking, ChosenFile, FilePicker, Notice } from './FilePicker'
 import { BACKUP_FILE, useSaveDownload } from './files'
@@ -40,14 +40,14 @@ function Counts({ report, done }: { report: RestoreReport; done?: boolean }) {
 }
 
 /**
- * Choose a backup, see what restoring it would do in the chosen mode, then confirm.
+ * Choose a backup, see what replacing everything with it would do, then confirm. A restore
+ * always replaces: what the file holds is what the app holds afterwards.
  * The API validates the whole file before it writes, and writes all of it or nothing.
  */
 export function RestoreDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const [file, setFile] = useState<File | null>(null)
-  const [mode, setMode] = useState<RestoreMode>('replace')
   const [problem, setProblem] = useState<{ message: string; reasons: string[] } | null>(null)
   const preview = useBackupPreview()
   const run = useBackupRestore()
@@ -57,11 +57,11 @@ export function RestoreDialog({ open, onClose }: { open: boolean; onClose: () =>
     const reasons = error instanceof ApiError && Array.isArray(error.body.errors) ? (error.body.errors as string[]) : []
     setProblem({ message: errorMessage(error), reasons })
   }
-  const check = (picked: File, next: RestoreMode) => preview.mutate({ file: picked, mode: next }, { onError: fail })
+  const check = (picked: File) => preview.mutate({ file: picked, mode: 'replace' }, { onError: fail })
 
   const pick = (picked: File) => {
     setFile(picked)
-    check(picked, mode)
+    check(picked)
   }
   const startOver = () => {
     setFile(null)
@@ -72,27 +72,20 @@ export function RestoreDialog({ open, onClose }: { open: boolean; onClose: () =>
   const close = () => {
     if (run.isPending) return
     startOver()
-    setMode('replace')
     onClose()
-  }
-  const changeMode = (next: RestoreMode) => {
-    setMode(next)
-    if (file) check(file, next)
   }
 
   const report = preview.data
   const restore = async () => {
     if (!file || !report) return
-    if (mode === 'replace') {
-      const confirmed = await confirm({
-        title: t('data.replaceConfirmTitle'),
-        message: <Rich i18nKey="data.replaceConfirmMessage" values={{ date: formatDateTime(report.exportedAt) }} />,
-        confirmLabel: t('data.replaceConfirmAction'),
-        danger: true,
-      })
-      if (!confirmed) return
-    }
-    run.mutate({ file, mode }, { onError: fail })
+    const confirmed = await confirm({
+      title: t('data.replaceConfirmTitle'),
+      message: <Rich i18nKey="data.replaceConfirmMessage" values={{ date: formatDateTime(report.exportedAt) }} />,
+      confirmLabel: t('data.replaceConfirmAction'),
+      danger: true,
+    })
+    if (!confirmed) return
+    run.mutate({ file, mode: 'replace' }, { onError: fail })
   }
 
   return (
@@ -135,33 +128,19 @@ export function RestoreDialog({ open, onClose }: { open: boolean; onClose: () =>
               </Button>
             }
           />
-          <div className="flex flex-col gap-2">
-            <Segmented
-              label={t('data.mode')}
-              options={[
-                { value: 'replace', label: t('data.modeReplace') },
-                { value: 'merge', label: t('data.modeMerge') },
-              ]}
-              value={mode}
-              onChange={changeMode}
-              className="w-full"
-            />
-            <p className="text-sm text-muted">{mode === 'replace' ? t('data.modeReplaceHint') : t('data.modeMergeHint')}</p>
-          </div>
+          <p className="text-sm text-muted">{t('data.replaceHint')}</p>
           {report ? (
             <>
               <p className="text-sm text-muted">
                 <Rich i18nKey="data.backupFrom" values={{ date: formatDateTime(report.exportedAt), version: report.version }} />
               </p>
               <Counts report={report} />
-              {mode === 'replace' && (
-                <Notice tone="warning" title={t('data.replaceWarning')}>
+              <Notice tone="warning" title={t('data.replaceWarning')}>
                   <Button size="sm" className="mt-1 self-start" loading={pending === 'backup'} onClick={() => save({ kind: 'backup' })}>
                     <Download className="size-4" aria-hidden />
                     {t('data.backupFirst')}
                   </Button>
-                </Notice>
-              )}
+              </Notice>
             </>
           ) : (
             <Checking />
@@ -171,7 +150,7 @@ export function RestoreDialog({ open, onClose }: { open: boolean; onClose: () =>
               {t('common.cancel')}
             </Button>
             <Button
-              variant={mode === 'replace' ? 'danger' : 'primary'}
+              variant="danger"
               loading={run.isPending}
               disabled={!report || preview.isPending}
               onClick={() => void restore()}

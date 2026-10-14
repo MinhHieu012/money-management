@@ -527,7 +527,7 @@ export default {
     statErrors: 'Errors',
     statDuplicates: 'Duplicates',
     optionCreateMissing: 'Create categories and payment methods that do not exist yet',
-    optionImportDuplicates: 'Import duplicate rows too',
+    optionImportDuplicates: 'Import rows that repeat another row of the file',
     willCreateCategories: 'Categories to be created: {{names}}',
     willCreateMethods: 'Payment methods to be created: {{names}}',
     issuesTitle: 'Rows that will not be imported',
@@ -551,13 +551,12 @@ export default {
     restoreTitle: 'Restore from backup',
     backupFileHint: 'A .json backup exported from this app, up to 20 MB. Nothing is changed until you confirm.',
     backupFrom: 'Backup from <b>{{date}}</b>, format version {{version}}.',
-    mode: 'Restore mode',
-    modeReplace: 'Replace everything',
-    modeMerge: 'Merge',
-    modeReplaceHint:
-      'All current data is deleted and replaced with the backup. Use this to move your data to a new device.',
-    modeMergeHint:
-      'Only adds what is missing. Nothing here is changed or deleted, and records that already exist are skipped, so the same backup can be merged again safely.',
+    replaceHint: 'All current data is deleted and replaced with the backup. Use this to move your data to a new device.',
+    excelReplaceWarning_one: 'Importing deletes the {{count}} transaction in the app and keeps only the rows of this file.',
+    excelReplaceWarning_other: 'Importing deletes the {{count}} transactions in the app and keeps only the rows of this file.',
+    excelReplaceConfirmTitle: 'Replace every transaction?',
+    excelReplaceConfirmMessage: '{{remove}} transactions in the app will be deleted and {{add}} imported from the file. Categories, accounts, transfers, budgets and goals stay.',
+    excelReplaceConfirmAction: 'Delete and import',
     entity: {
       categories: 'Categories',
       paymentMethods: 'Payment methods',

@@ -522,7 +522,7 @@ export default {
     statErrors: 'Lỗi',
     statDuplicates: 'Trùng lặp',
     optionCreateMissing: 'Tạo danh mục và phương thức thanh toán chưa có',
-    optionImportDuplicates: 'Nhập cả các dòng trùng lặp',
+    optionImportDuplicates: 'Nhập cả các dòng trùng với dòng khác trong file',
     willCreateCategories: 'Danh mục sẽ được tạo: {{names}}',
     willCreateMethods: 'Phương thức thanh toán sẽ được tạo: {{names}}',
     issuesTitle: 'Các dòng sẽ không được nhập',
@@ -541,13 +541,11 @@ export default {
     restoreTitle: 'Khôi phục từ bản sao lưu',
     backupFileHint: 'File .json đã xuất từ ứng dụng này, tối đa 20 MB. Chưa có gì thay đổi cho đến khi bạn xác nhận.',
     backupFrom: 'Bản sao lưu lúc <b>{{date}}</b>, phiên bản định dạng {{version}}.',
-    mode: 'Chế độ khôi phục',
-    modeReplace: 'Thay thế toàn bộ',
-    modeMerge: 'Hợp nhất',
-    modeReplaceHint:
-      'Toàn bộ dữ liệu hiện tại bị xóa và thay bằng bản sao lưu. Dùng khi chuyển dữ liệu sang thiết bị mới.',
-    modeMergeHint:
-      'Chỉ thêm những gì còn thiếu. Không có gì ở đây bị sửa hay xóa, bản ghi đã có thì được bỏ qua, nên hợp nhất lại cùng một bản sao lưu vẫn an toàn.',
+    replaceHint: 'Toàn bộ dữ liệu hiện tại bị xóa và thay bằng bản sao lưu. Dùng khi chuyển dữ liệu sang thiết bị mới.',
+    excelReplaceWarning_other: 'Nhập file sẽ xóa {{count}} giao dịch đang có trong ứng dụng và chỉ giữ các dòng của file này.',
+    excelReplaceConfirmTitle: 'Thay thế toàn bộ giao dịch?',
+    excelReplaceConfirmMessage: '{{remove}} giao dịch đang có sẽ bị xóa và {{add}} giao dịch từ file được nhập vào. Danh mục, tài khoản, lần chuyển tiền, ngân sách và mục tiêu giữ nguyên.',
+    excelReplaceConfirmAction: 'Xóa và nhập',
     entity: {
       categories: 'Danh mục',
       paymentMethods: 'Phương thức thanh toán',

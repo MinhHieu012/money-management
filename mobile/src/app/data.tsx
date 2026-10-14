@@ -4,7 +4,7 @@ import { StyleSheet, Switch, View } from 'react-native'
 import { errorMessage } from '../api/client'
 import type { Download } from '../api/hooks'
 import { useBackupPreview, useBackupRestore, useDownload, useExcelImport, useExcelPreview } from '../api/hooks'
-import type { ExcelImportOptions, ExcelReport, PickedFile, RestoreEntity, RestoreMode, RestoreReport } from '../api/types'
+import type { ExcelImportOptions, ExcelReport, PickedFile, RestoreEntity, RestoreReport } from '../api/types'
 import { Sheet, useConfirm, useToast } from '../components/overlay'
 import { Button, Card, CardTitle, ErrorText, ListSkeleton, Screen, Segmented, T } from '../components/ui'
 import { formatDateTime } from '../lib/date'
@@ -91,7 +91,9 @@ function ExcelImport({ onDone }: { onDone: () => void }) {
   const preview = useExcelPreview()
   const importer = useExcelImport()
   const downloads = useSaveDownload()
-  const [options, setOptions] = useState<ExcelImportOptions>({ createMissing: true, importDuplicates: false })
+  const confirm = useConfirm()
+  // An import replaces every transaction: the file is the record from then on.
+  const [options, setOptions] = useState<ExcelImportOptions>({ createMissing: true, importDuplicates: false, replace: true })
 
   // Every change of file or option asks the API again: it alone decides what is valid.
   const check = (target: PickedFile, next: ExcelImportOptions) => {
@@ -196,12 +198,37 @@ function ExcelImport({ onDone }: { onDone: () => void }) {
               )}
             </View>
           )}
+          {report.overdraft && <ErrorText>{report.overdraft}</ErrorText>}
+          {(report.replaces ?? 0) > 0 && (
+            <T size="sm" weight="600" color="warning">
+              {t('data.excelReplaceWarning', { count: report.replaces })}
+            </T>
+          )}
           {report.toImport === 0 ? (
             <T size="sm" weight="600">
               {t('data.nothingToImport')}
             </T>
           ) : (
-            <Button variant="primary" loading={importer.isPending} onPress={() => importer.mutate({ file, ...options })}>
+            <Button
+              variant="primary"
+              loading={importer.isPending}
+              disabled={Boolean(report.overdraft)}
+              onPress={() => {
+                void (async () => {
+                  // Deleting what the app holds is asked once more, with the numbers.
+                  if ((report.replaces ?? 0) > 0) {
+                    const confirmed = await confirm({
+                      title: t('data.excelReplaceConfirmTitle'),
+                      message: t('data.excelReplaceConfirmMessage', { remove: report.replaces ?? 0, add: report.toImport }),
+                      confirmLabel: t('data.excelReplaceConfirmAction'),
+                      danger: true,
+                    })
+                    if (!confirmed) return
+                  }
+                  importer.mutate({ file, ...options })
+                })()
+              }}
+            >
               {t('data.importAction', { count: report.toImport })}
             </Button>
           )}
@@ -237,30 +264,25 @@ function Restore({ onDone }: { onDone: () => void }) {
   const preview = useBackupPreview()
   const restore = useBackupRestore()
   const downloads = useSaveDownload()
-  // Merging only adds, so it is the default; replacing has to be chosen.
-  const [mode, setMode] = useState<RestoreMode>('merge')
-
-  const check = (target: PickedFile, next: RestoreMode) => {
-    setMode(next)
+  // A restore always replaces: what the file holds is what the app holds afterwards.
+  const check = (target: PickedFile) => {
     restore.reset()
-    preview.mutate({ file: target, mode: next })
+    preview.mutate({ file: target, mode: 'replace' })
   }
   const choose = async () => {
     const picked = await pick()
-    if (picked) check(picked, mode)
+    if (picked) check(picked)
   }
 
   const run = async (target: PickedFile, report: RestoreReport) => {
-    if (mode === 'replace') {
-      const confirmed = await confirm({
-        title: t('data.replaceConfirmTitle'),
-        message: plain(t('data.replaceConfirmMessage', { date: formatDateTime(report.exportedAt) })),
-        confirmLabel: t('data.replaceConfirmAction'),
-        danger: true,
-      })
-      if (!confirmed) return
-    }
-    restore.mutate({ file: target, mode })
+    const confirmed = await confirm({
+      title: t('data.replaceConfirmTitle'),
+      message: plain(t('data.replaceConfirmMessage', { date: formatDateTime(report.exportedAt) })),
+      confirmLabel: t('data.replaceConfirmAction'),
+      danger: true,
+    })
+    if (!confirmed) return
+    restore.mutate({ file: target, mode: 'replace' })
   }
 
   const result = restore.data
@@ -324,30 +346,19 @@ function Restore({ onDone }: { onDone: () => void }) {
       {file && report && !preview.isPending && !preview.isError && (
         <>
           <T size="sm">{plain(t('data.backupFrom', { date: formatDateTime(report.exportedAt), version: report.version }))}</T>
-          <Segmented<RestoreMode>
-            label={t('data.mode')}
-            options={[
-              { value: 'merge', label: t('data.modeMerge') },
-              { value: 'replace', label: t('data.modeReplace') },
-            ]}
-            value={mode}
-            onChange={(next) => check(file, next)}
-          />
           <T size="sm" color="muted">
-            {mode === 'replace' ? t('data.modeReplaceHint') : t('data.modeMergeHint')}
+            {t('data.replaceHint')}
           </T>
           {counts(report, false)}
-          {mode === 'replace' && (
-            <View style={[styles.warning, { borderColor: c.expense, borderRadius: r.control }]}>
+          <View style={[styles.warning, { borderColor: c.expense, borderRadius: r.control }]}>
               <T size="sm" color="expense" weight="600">
                 {t('data.replaceWarning')}
               </T>
               <Button loading={downloads.pending === 'backup'} onPress={() => downloads.save({ kind: 'backup' })}>
                 {t('data.backupFirst')}
               </Button>
-            </View>
-          )}
-          <Button variant={mode === 'replace' ? 'danger' : 'primary'} loading={restore.isPending} onPress={() => void run(file, report)}>
+          </View>
+          <Button variant="danger" loading={restore.isPending} onPress={() => void run(file, report)}>
             {t('data.restoreAction')}
           </Button>
         </>

@@ -158,7 +158,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   expect((await backupNow(page)).data).toEqual(snapshot)
 })
 
-test('a file that is not a valid backup is refused with the reason; merging adds nothing twice', async ({ page }) => {
+test('a file that is not a valid backup is refused with the reason; a valid one replaces everything', async ({ page }) => {
   await page.goto('/settings')
   const current = await backupNow(page)
   await page.getByRole('button', { name: 'Khôi phục từ bản sao lưu' }).click()
@@ -181,18 +181,17 @@ test('a file that is not a valid backup is refused with the reason; merging adds
   await expect(dialog.getByRole('alert')).toContainText('categoryId 424242 không tồn tại trong bản sao lưu')
   expect((await backupNow(page)).data).toEqual(current.data)
 
-  // A valid file, merged: everything is already here, so nothing is added.
+  // A valid file replaces everything there is, after asking once more. There is no other way to restore.
   await input.setInputFiles(jsonFile('backup.json', current))
-  await dialog.locator('label', { hasText: 'Hợp nhất' }).click()
   const count = current.data.transactions.length
   const transactions = dialog.getByRole('listitem').filter({ hasText: 'Giao dịch' })
-  await expect(transactions).toContainText(`bỏ qua ${count} đã có`)
-  await expect(transactions).not.toContainText('thêm')
-  await expect(dialog.getByText('Thay thế sẽ xóa mọi thứ')).toBeHidden()
-  // Merging deletes nothing, so it does not ask again.
+  await expect(transactions).toContainText(`thêm ${count} · xóa ${count} hiện tại`)
+  await expect(dialog.getByText('Thay thế sẽ xóa mọi thứ')).toBeVisible()
+  await expect(dialog.getByText('Hợp nhất')).toHaveCount(0)
   await dialog.getByRole('button', { name: 'Khôi phục', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Thay thế toàn bộ dữ liệu?' }).getByRole('button', { name: 'Thay thế toàn bộ' }).click()
   await expect(dialog.getByText('Đã khôi phục dữ liệu')).toBeVisible()
-  await expect(transactions).toContainText(`đã bỏ qua ${count}`)
+  await expect(transactions).toContainText(`đã thêm ${count} · đã xóa ${count}`)
   await dialog.getByRole('button', { name: 'Xong' }).click()
   expect((await backupNow(page)).data).toEqual(current.data)
 })
@@ -253,8 +252,15 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
     (await api<{ meta: { total: number } }>(page, '/transactions', { params: { from: '2035-06-01', to: '2035-06-30' } })).meta.total
   expect(await listed()).toBe(0)
 
+  // The file replaces every transaction there is, and asks once more with the numbers.
+  const before = (await api<{ meta: { total: number } }>(page, '/transactions')).meta.total
+  await expect(dialog.getByText(`Nhập file sẽ xóa ${before} giao dịch`)).toBeVisible()
   await dialog.getByRole('button', { name: 'Nhập 25 giao dịch' }).click()
+  const replaceConfirm = page.getByRole('dialog', { name: 'Thay thế toàn bộ giao dịch?' })
+  await expect(replaceConfirm).toContainText(`${before} giao dịch đang có sẽ bị xóa và 25 giao dịch`)
+  await replaceConfirm.getByRole('button', { name: 'Xóa và nhập' }).click()
   await expect(dialog.getByText('Đã nhập 25 giao dịch')).toBeVisible()
+  expect((await api<{ meta: { total: number } }>(page, '/transactions')).meta.total).toBe(25)
   await expect(dialog.getByText('2 dòng không được nhập vì có lỗi')).toBeVisible()
   expect(await listed()).toBe(25)
 
@@ -266,13 +272,16 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   expect(errorRows[2].at(-1)).toContain('Số tiền "abc" không hợp lệ')
   await dialog.getByRole('button', { name: 'Xong' }).click()
 
-  // The same file again: every good row is now a duplicate, and nothing can be imported.
+  // The same file again would replace the 25 rows with themselves: none repeats what is about to go.
+  // Cancelling at the last question keeps them.
   await page.getByRole('button', { name: 'Nhập Excel' }).click()
   await dialog.locator('input[type=file]').setInputFiles(file)
   await createMissing.uncheck()
-  await expect(stat('Trùng lặp')).toHaveText('25')
-  await expect(dialog.getByText('Không có dòng nào trong file này nhập được.')).toBeVisible()
-  await expect(dialog.getByRole('button', { name: 'Nhập 0 giao dịch' })).toBeDisabled()
+  await expect(stat('Trùng lặp')).toHaveText('0')
+  await expect(dialog.getByText('Nhập file sẽ xóa 25 giao dịch')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Nhập 25 giao dịch' }).click()
+  await replaceConfirm.getByRole('button', { name: 'Hủy' }).click()
+  await expect(replaceConfirm).toBeHidden()
   await dialog.getByRole('button', { name: 'Hủy' }).click()
   expect(await listed()).toBe(25)
 
