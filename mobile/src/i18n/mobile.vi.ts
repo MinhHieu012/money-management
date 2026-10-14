@@ -134,6 +134,8 @@ const vi: typeof en = {
     doneMessage: 'Giao dịch chỉ được lưu khi bạn đã chuyển tiền xong.',
     done: 'Đã chuyển',
     notYet: 'Chưa',
+    unsavedTitle: 'Rời đi mà không lưu khoản chi?',
+    unsavedMessage: 'Tiền đã được chuyển nhưng khoản chi chưa được lưu. Rời đi sẽ bỏ khoản chi này.',
   },
 }
 

@@ -35,7 +35,14 @@ function nextReturn() {
  * Scan a payment code, then pay it in a bank app and record it. The transaction is saved only
  * once the person comes back and says the transfer went through.
  */
-export function PayQr({ onSaved }: { onSaved: (transaction: Transaction) => void }) {
+export function PayQr({
+  onSaved,
+  onUnsavedPayment,
+}: {
+  onSaved: (transaction: Transaction) => void
+  /** Told when the money was sent but the expense is not saved yet, so the screen can hold the person there */
+  onUnsavedPayment?: (unsaved: boolean) => void
+}) {
   const methods = usePaymentMethods()
   const accounts = useAccounts()
   // undefined: still scanning. null: entered by hand, with no recipient read from a code.
@@ -43,7 +50,18 @@ export function PayQr({ onSaved }: { onSaved: (transaction: Transaction) => void
 
   if (recipient === undefined) return <Scanner onRead={setRecipient} />
   if (methods.data && accounts.data) {
-    return <PayForm recipient={recipient} methods={methods.data} accounts={accounts.data} onSaved={onSaved} />
+    return (
+      <PayForm
+        recipient={recipient}
+        methods={methods.data}
+        accounts={accounts.data}
+        onUnsavedPayment={onUnsavedPayment}
+        onSaved={(transaction) => {
+          onUnsavedPayment?.(false)
+          onSaved(transaction)
+        }}
+      />
+    )
   }
   if (methods.isError || accounts.isError) {
     return (
@@ -129,10 +147,11 @@ interface PayFormProps {
   recipient: PaymentQr | null
   methods: PaymentMethod[]
   accounts: Account[]
+  onUnsavedPayment?: (unsaved: boolean) => void
   onSaved: (transaction: Transaction) => void
 }
 
-function PayForm({ recipient, methods, accounts, onSaved }: PayFormProps) {
+function PayForm({ recipient, methods, accounts, onUnsavedPayment, onSaved }: PayFormProps) {
   const { t } = useTranslation()
   const toast = useToast()
   const confirm = useConfirm()
@@ -168,6 +187,7 @@ function PayForm({ recipient, methods, accounts, onSaved }: PayFormProps) {
     if (done) {
       transferred.current = true
       setPaid(true)
+      onUnsavedPayment?.(true)
     }
     return done
   }

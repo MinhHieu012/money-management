@@ -59,13 +59,13 @@ beforeEach(() => {
 
 afterEach(() => jest.restoreAllMocks())
 
-async function renderPay(onSaved = jest.fn()) {
+async function renderPay(onSaved = jest.fn(), onUnsavedPayment = jest.fn()) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
   await render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <OverlayHost>
-          <PayQr onSaved={onSaved} />
+          <PayQr onSaved={onSaved} onUnsavedPayment={onUnsavedPayment} />
         </OverlayHost>
       </ThemeProvider>
     </QueryClientProvider>,
@@ -201,21 +201,25 @@ describe('PayQr', () => {
     await api('/accounts', { method: 'POST', body: { name: 'Bank', type: 'BANK', openingBalance: 1_000_000 } })
     const { id } = await api<{ id: number }>('/accounts', { method: 'POST', body: { name: 'Empty', type: 'E_WALLET', openingBalance: 0 } })
     setPref('qrAccountId', String(id))
-    const onSaved = await renderPay()
+    const onUnsavedPayment = jest.fn()
+    const onSaved = await renderPay(jest.fn(), onUnsavedPayment)
     await scanAndTransfer()
     await comeBack()
     await fireEvent.press(await screen.findByText('Transferred'))
 
-    // The account the app tracks holds less than was sent: the API refuses the expense.
+    // The account the app tracks holds less than was sent: the API refuses the expense,
+    // and the screen is told the money left without a record, so it can hold the person there.
     expect(await screen.findByText(/"Empty"/)).toBeTruthy()
     await waitFor(() => expect(screen.queryByText('Transfer')).toBeNull())
     expect(await savedTransactions()).toHaveLength(0)
+    expect(onUnsavedPayment).toHaveBeenLastCalledWith(true)
 
     await fireEvent.press(screen.getByLabelText('Bank'))
     await fireEvent.press(screen.getByText('Save transaction'))
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     expect(Linking.openURL).toHaveBeenCalledTimes(1)
     expect(await savedTransactions()).toHaveLength(1)
+    expect(onUnsavedPayment).toHaveBeenLastCalledWith(false)
   })
 
   it('says why a code is refused and scans again', async () => {

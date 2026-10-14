@@ -133,5 +133,7 @@ export default {
     doneMessage: 'The transaction is saved only once the money has been sent.',
     done: 'Transferred',
     notYet: 'Not yet',
+    unsavedTitle: 'Leave without saving the expense?',
+    unsavedMessage: 'The money was sent, but the expense is not saved yet. Leaving drops it.',
   },
 }
