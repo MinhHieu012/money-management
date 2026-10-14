@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -61,6 +62,8 @@ export interface TransactionFormProps {
   submitLabel?: string
   /** Locks the save button while the screen still needs something */
   submitDisabled?: boolean
+  /** Shown above the fields, inside the form's scroll */
+  header?: ReactNode
 }
 
 export function TransactionForm(props: TransactionFormProps) {
@@ -104,6 +107,7 @@ function LoadedForm({
   beforeSave,
   submitLabel,
   submitDisabled,
+  header,
   categories,
   methods,
   accounts,
@@ -173,6 +177,7 @@ function LoadedForm({
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: c.bg }]}>
       <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {header}
         <Controller
           control={control}
           name="type"

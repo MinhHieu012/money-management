@@ -18,6 +18,15 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   default: () => null,
   DateTimePickerAndroid: { open: jest.fn() },
 }))
+// The camera is a view whose scan handler a test calls through its props (testID "camera").
+jest.mock('expo-camera', () => {
+  const { createElement } = require('react')
+  const { View } = require('react-native')
+  return {
+    CameraView: (props: object) => createElement(View, { testID: 'camera', ...props }),
+    useCameraPermissions: jest.fn(() => [{ granted: true, canAskAgain: true }, jest.fn()]),
+  }
+})
 
 // Every test reads text in English, with the device's saved preferences empty.
 require('./src/i18n').initI18n()

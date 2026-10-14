@@ -39,6 +39,14 @@
       "expo-notifications",
       "expo-sqlite",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera reads the QR code of a payment.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {

@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
-import { ArrowLeftRight, Bell, ChartColumn, Ellipsis, House, Wallet } from '@/components/icons'
+import { ArrowLeftRight, Bell, ChartColumn, Ellipsis, House, ScanQrCode, Wallet } from '@/components/icons'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -33,6 +33,22 @@ function NotificationBell() {
 
 const bell = () => <NotificationBell />
 
+/** The dashboard's header also opens the QR payment scanner. */
+function ScanAndBell() {
+  const { t } = useTranslation()
+  const { c } = useTheme()
+  return (
+    <View style={styles.actions}>
+      <IconButton label={t('m.qr.title')} onPress={() => router.push('/pay-qr')}>
+        <ScanQrCode size={22} color={c.fg} />
+      </IconButton>
+      <NotificationBell />
+    </View>
+  )
+}
+
+const scanAndBell = () => <ScanAndBell />
+
 export default function TabsLayout() {
   const { t } = useTranslation()
   const { c } = useTheme()
@@ -58,6 +74,7 @@ export default function TabsLayout() {
         options={{
           title: t('dashboard.title'),
           tabBarLabel: t('m.nav.home'),
+          headerRight: scanAndBell,
           tabBarIcon: ({ color, size }) => <House color={color} size={size} />,
         }}
       />
@@ -82,6 +99,7 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', alignItems: 'center' },
   bell: { marginRight: 8 },
   badge: { position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
 })

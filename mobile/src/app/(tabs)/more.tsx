@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router'
 import { router } from 'expo-router'
 import type { LucideIcon } from 'lucide-react-native'
-import { BellRing, ChevronRight, Database, Landmark, Settings, Tags, Target, Wallet } from '@/components/icons'
+import { BellRing, ChevronRight, Database, Landmark, ScanQrCode, Settings, Tags, Target, Wallet } from '@/components/icons'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Card, Screen, T } from '../../components/ui'
@@ -13,6 +13,7 @@ export default function MoreScreen() {
   const { t } = useTranslation()
   const { c } = useTheme()
   const items: { href: Href; label: string; description: string; Icon: LucideIcon }[] = [
+    { href: '/pay-qr', label: t('m.qr.title'), description: t('m.qr.description'), Icon: ScanQrCode },
     { href: '/categories', label: t('nav.categories'), description: t('categories.description'), Icon: Tags },
     { href: '/accounts', label: t('accounts.title'), description: t('accounts.description'), Icon: Wallet },
     { href: '/goals', label: t('goals.title'), description: t('goals.description'), Icon: Target },
