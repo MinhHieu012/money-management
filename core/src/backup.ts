@@ -244,7 +244,13 @@ function planMerge(data: Data, file: BackupData): Plan {
     const differs = existing !== undefined && (existing.type !== account.type || existing.openingBalance !== account.openingBalance)
     if (settle('accounts', existing !== undefined, differs)) plan.accounts.push(account)
   }
-  const accountRef = (id: number) => plan.accountIds.get(id) ?? NEW
+  // Unlike a category, an account that is not here yet can still be told from another one that is not.
+  const accountRef = (id: number) => plan.accountIds.get(id) ?? `new ${id}`
+  // The account each side falls back to: a transaction of the file that names none goes to the default
+  // here, and when the file brings the first accounts, the ones here go to the default it brings.
+  const defaultHere = data.accounts.find((a) => a.isDefault)?.id ?? null
+  const defaultOfFile = file.accounts.find((a) => a.isDefault)
+  const adopted = defaultHere ?? (defaultOfFile ? accountRef(defaultOfFile.id) : null)
 
   const transfers = tallyOf(data.transfers.map(transferKey))
   for (const transfer of file.transfers) {
@@ -252,9 +258,14 @@ function planMerge(data: Data, file: BackupData): Plan {
     if (settle('transfers', take(transfers, key))) plan.transfers.push(transfer)
   }
 
-  const transactions = tallyOf(live(data).map(transactionKey))
+  const transactions = tallyOf(live(data).map((x) => transactionKey({ ...x, accountId: x.accountId ?? adopted })))
   for (const transaction of file.transactions) {
-    const key = transactionKey({ ...transaction, categoryId: categoryRef(transaction.categoryId), paymentMethodId: methodRef(transaction.paymentMethodId) })
+    const key = transactionKey({
+      ...transaction,
+      categoryId: categoryRef(transaction.categoryId),
+      paymentMethodId: methodRef(transaction.paymentMethodId),
+      accountId: transaction.accountId === null ? defaultHere : accountRef(transaction.accountId),
+    })
     if (settle('transactions', take(transactions, key))) plan.transactions.push(transaction)
   }
 

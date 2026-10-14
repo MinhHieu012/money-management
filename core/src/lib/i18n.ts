@@ -76,6 +76,7 @@ const vi = {
   excelCategoryArchived:
     'Danh mục "{name}" đã được lưu trữ. Hãy khôi phục danh mục trước khi nhập.',
   excelPaymentMethodNotFound: 'Không tìm thấy phương thức thanh toán "{name}"',
+  excelAccountNotFound: 'Không tìm thấy tài khoản "{name}"',
   excelNameTooLong: 'Tên "{name}" dài quá 50 ký tự',
   excelNoteTooLong: 'Ghi chú dài quá 255 ký tự',
   excelDuplicateExisting: 'Trùng với một giao dịch đã có',
@@ -198,6 +199,7 @@ const en: Record<MessageKey, Message> = {
   excelCategoryArchived:
     'Category "{name}" is archived. Restore it before importing.',
   excelPaymentMethodNotFound: 'No payment method named "{name}" was found',
+  excelAccountNotFound: 'No account named "{name}" was found',
   excelNameTooLong: 'The name "{name}" is longer than 50 characters',
   excelNoteTooLong: 'The note is longer than 255 characters',
   excelDuplicateExisting: 'Same as a transaction that already exists',

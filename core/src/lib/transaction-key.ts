@@ -6,6 +6,8 @@ interface TransactionIdentity {
   categoryId: number | string;
   paymentMethodId: number | string;
   note: string | null;
+  /** null while there is no account */
+  accountId: number | string | null;
 }
 
 /**
@@ -21,5 +23,6 @@ export function transactionKey(t: TransactionIdentity): string {
     t.categoryId,
     t.paymentMethodId,
     t.note ?? '',
+    t.accountId ?? '',
   ].join('\u0001');
 }

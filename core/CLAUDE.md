@@ -12,9 +12,10 @@ Core has no tooling of its own. Its tests run with the web app's Vitest: `npm te
 - `src/store.ts`: the shape of the data (`Data`), the first-start seed, the `Persistence` interface each app implements (IndexedDB in `frontend/src/api/local.ts`, SQLite in `mobile/src/lib/persistence.ts`).
 - `src/handlers.ts`: categories, payment methods, transactions, statistics, budgets, reminders, notifications, settings.
 - `src/goals.ts`: savings goals and the contributions made to them.
+- `src/accounts.ts`: accounts, the default account, transfers between accounts, and the overdraft rule.
 - `src/excel.ts`, `src/backup.ts`: the `/data/*` endpoints.
 - `src/http.ts`: `HttpError`, and the rules that check a request's body and query.
-- `src/lib/`: pure logic with its unit tests. `i18n.ts` (every message the API writes, in Vietnamese and English), `date.util.ts`, `money.util.ts`, `text.util.ts`, `constants.ts`, `budget-progress.ts`, `goal-progress.ts`, `due.ts` (which notifications are due), `backup-format.ts` (the backup file and its checks), `excel-cells.ts` (reading cells, building sheets), `transaction-key.ts`.
+- `src/lib/`: pure logic with its unit tests. `i18n.ts` (every message the API writes, in Vietnamese and English), `date.util.ts`, `money.util.ts`, `text.util.ts`, `constants.ts`, `budget-progress.ts`, `goal-progress.ts`, `account-balance.ts`, `due.ts` (which notifications are due), `backup-format.ts` (the backup file and its checks), `excel-cells.ts` (reading cells, building sheets), `transaction-key.ts`.
 - `src/api.test.ts` and `src/__fixtures__/backend-answers.json`: the reference suite, see Tests.
 
 The files in `src/lib/` came from the NestJS backend this project used to have and keep its formatting (semicolons, 80 columns). The rest of core follows the web app's style.
@@ -30,6 +31,14 @@ The files in `src/lib/` came from the NestJS backend this project used to have a
 - Do date arithmetic with `lib/date.util.ts`. Do not build `Date` objects from these strings elsewhere.
 - Endpoints that depend on "now" (`/notifications`) take the `date` and `time` from the request and only fall back to the clock.
 
+**Accounts**
+- There may be no account at all. Then the app answers as it did before accounts: a transaction has no `account`, Excel files have no account column. Keep it that way; it is also why the recorded answers in `api.test.ts` did not change.
+- Once an account exists, every transaction has an `accountId` and exactly one account `isDefault`. Whatever arrives without an account (a request, an Excel row, a bank draft, an older backup) goes to the default: resolve it with `accountFor()`, never write `null`.
+- The first account takes over the transactions and `settings.openingBalance` there were. Deleting an account gives what it held to the default; deleting the last one goes back to no account.
+- A transfer is never income or an expense: no total, statistic or budget reads `transfers`. Only `lib/account-balance.ts` does.
+- No write may push an account below zero. That is checked in one place, in `index.ts` after the handler ran (`assertNoOverdraft`), so a new handler needs nothing. A route that moves no money in or out of the app (creating or deleting an account, a restore) is declared `unchecked`.
+- A goal contribution with a `transferId` owns that transfer: change both in `goals.ts`; `accounts.ts` refuses to change such a transfer on its own.
+
 **Requests**
 - Every body and query is checked with `parse()` from `http.ts`: a value that breaks its rule, or a field the endpoint does not know, is a 400. Path ids go through the route table.
 - Refuse with `fail(status, t('key'))`. The text comes from `lib/i18n.ts`; add it there in Vietnamese and English. The language of each request is set by `index.ts` from `request.language`.
@@ -42,7 +51,7 @@ The files in `src/lib/` came from the NestJS backend this project used to have a
 - Transactions are soft-deleted (`deletedAt`). Every read and every total must skip deleted ones.
 - A category's type never changes. A transaction's category must have the same type. Deleting a category that still has live transactions is a 409 with `transactionCount`; the caller archives it or passes `reassignTo`.
 - A goal contribution is not a transaction: it never enters the balance, the statistics or a budget. A goal's progress (`lib/goal-progress.ts`) is worked out on each read from its contributions and the `date` of the request, never stored. Deleting a goal deletes its contributions.
-- There is no database enforcing constraints: uniqueness (category type + name, one budget per month and scope, goal name) and what happens to the records that point at a deleted one are written out in the handlers. Keep them there when adding a relation.
+- There is no database enforcing constraints: uniqueness (category type + name, one budget per month and scope, goal name, account name) and what happens to the records that point at a deleted one are written out in the handlers. Keep them there when adding a relation.
 - `ponytail:` the whole data set is in memory and saved as one value per write (see `store.ts`). That is the ceiling to lift first if the data ever outgrows one person's records.
 - Changing the stored shape means bumping `Data.schema` and upgrading older saves in `load()`.
 

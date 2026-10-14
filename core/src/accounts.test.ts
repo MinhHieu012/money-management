@@ -1,3 +1,4 @@
+import * as ExcelJS from 'exceljs'
 import { describe, expect, it } from 'vitest'
 import type { Data, LocalRequest } from './index'
 import { createLocalApi } from './index'
@@ -527,5 +528,119 @@ describe('deleting an account', () => {
     await api.ask('POST', '/accounts', { body: { name: 'Mới', type: 'BANK', openingBalance: 500_000, isDefault: true } })
     expect((await api.ask('DELETE', '/accounts/1')).status).toBe(204)
     expect(await balances(api)).toEqual({ Mới: 300_000 })
+  })
+})
+
+describe('accounts in Excel files and in batches', () => {
+  /** The same API with the Excel library the apps hand in. */
+  function withExcel() {
+    let saved: Data | null = null
+    const api = createLocalApi({
+      persistence: { load: async () => saved, save: async (data) => void (saved = data) },
+      loadExcel: () => Promise.resolve(ExcelJS),
+    })
+    const ask = async (method: LocalRequest['method'], path: string, extra: Partial<LocalRequest> = {}) => {
+      const answer = await api.request({ method, path, ...extra })
+      return { status: answer.status, body: answer.body as Record<string, any>, file: answer.file }
+    }
+    return { ask, saved: () => saved }
+  }
+
+  async function sheets(file: Uint8Array) {
+    const book = new ExcelJS.Workbook()
+    await book.xlsx.load(file as unknown as ArrayBuffer)
+    return Object.fromEntries(book.worksheets.map((sheet) => [sheet.name, (sheet.getSheetValues() as unknown[][]).filter(Boolean).map((row) => row.slice(1))]))
+  }
+
+  async function workbook(rows: unknown[][]) {
+    const book = new ExcelJS.Workbook()
+    book.addWorksheet('Transactions').addRows(rows)
+    return new Uint8Array(await book.xlsx.writeBuffer())
+  }
+  const HEADER = ['Type', 'Amount', 'Category', 'Date', 'Time', 'Payment Method', 'Note']
+  const row = (amount: number, note: string, account?: string) => ['EXPENSE', amount, 'Ăn uống', '2026-10-03', null, 'Tiền mặt', note, ...(account === undefined ? [] : [account])]
+
+  async function twoAccountsWithExcel() {
+    const api = withExcel()
+    await api.ask('POST', '/accounts', { body: { name: 'Ngân hàng', type: 'BANK', openingBalance: 1_000_000 } })
+    await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'E_WALLET', openingBalance: 100_000 } })
+    return api
+  }
+
+  it('exports no account column while there is no account', async () => {
+    const api = withExcel()
+    await api.ask('POST', '/transactions', { body: expense(100) })
+    const file = await sheets((await api.ask('GET', '/data/excel/export', { params: { scope: 'all' } })).file!.bytes)
+    expect(file.Transactions[0]).toEqual(HEADER)
+    expect(Object.keys(file)).toEqual(['Transactions', 'Categories', 'Payment Methods', 'Budgets', 'Reminders'])
+    expect((await sheets((await api.ask('GET', '/data/excel/template')).file!.bytes)).Transactions[0]).toEqual(HEADER)
+  })
+
+  it('exports the account of each transaction, the accounts and the transfers', async () => {
+    const api = await twoAccountsWithExcel()
+    await api.ask('POST', '/transactions', { body: expense(5_000, 2, { note: 'Cà phê' }) })
+    await api.ask('POST', '/transfers', { body: { fromAccountId: 1, toAccountId: 2, amount: 200_000, date: '2026-10-05', note: 'Nạp ví' } })
+    const file = await sheets((await api.ask('GET', '/data/excel/export', { params: { scope: 'all' } })).file!.bytes)
+    expect(file.Transactions).toEqual([[...HEADER, 'Account'], ['EXPENSE', 5_000, 'Ăn uống', '2026-10-01', undefined, 'Tiền mặt', 'Cà phê', 'Ví']])
+    expect(file.Accounts.slice(1)).toEqual([
+      ['Ngân hàng', 'BANK', 1_000_000, true],
+      ['Ví', 'E_WALLET', 100_000, false],
+    ])
+    expect(file.Transfers.slice(1)).toEqual([['2026-10-05', 'Ngân hàng', 'Ví', 200_000, 'Nạp ví']])
+    expect((await sheets((await api.ask('GET', '/data/excel/template')).file!.bytes)).Transactions[0]).toEqual([...HEADER, 'Account'])
+  })
+
+  it('imports each row into the account it names, or into the default', async () => {
+    const api = await twoAccountsWithExcel()
+    const file = await workbook([[...HEADER, 'Tài khoản'], row(1_000, 'Không ghi tài khoản', ''), row(2_000, 'Vào ví', 'ví'), row(3_000, 'Tên lạ', 'Két sắt')])
+
+    const preview = await api.ask('POST', '/data/excel/preview', { file })
+    expect(preview.body).toMatchObject({ total: 3, toImport: 2, errors: 1 })
+    expect(preview.body.issues[0].messages).toEqual(['Không tìm thấy tài khoản "Két sắt"'])
+    expect((await api.ask('POST', '/data/excel/import', { file })).body.imported).toBe(2)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 999_000, Ví: 98_000 })
+
+    // A file without the column is complete: its rows go to the default account.
+    await api.ask('POST', '/data/excel/import', { file: await workbook([HEADER, row(4_000, 'File cũ')]) })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 995_000, Ví: 98_000 })
+  })
+
+  it('takes the same row in another account for another transaction, and its own export for nothing new', async () => {
+    const api = await twoAccountsWithExcel()
+    await api.ask('POST', '/data/excel/import', { file: await workbook([[...HEADER, 'Account'], row(1_000, 'Cà phê', 'Ví')]) })
+    const again = await api.ask('POST', '/data/excel/preview', { file: await workbook([[...HEADER, 'Account'], row(1_000, 'Cà phê', 'Ví'), row(1_000, 'Cà phê', 'Ngân hàng')]) })
+    expect(again.body).toMatchObject({ duplicates: 1, toImport: 1 })
+
+    const exportedFile = (await api.ask('GET', '/data/excel/export')).file!.bytes
+    expect((await api.ask('POST', '/data/excel/preview', { file: exportedFile })).body).toMatchObject({ total: 1, duplicates: 1, toImport: 0 })
+  })
+
+  it('refuses an account column while the app has no account', async () => {
+    const api = withExcel()
+    const preview = await api.ask('POST', '/data/excel/preview', { file: await workbook([[...HEADER, 'Account'], row(1_000, 'Cà phê', 'Ví'), row(2_000, 'Trà', '')]) })
+    expect(preview.body).toMatchObject({ errors: 1, toImport: 1 })
+  })
+
+  it('imports nothing of a file that empties an account', async () => {
+    const api = await twoAccountsWithExcel()
+    const answer = await api.ask('POST', '/data/excel/import', { file: await workbook([[...HEADER, 'Account'], row(60_000, 'Một', 'Ví'), row(60_000, 'Hai', 'Ví')]) })
+    expect(answer.status).toBe(409)
+    expect(answer.body.message).toContain('Ví')
+    expect((await api.ask('GET', '/transactions')).body.meta.total).toBe(0)
+  })
+
+  it('saves each row of a batch in the account it names', async () => {
+    const api = await bankAndWallet()
+    const batch = await api.ask('POST', '/transactions/bulk', { body: { items: [expense(1_000, 2), expense(2_000)] } })
+    expect(batch.status).toBe(201)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_998_000, Ví: 299_000 })
+  })
+
+  it('does not double a transaction that is here when a merged file brings the first accounts', async () => {
+    const api = apiOn()
+    await api.ask('POST', '/transactions', { body: { ...expense(10), date: '2026-10-03', note: 'Trà đá' } })
+    const file = await fileWith({ accounts: [account(6, 'Ví', true), account(9, 'Ngân hàng')], transactions: [spent(1, 6, 10, 'Trà đá'), spent(2, 9, 10, 'Trà đá')] })
+    expect((await restore(api, file, 'merge')).body.counts.transactions).toMatchObject({ add: 1, skip: 1 })
+    expect((await exported(api)).data.transactions).toHaveLength(2)
   })
 })
