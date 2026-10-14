@@ -37,6 +37,12 @@ const vi = {
     'Số dư ban đầu giờ được đặt trên từng tài khoản.',
   transferNotFound: 'Không tìm thấy lần chuyển tiền',
   transferSameAccount: 'Tài khoản nguồn và tài khoản đích phải khác nhau',
+  goalAccountRequired: 'Hãy chọn tài khoản giữ tiền của mục tiêu',
+  goalHasNoAccount:
+    'Mục tiêu này chưa có tài khoản, nên đóng góp không chuyển tiền từ tài khoản nào',
+  contributionSourceRequired: 'Hãy chọn tài khoản nguồn của lần đóng góp',
+  transferOwnedByGoal:
+    'Lần chuyển tiền này thuộc một lần đóng góp cho mục tiêu. Hãy sửa hoặc xóa lần đóng góp đó.',
   reminderNotFound: 'Không tìm thấy nhắc nhở',
   reminderDailyNeedsTime: 'Nhắc nhở hằng ngày cần có giờ nhắc',
   reminderRecurringNeedsFields:
@@ -153,6 +159,12 @@ const en: Record<MessageKey, Message> = {
     'The opening balance is now set on each account.',
   transferNotFound: 'Transfer not found',
   transferSameAccount: 'The two accounts must be different',
+  goalAccountRequired: 'Choose the account that keeps the money of the goal',
+  goalHasNoAccount:
+    'This goal has no account, so a contribution to it moves no money from one',
+  contributionSourceRequired: 'Choose the account the contribution comes from',
+  transferOwnedByGoal:
+    'This transfer belongs to a goal contribution. Change or delete that contribution instead.',
   reminderNotFound: 'Reminder not found',
   reminderDailyNeedsTime: 'A daily reminder needs a time',
   reminderRecurringNeedsFields:

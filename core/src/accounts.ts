@@ -167,6 +167,11 @@ function transferById(data: Data, transferId: number): TransferRow {
   return transfer
 }
 
+/** A transfer a goal contribution made is changed through that contribution, so the two never disagree. */
+function assertOwnsItself(data: Data, transferId: number) {
+  if (data.goalContributions.some((c) => c.transferId === transferId)) throw fail(409, t('transferOwnedByGoal'))
+}
+
 function checkEnds(data: Data, fromAccountId: number, toAccountId: number) {
   for (const accountId of [fromAccountId, toAccountId]) accountFor(data, accountId)
   if (fromAccountId === toAccountId) throw fail(400, t('transferSameAccount'))
@@ -203,6 +208,7 @@ export function updateTransfer(data: Data, transferId: number, body: unknown) {
     note: transferFields.note,
   })
   const transfer = transferById(data, transferId)
+  assertOwnsItself(data, transferId)
   const fromAccountId = input.fromAccountId ?? transfer.fromAccountId
   const toAccountId = input.toAccountId ?? transfer.toAccountId
   checkEnds(data, fromAccountId, toAccountId)
@@ -220,5 +226,6 @@ export function updateTransfer(data: Data, transferId: number, body: unknown) {
 
 export function removeTransfer(data: Data, transferId: number) {
   transferById(data, transferId)
+  assertOwnsItself(data, transferId)
   data.transfers = data.transfers.filter((x) => x.id !== transferId)
 }
