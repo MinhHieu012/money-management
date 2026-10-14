@@ -7,6 +7,7 @@ import { percentOf } from './lib/money.util'
 import { normalizeText } from './lib/text.util'
 import { budgetNotifications, reminderNotifications } from './lib/due'
 import { blankToNull, bool, fail, flag, HttpError, int, listOf, localDate, matching, month, oneOf, optional, parse, text, time } from './http'
+import { accountFor, accountRef } from './accounts'
 import type { BudgetRow, CategoryRow, Data, ReminderRow, TransactionRow } from './store'
 import { nextId } from './store'
 
@@ -124,6 +125,7 @@ function transactionDto(data: Data, x: TransactionRow) {
   const category = data.categories.find((c) => c.id === x.categoryId)
   const method = data.paymentMethods.find((m) => m.id === x.paymentMethodId)
   if (!category || !method) throw new Error(`Transaction ${x.id} points at a missing category or payment method`)
+  const account = data.accounts.find((a) => a.id === x.accountId)
   return {
     id: x.id,
     type: x.type,
@@ -133,6 +135,8 @@ function transactionDto(data: Data, x: TransactionRow) {
     note: x.note,
     category: categoryRef(category),
     paymentMethod: { id: method.id, name: method.name, icon: method.icon },
+    // Only when it has one: without accounts the answer is the one it always was.
+    ...(account ? { account: accountRef(account) } : {}),
     createdAt: x.createdAt,
     updatedAt: x.updatedAt,
   }
@@ -144,6 +148,7 @@ const filterFields = {
   type: optional(oneOf(TRANSACTION_TYPES)),
   categoryId: optional(id),
   paymentMethodId: optional(id),
+  accountId: optional(id),
   q: optional(text(0, 100)),
   sort: optional(oneOf(SORTS)),
 }
@@ -171,6 +176,7 @@ export function matchingTransactions(data: Data, filter: TransactionFilter): Tra
         (!filter.type || x.type === filter.type) &&
         (filter.categoryId == null || x.categoryId === filter.categoryId) &&
         (filter.paymentMethodId == null || x.paymentMethodId === filter.paymentMethodId) &&
+        (filter.accountId == null || x.accountId === filter.accountId) &&
         (!filter.from || x.date >= filter.from) &&
         (!filter.to || x.date <= filter.to) &&
         (!q || normalizeText(x.note).includes(q) || categoryIds.has(x.categoryId)),
@@ -216,23 +222,26 @@ const transactionFields = {
   amount,
   categoryId: id,
   paymentMethodId: id,
+  accountId: optional(id),
   date: localDate,
   time: blankToNull(time),
   note: blankToNull(text(1, 255)),
 }
 
-/** The fields of a new transaction, checked; refuses with the reason when one is not valid. */
+/**
+ * The fields of a new transaction, checked; refuses with the reason when one is not valid.
+ * One that names no account goes to the default account.
+ */
 export function checkedTransaction(data: Data, body: unknown) {
   const input = parse(body, transactionFields)
   assertReferences(data, input.type, input.categoryId, input.paymentMethodId)
-  return input
+  return { ...input, accountId: accountFor(data, input.accountId) }
 }
 
 export function insertTransaction(data: Data, input: ReturnType<typeof checkedTransaction>): TransactionRow {
   const transaction: TransactionRow = {
     id: nextId(data, 'transactions'),
     ...input,
-    accountId: null,
     time: input.time ?? null,
     note: input.note ?? null,
     deletedAt: null,
@@ -251,6 +260,7 @@ export function updateTransaction(data: Data, transactionId: number, body: unkno
     amount: optional(amount),
     categoryId: optional(id),
     paymentMethodId: optional(id),
+    accountId: optional(id),
     date: optional(localDate),
     time: transactionFields.time,
     note: transactionFields.note,
@@ -261,11 +271,13 @@ export function updateTransaction(data: Data, transactionId: number, body: unkno
   const paymentMethodId = input.paymentMethodId ?? current.paymentMethodId
   // Editing other fields of a transaction in an archived category stays allowed.
   assertReferences(data, type, categoryId, paymentMethodId, categoryId === current.categoryId)
+  const accountId = input.accountId == null ? current.accountId : accountFor(data, input.accountId)
 
   Object.assign(current, {
     type,
     categoryId,
     paymentMethodId,
+    accountId,
     amount: input.amount ?? current.amount,
     date: input.date ?? current.date,
     // Undefined keeps the value; null clears it.
@@ -338,12 +350,14 @@ export function summary(data: Data, query: unknown) {
 }
 
 /**
- * Income and expense of every transaction ever recorded, and the money there is now: the
- * opening balance plus what came in, minus what went out.
+ * Income and expense of every transaction ever recorded, and the money there is now: what
+ * was there to begin with (in the accounts once there are any) plus what came in, minus
+ * what went out. Transfers move money between accounts and change none of this.
  */
 export function balance(data: Data) {
   const all = totals(data.transactions.filter((x) => x.deletedAt === null))
-  return { ...all, balance: data.settings.openingBalance + all.balance }
+  const opening = data.accounts.reduce((sum, account) => sum + account.openingBalance, data.settings.openingBalance)
+  return { ...all, balance: opening + all.balance }
 }
 
 /** Totals per category, largest first, with each category's share of the total. */
@@ -585,6 +599,8 @@ export function updateSettings(data: Data, body: unknown) {
     budgetThresholds: optional(listOf(int(1, 100), 1, 6)),
     openingBalance: optional(int(0, MAX_AMOUNT)),
   })
+  // With accounts, the money there was to begin with is kept on each of them.
+  if (openingBalance != null && data.accounts.length > 0) throw fail(409, t('openingBalanceOnAccounts'))
   if (budgetThresholds) data.settings.budgetThresholds = [...budgetThresholds].sort((a, b) => a - b)
   if (openingBalance != null) data.settings.openingBalance = openingBalance
   return getSettings(data)

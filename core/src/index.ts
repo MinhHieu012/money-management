@@ -1,4 +1,5 @@
 import { parseLanguage, setLanguage } from './lib/i18n'
+import * as accounts from './accounts'
 import * as backup from './backup'
 import * as bankNotifications from './bank-notifications'
 import type { ExcelModule, FileResult } from './excel'
@@ -65,6 +66,8 @@ interface Route {
   pattern: RegExp
   /** Changes data: runs on a draft that is saved and kept only if the handler succeeds */
   write?: boolean
+  /** A write that may leave an account lower than it was and below zero: it moves no money in or out of the app */
+  unchecked?: boolean
   run: (context: Context) => Result | Promise<Result>
 }
 
@@ -77,6 +80,7 @@ function route(method: Route['method'], path: string, run: Route['run'], write =
 }
 const read = (path: string, run: Route['run']) => route('GET', path, run)
 const write = (method: Route['method'], path: string, run: Route['run']) => route(method, path, run, true)
+const unchecked = (method: Route['method'], path: string, run: Route['run']): Route => ({ ...write(method, path, run), unchecked: true })
 
 const ROUTES: Route[] = [
   read('/categories', (c) => json(handlers.listCategories(c.data, c.query))),
@@ -117,6 +121,18 @@ const ROUTES: Route[] = [
   write('PATCH', '/goals/:id/contributions/:id', (c) => json(goals.updateContribution(c.data, c.ids[0], c.ids[1], c.body))),
   write('DELETE', '/goals/:id/contributions/:id', (c) => (goals.removeContribution(c.data, c.ids[0], c.ids[1]), empty)),
 
+  // Creating an account (the first one takes whatever balance there was) and deleting one
+  // (its money goes to the default account) change no total, so they are not held to the overdraft rule.
+  read('/accounts', (c) => json(accounts.listAccounts(c.data))),
+  unchecked('POST', '/accounts', (c) => json(accounts.createAccount(c.data, c.body), 201)),
+  write('PATCH', '/accounts/:id', (c) => json(accounts.updateAccount(c.data, c.ids[0], c.body))),
+  unchecked('DELETE', '/accounts/:id', (c) => (accounts.removeAccount(c.data, c.ids[0]), empty)),
+
+  read('/transfers', (c) => json(accounts.listTransfers(c.data, c.query))),
+  write('POST', '/transfers', (c) => json(accounts.createTransfer(c.data, c.body), 201)),
+  write('PATCH', '/transfers/:id', (c) => json(accounts.updateTransfer(c.data, c.ids[0], c.body))),
+  write('DELETE', '/transfers/:id', (c) => (accounts.removeTransfer(c.data, c.ids[0]), empty)),
+
   read('/reminders', (c) => json(handlers.listReminders(c.data))),
   write('POST', '/reminders', (c) => json(handlers.createReminder(c.data, c.body), 201)),
   write('PATCH', '/reminders/:id', (c) => json(handlers.updateReminder(c.data, c.ids[0], c.body))),
@@ -137,7 +153,8 @@ const ROUTES: Route[] = [
   route('POST', '/data/excel/errors', async (c) => ({ file: await excel.errorFile(await c.excel(), c.data, c.query, c.file) })),
   read('/data/backup', (c) => ({ file: backup.backupFile(c.data) })),
   route('POST', '/data/backup/preview', (c) => json(backup.previewRestore(c.data, c.query, c.file))),
-  write('POST', '/data/backup/restore', (c) => json(backup.restore(c.data, c.query, c.file))),
+  // A restore brings back what a file holds, as it is.
+  unchecked('POST', '/data/backup/restore', (c) => json(backup.restore(c.data, c.query, c.file))),
 ]
 
 export interface LocalApi {
@@ -179,6 +196,8 @@ export function createLocalApi({ persistence, loadExcel }: LocalApiOptions): Loc
           ids: match.slice(1).map(idOf),
           excel: loadExcel,
         })
+        // The one place that keeps every account at zero or above, whatever the write was.
+        if (candidate.write && !candidate.unchecked) accounts.assertNoOverdraft(current, working)
         if (candidate.write) {
           // Saved first: what the app shows as done is on disk.
           await persistence.save(working)

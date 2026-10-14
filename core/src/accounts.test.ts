@@ -243,3 +243,289 @@ describe('accounts in the stored data and the backup file', () => {
     expect((await exported(api)).data.accounts).toEqual([])
   })
 })
+
+const income = (amount: number, accountId?: number, extra: object = {}) => ({
+  type: 'INCOME',
+  amount,
+  categoryId: 10,
+  paymentMethodId: 1,
+  date: '2026-10-01',
+  ...(accountId === undefined ? {} : { accountId }),
+  ...extra,
+})
+const expense = (amount: number, accountId?: number, extra: object = {}) => ({ ...income(amount, accountId, extra), type: 'EXPENSE', categoryId: 1 })
+
+const balances = async ({ ask }: Api): Promise<Record<string, number>> =>
+  Object.fromEntries(((await ask('GET', '/accounts')).body as unknown as { name: string; balance: number }[]).map((a) => [a.name, a.balance]))
+const total = async ({ ask }: Api) => (await ask('GET', '/statistics/balance')).body.balance as number
+const october = { params: { from: '2026-10-01', to: '2026-10-31' } }
+
+/** A bank account (default, id 1) holding 4,000,000 and a wallet (id 2) holding 300,000. */
+async function bankAndWallet() {
+  const api = apiOn()
+  await api.ask('POST', '/accounts', { body: { name: 'Ngân hàng', type: 'BANK', openingBalance: 4_000_000 } })
+  await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'E_WALLET', openingBalance: 300_000 } })
+  return api
+}
+
+describe('accounts and the default account', () => {
+  it('gives everything there was to the first account, which becomes the default', async () => {
+    const api = apiOn()
+    await api.ask('PATCH', '/settings', { body: { openingBalance: 1_000_000 } })
+    await api.ask('POST', '/transactions', { body: income(5_000_000) })
+    await api.ask('POST', '/transactions', { body: expense(2_000_000) })
+    expect(await total(api)).toBe(4_000_000)
+    // Without accounts the answers are what they always were.
+    expect((await api.ask('GET', '/transactions')).body.data[0]).not.toHaveProperty('account')
+    expect((await api.ask('GET', '/accounts')).body).toEqual([])
+
+    const created = await api.ask('POST', '/accounts', { body: { name: ' Ngân hàng ', type: 'BANK' } })
+    expect(created.status).toBe(201)
+    expect((await api.ask('GET', '/accounts')).body).toEqual([
+      { id: 1, name: 'Ngân hàng', type: 'BANK', openingBalance: 1_000_000, isDefault: true, balance: 4_000_000 },
+    ])
+    expect(await total(api)).toBe(4_000_000)
+    expect((await api.ask('GET', '/settings')).body.openingBalance).toBe(0)
+    const listed = (await api.ask('GET', '/transactions')).body.data as { account: object }[]
+    expect(listed.map((x) => x.account)).toEqual([
+      { id: 1, name: 'Ngân hàng', type: 'BANK' },
+      { id: 1, name: 'Ngân hàng', type: 'BANK' },
+    ])
+  })
+
+  it('moves the default to the account that asks for it, and moves no transaction', async () => {
+    const api = await bankAndWallet()
+    await api.ask('POST', '/transactions', { body: expense(100) })
+    expect((await api.ask('PATCH', '/accounts/2', { body: { isDefault: true } })).status).toBe(200)
+    const accounts = (await api.ask('GET', '/accounts')).body as unknown as { name: string; isDefault: boolean }[]
+    expect(accounts.map((a) => [a.name, a.isDefault])).toEqual([
+      ['Ví', true],
+      ['Ngân hàng', false],
+    ])
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_999_900, Ví: 300_000 })
+    // What comes without an account now goes to the new default.
+    await api.ask('POST', '/transactions', { body: expense(100) })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_999_900, Ví: 299_900 })
+
+    const third = await api.ask('POST', '/accounts', { body: { name: 'Đầu tư', type: 'INVESTMENT', isDefault: true } })
+    expect(third.body).toMatchObject({ id: 3, isDefault: true })
+    expect(((await api.ask('GET', '/accounts')).body as unknown as { isDefault: boolean }[]).filter((a) => a.isDefault)).toHaveLength(1)
+  })
+
+  it('refuses what is not an account', async () => {
+    const api = await bankAndWallet()
+    expect((await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'CASH' } })).status).toBe(409)
+    expect((await api.ask('PATCH', '/accounts/1', { body: { name: 'Ví' } })).status).toBe(409)
+    expect((await api.ask('PATCH', '/accounts/1', { body: { name: 'Ngân hàng', type: 'SAVINGS' } })).status).toBe(200)
+    expect((await api.ask('PATCH', '/accounts/1', { body: { isDefault: false } })).status).toBe(400)
+    expect((await api.ask('PATCH', '/accounts/9', { body: { name: 'Khác' } })).status).toBe(404)
+    for (const change of [{ type: 'CRYPTO' }, { openingBalance: -1 }, { openingBalance: 1.5 }, { name: ' ' }, { color: 'red' }]) {
+      expect((await api.ask('POST', '/accounts', { body: { name: 'Khác', type: 'CASH', ...change } })).status).toBe(400)
+    }
+    expect((await api.ask('GET', '/accounts')).body).toHaveLength(2)
+  })
+
+  it('puts a transaction in the account it names, or in the default', async () => {
+    const api = await bankAndWallet()
+    expect((await api.ask('POST', '/transactions', { body: expense(1_000) })).body.account).toMatchObject({ name: 'Ngân hàng' })
+    expect((await api.ask('POST', '/transactions', { body: expense(2_000, 2) })).body.account).toMatchObject({ name: 'Ví' })
+    expect((await api.ask('POST', '/transactions', { body: expense(1, 9) })).status).toBe(400)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_999_000, Ví: 298_000 })
+
+    expect((await api.ask('PATCH', '/transactions/1', { body: { accountId: 2 } })).body.account).toMatchObject({ name: 'Ví' })
+    expect((await api.ask('PATCH', '/transactions/1', { body: { note: 'Sửa ghi chú' } })).body.account).toMatchObject({ name: 'Ví' })
+    expect((await api.ask('PATCH', '/transactions/1', { body: { accountId: 9 } })).status).toBe(400)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 4_000_000, Ví: 297_000 })
+
+    const ofWallet = (await api.ask('GET', '/transactions', { params: { accountId: 2 } })).body
+    expect(ofWallet.meta.total).toBe(2)
+    expect((await api.ask('GET', '/transactions', { params: { accountId: 1 } })).body.meta.total).toBe(0)
+  })
+
+  it('takes no account while there is none', async () => {
+    const api = apiOn()
+    expect((await api.ask('POST', '/transactions', { body: expense(100, 1) })).status).toBe(400)
+    expect((await api.ask('POST', '/transactions', { body: expense(100) })).status).toBe(201)
+    expect((await api.ask('GET', '/transactions', { params: { accountId: 1 } })).body.meta.total).toBe(0)
+  })
+
+  it('keeps the opening balance on the accounts once there are any', async () => {
+    const api = await bankAndWallet()
+    expect((await api.ask('PATCH', '/settings', { body: { openingBalance: 5 } })).status).toBe(409)
+    expect((await api.ask('PATCH', '/settings', { body: { budgetThresholds: [50] } })).status).toBe(200)
+    expect((await api.ask('PATCH', '/accounts/2', { body: { openingBalance: 500_000 } })).body).toMatchObject({ openingBalance: 500_000, balance: 500_000 })
+    expect(await total(api)).toBe(4_500_000)
+  })
+})
+
+describe('no account goes below zero', () => {
+  it('refuses spending more than the account holds, and names it', async () => {
+    const api = await bankAndWallet()
+    const refused = await api.ask('POST', '/transactions', { body: expense(500_000, 2) })
+    expect(refused.status).toBe(409)
+    expect(refused.body.message).toContain('Ví')
+    expect((await api.ask('GET', '/transactions')).body.meta.total).toBe(0)
+    expect((await api.ask('POST', '/transactions', { body: expense(300_000, 2) })).status).toBe(201)
+    expect(await balances(api)).toMatchObject({ Ví: 0 })
+  })
+
+  it('refuses every other way of emptying an account', async () => {
+    const api = apiOn()
+    await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'E_WALLET' } })
+    await api.ask('POST', '/accounts', { body: { name: 'Ngân hàng', type: 'BANK', openingBalance: 50_000 } })
+    await api.ask('POST', '/transactions', { body: income(300_000, 1) })
+    await api.ask('POST', '/transactions', { body: expense(100_000, 1) })
+
+    // Taking the income away, raising the expense, moving the income elsewhere, lowering what it opened with.
+    expect((await api.ask('DELETE', '/transactions/1')).status).toBe(409)
+    expect((await api.ask('PATCH', '/transactions/2', { body: { amount: 300_001 } })).status).toBe(409)
+    expect((await api.ask('PATCH', '/transactions/1', { body: { accountId: 2 } })).status).toBe(409)
+    expect((await api.ask('PATCH', '/transactions/1', { body: { amount: 99_999 } })).status).toBe(409)
+    await api.ask('POST', '/transactions', { body: expense(50_000, 2) })
+    expect((await api.ask('PATCH', '/accounts/2', { body: { openingBalance: 49_999 } })).status).toBe(409)
+
+    // Bringing back a deleted expense the account can no longer pay.
+    expect((await api.ask('DELETE', '/transactions/2')).status).toBe(204)
+    expect((await api.ask('POST', '/transactions', { body: expense(250_000, 1) })).status).toBe(201)
+    expect((await api.ask('POST', '/transactions/2/restore')).status).toBe(409)
+    expect(await balances(api)).toEqual({ Ví: 50_000, 'Ngân hàng': 0 })
+  })
+
+  it('saves none of a batch when one row empties an account', async () => {
+    const api = await bankAndWallet()
+    const batch = await api.ask('POST', '/transactions/bulk', { body: { items: [expense(200_000, 2), expense(200_000, 2)] } })
+    expect(batch.status).toBe(409)
+    expect((await api.ask('GET', '/transactions')).body.meta.total).toBe(0)
+  })
+
+  it('lets an account that was already below zero recover, but not sink further', async () => {
+    const api = apiOn()
+    await api.ask('POST', '/transactions', { body: expense(200_000) })
+    expect((await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'CASH' } })).status).toBe(201)
+    expect(await balances(api)).toEqual({ Ví: -200_000 })
+
+    expect((await api.ask('POST', '/transactions', { body: income(50_000) })).status).toBe(201)
+    expect((await api.ask('POST', '/transactions', { body: expense(10_000) })).status).toBe(409)
+    expect(await balances(api)).toEqual({ Ví: -150_000 })
+  })
+})
+
+describe('transfers between accounts', () => {
+  it('moves money without touching income, spending or budgets', async () => {
+    const api = await bankAndWallet()
+    await api.ask('POST', '/transactions', { body: expense(100_000, 1) })
+    await api.ask('POST', '/budgets', { body: { month: '2026-10', amount: 1_000_000 } })
+    const before = [await total(api), (await api.ask('GET', '/statistics/summary', october)).body, (await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body]
+
+    const moved = await api.ask('POST', '/transfers', { body: { fromAccountId: 1, toAccountId: 2, amount: 1_000_000, date: '2026-10-05', note: ' Rút tiền ' } })
+    expect(moved.status).toBe(201)
+    expect(moved.body).toEqual({
+      id: 1,
+      from: { id: 1, name: 'Ngân hàng', type: 'BANK' },
+      to: { id: 2, name: 'Ví', type: 'E_WALLET' },
+      amount: 1_000_000,
+      date: '2026-10-05',
+      note: 'Rút tiền',
+      goal: null,
+    })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 2_900_000, Ví: 1_300_000 })
+    expect([await total(api), (await api.ask('GET', '/statistics/summary', october)).body, (await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body]).toEqual(before)
+    expect((await api.ask('GET', '/transactions')).body.meta.total).toBe(1)
+  })
+
+  it('refuses a transfer the account cannot pay, or that goes nowhere', async () => {
+    const api = await bankAndWallet()
+    const transferOf = (body: object) => api.ask('POST', '/transfers', { body: { fromAccountId: 2, toAccountId: 1, amount: 100, date: '2026-10-05', ...body } })
+    const short = await transferOf({ amount: 5_000_000 })
+    expect(short.status).toBe(409)
+    expect(short.body.message).toContain('Ví')
+    for (const change of [{ toAccountId: 2 }, { amount: 0 }, { amount: 1.5 }, { toAccountId: 9 }, { fromAccountId: 9 }, { date: '2026-02-30' }, { fee: 1 }]) {
+      expect((await transferOf(change)).status).toBe(400)
+    }
+    expect((await api.ask('GET', '/transfers')).body).toEqual([])
+  })
+
+  it('follows a transfer that is changed or deleted', async () => {
+    const api = await bankAndWallet()
+    await api.ask('POST', '/accounts', { body: { name: 'Đầu tư', type: 'INVESTMENT' } })
+    await api.ask('POST', '/transfers', { body: { fromAccountId: 1, toAccountId: 2, amount: 1_000_000, date: '2026-10-05' } })
+
+    expect((await api.ask('PATCH', '/transfers/1', { body: { toAccountId: 3, amount: 500_000 } })).body).toMatchObject({ to: { name: 'Đầu tư' }, amount: 500_000, note: null })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_500_000, Ví: 300_000, 'Đầu tư': 500_000 })
+    expect((await api.ask('PATCH', '/transfers/1', { body: { amount: 4_000_001 } })).status).toBe(409)
+    expect((await api.ask('PATCH', '/transfers/1', { body: { toAccountId: 1 } })).status).toBe(400)
+
+    // The money was spent where it arrived: the transfer cannot be undone any more.
+    await api.ask('POST', '/transactions', { body: expense(400_000, 3) })
+    expect((await api.ask('DELETE', '/transfers/1')).status).toBe(409)
+    expect((await api.ask('DELETE', '/transactions/1')).status).toBe(204)
+    expect((await api.ask('DELETE', '/transfers/1')).status).toBe(204)
+    expect((await api.ask('DELETE', '/transfers/1')).status).toBe(404)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 4_000_000, Ví: 300_000, 'Đầu tư': 0 })
+  })
+
+  it('lists the newest first, and those of one account', async () => {
+    const api = await bankAndWallet()
+    await api.ask('POST', '/accounts', { body: { name: 'Đầu tư', type: 'INVESTMENT' } })
+    const move = (fromAccountId: number, toAccountId: number, date: string) => api.ask('POST', '/transfers', { body: { fromAccountId, toAccountId, amount: 100, date } })
+    await move(1, 2, '2026-10-01')
+    await move(1, 3, '2026-10-03')
+    await move(2, 1, '2026-10-03')
+
+    const ids = async (params?: Record<string, number>) => ((await api.ask('GET', '/transfers', { params })).body as unknown as { id: number }[]).map((x) => x.id)
+    expect(await ids()).toEqual([3, 2, 1])
+    expect(await ids({ accountId: 2 })).toEqual([3, 1])
+    expect(await ids({ accountId: 3 })).toEqual([2])
+  })
+})
+
+describe('deleting an account', () => {
+  it('gives what it held to the default account', async () => {
+    const api = await bankAndWallet()
+    await api.ask('POST', '/accounts', { body: { name: 'Đầu tư', type: 'INVESTMENT' } })
+    await api.ask('POST', '/transactions', { body: expense(100_000, 2, { note: 'Cà phê' }) })
+    await api.ask('POST', '/transfers', { body: { fromAccountId: 1, toAccountId: 2, amount: 1_000_000, date: '2026-10-05' } })
+    await api.ask('POST', '/transfers', { body: { fromAccountId: 2, toAccountId: 3, amount: 200_000, date: '2026-10-06' } })
+    const before = await total(api)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_000_000, Ví: 1_000_000, 'Đầu tư': 200_000 })
+
+    expect((await api.ask('DELETE', '/accounts/2')).status).toBe(204)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 4_000_000, 'Đầu tư': 200_000 })
+    expect(await total(api)).toBe(before)
+    expect((await api.ask('GET', '/transactions')).body.data[0]).toMatchObject({ note: 'Cà phê', account: { name: 'Ngân hàng' } })
+    // The transfer to the default is gone; the one to a third account now leaves the default.
+    expect((await api.ask('GET', '/transfers')).body).toMatchObject([{ id: 2, from: { name: 'Ngân hàng' }, to: { name: 'Đầu tư' }, amount: 200_000 }])
+    expect((await api.ask('DELETE', '/accounts/2')).status).toBe(404)
+  })
+
+  it('keeps a default as long as there is another account', async () => {
+    const api = await bankAndWallet()
+    expect((await api.ask('DELETE', '/accounts/1')).status).toBe(409)
+    expect((await api.ask('GET', '/accounts')).body).toHaveLength(2)
+  })
+
+  it('goes back to no account at all when the last one is deleted', async () => {
+    const api = await bankAndWallet()
+    await api.ask('POST', '/transactions', { body: expense(100_000, 2) })
+    await api.ask('POST', '/transfers', { body: { fromAccountId: 1, toAccountId: 2, amount: 50_000, date: '2026-10-05' } })
+    const before = await total(api)
+
+    expect((await api.ask('DELETE', '/accounts/2')).status).toBe(204)
+    expect((await api.ask('DELETE', '/accounts/1')).status).toBe(204)
+    expect((await api.ask('GET', '/accounts')).body).toEqual([])
+    expect((await api.ask('GET', '/transfers')).body).toEqual([])
+    expect(await total(api)).toBe(before)
+    expect((await api.ask('GET', '/settings')).body.openingBalance).toBe(4_300_000)
+    expect((await api.ask('GET', '/transactions')).body.data[0]).not.toHaveProperty('account')
+    expect((await exported(api)).data.transactions[0].accountId).toBeNull()
+  })
+
+  it('lets an account that is below zero be deleted', async () => {
+    const api = apiOn()
+    await api.ask('POST', '/transactions', { body: expense(200_000) })
+    await api.ask('POST', '/accounts', { body: { name: 'Cũ', type: 'CASH' } })
+    await api.ask('POST', '/accounts', { body: { name: 'Mới', type: 'BANK', openingBalance: 500_000, isDefault: true } })
+    expect((await api.ask('DELETE', '/accounts/1')).status).toBe(204)
+    expect(await balances(api)).toEqual({ Mới: 300_000 })
+  })
+})

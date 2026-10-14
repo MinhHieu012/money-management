@@ -24,6 +24,19 @@ const vi = {
   goalNotFound: 'Không tìm thấy mục tiêu',
   goalContributionNotFound: 'Không tìm thấy lần đóng góp',
   goalExists: 'Đã có mục tiêu với tên này',
+  accountNotFound: 'Không tìm thấy tài khoản',
+  accountMissing: 'Tài khoản không tồn tại',
+  accountExists: 'Đã có tài khoản với tên này',
+  accountDefaultRequired:
+    'Luôn phải có một tài khoản mặc định. Hãy đặt một tài khoản khác làm mặc định.',
+  accountDefaultInUse:
+    'Hãy đặt một tài khoản khác làm mặc định trước khi xóa tài khoản này.',
+  accountBalanceNegative:
+    'Số dư tài khoản "{name}" không đủ, còn thiếu {amount}.',
+  openingBalanceOnAccounts:
+    'Số dư ban đầu giờ được đặt trên từng tài khoản.',
+  transferNotFound: 'Không tìm thấy lần chuyển tiền',
+  transferSameAccount: 'Tài khoản nguồn và tài khoản đích phải khác nhau',
   reminderNotFound: 'Không tìm thấy nhắc nhở',
   reminderDailyNeedsTime: 'Nhắc nhở hằng ngày cần có giờ nhắc',
   reminderRecurringNeedsFields:
@@ -127,6 +140,19 @@ const en: Record<MessageKey, Message> = {
   goalNotFound: 'Goal not found',
   goalContributionNotFound: 'Contribution not found',
   goalExists: 'There is already a goal with this name',
+  accountNotFound: 'Account not found',
+  accountMissing: 'The account does not exist',
+  accountExists: 'There is already an account with this name',
+  accountDefaultRequired:
+    'There is always one default account. Make another account the default instead.',
+  accountDefaultInUse:
+    'Make another account the default before deleting this one.',
+  accountBalanceNegative:
+    'The account "{name}" does not hold enough: it is {amount} short.',
+  openingBalanceOnAccounts:
+    'The opening balance is now set on each account.',
+  transferNotFound: 'Transfer not found',
+  transferSameAccount: 'The two accounts must be different',
   reminderNotFound: 'Reminder not found',
   reminderDailyNeedsTime: 'A daily reminder needs a time',
   reminderRecurringNeedsFields:
