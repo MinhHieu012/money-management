@@ -280,6 +280,136 @@ test('a savings goal says what to save each month and follows its contributions'
   await expect.poll(() => page.getByRole('region', { name: 'Số dư' }).innerText()).toBe(balance)
 })
 
+test('accounts hold the money: a default, a balance that cannot go below zero, a transfer and a goal', async ({ page }) => {
+  const total = async () => (await api<{ balance: number }>(page, '/statistics/balance')).balance
+  const money = (amount: number) => `${amount.toLocaleString('vi-VN')}đ`
+  const card = (name: string) => page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) })
+
+  await page.goto('/accounts')
+  await expect(page.getByText('Chưa có tài khoản')).toBeVisible()
+  const before = await total()
+
+  // The first account takes everything recorded so far, and is the default.
+  await page.getByRole('button', { name: 'Thêm tài khoản' }).first().click()
+  const form = page.getByRole('dialog', { name: 'Thêm tài khoản' })
+  await expect(form.getByText('Đây là tài khoản đầu tiên')).toBeVisible()
+  await form.getByRole('button', { name: 'Tạo tài khoản' }).click()
+  await expect(form.getByText('Nhập tên tài khoản')).toBeVisible()
+  await form.getByLabel('Tên tài khoản').fill('Ngân hàng chính')
+  await form.getByRole('button', { name: 'Tạo tài khoản' }).click()
+  await expect(card('Ngân hàng chính')).toContainText('Mặc định')
+  await expect(card('Ngân hàng chính')).toContainText(money(before))
+  expect(await total()).toBe(before)
+
+  await page.getByRole('button', { name: 'Thêm tài khoản' }).click()
+  await form.getByLabel('Tên tài khoản').fill('Ví')
+  await form.getByLabel('Loại').selectOption({ label: 'Ví điện tử' })
+  await form.getByLabel('Số dư ban đầu').fill('5000000')
+  await form.getByRole('button', { name: 'Tạo tài khoản' }).click()
+  await expect(card('Ví')).toContainText('5.000.000đ')
+  await expect(card('Ví')).not.toContainText('Mặc định')
+
+  // A transaction chooses its account, and cannot take more than the account holds.
+  await page.getByRole('button', { name: 'Thêm giao dịch', exact: true }).first().click()
+  const transaction = page.getByRole('dialog', { name: 'Thêm giao dịch' })
+  await expect(transaction.getByLabel('Tài khoản')).toHaveValue(/\d+/)
+  await transaction.getByLabel('Số tiền').fill('6000000')
+  await transaction.locator('label', { hasText: 'Ăn uống' }).click()
+  await transaction.getByLabel('Tài khoản').selectOption({ label: 'Ví' })
+  await transaction.getByLabel('Ghi chú').fill('Tiệc cuối năm')
+  await transaction.getByRole('button', { name: 'Lưu giao dịch' }).click()
+  await expect(page.getByText('Số dư tài khoản "Ví" không đủ')).toBeVisible()
+  await expect(transaction.getByLabel('Ghi chú')).toHaveValue('Tiệc cuối năm')
+  await transaction.getByLabel('Số tiền').fill('100000')
+  await transaction.getByRole('button', { name: 'Lưu giao dịch' }).click()
+  await expect(transaction).toBeHidden()
+  await expect(card('Ví')).toContainText('4.900.000đ')
+
+  // The list shows the account of each transaction and narrows to one.
+  await page.goto('/transactions')
+  await expect(page.getByRole('main').getByText('Tiệc cuối năm')).toBeVisible()
+  await page.getByLabel('Tài khoản').selectOption({ label: 'Ví' })
+  await expect(page).toHaveURL(/accountId=\d+/)
+  await expect(page.getByRole('main').getByText('Tiệc cuối năm')).toBeVisible()
+  await expect(page.getByRole('main').getByText('Tiền nhà')).toBeHidden()
+
+  // A transfer moves money between two accounts and changes no total.
+  await page.goto('/accounts')
+  const afterSpending = await total()
+  await page.getByRole('button', { name: 'Chuyển tiền' }).click()
+  const transfer = page.getByRole('dialog', { name: 'Chuyển tiền' })
+  // The options also show what each account holds, so they are chosen by id.
+  const ids = Object.fromEntries((await api<{ id: number; name: string }[]>(page, '/accounts')).map((a) => [a.name, String(a.id)]))
+  await transfer.getByLabel('Từ tài khoản').selectOption(ids['Ví'])
+  await transfer.getByLabel('Đến tài khoản').selectOption(ids['Ví'])
+  await transfer.getByRole('button', { name: 'Chuyển', exact: true }).click()
+  await expect(transfer.getByText('Chọn hai tài khoản khác nhau')).toBeVisible()
+  await transfer.getByLabel('Đến tài khoản').selectOption(ids['Ngân hàng chính'])
+  await transfer.getByLabel('Số tiền').fill('9000000')
+  await transfer.getByRole('button', { name: 'Chuyển', exact: true }).click()
+  await expect(page.getByText('Số dư tài khoản "Ví" không đủ')).toBeVisible()
+  await transfer.getByLabel('Số tiền').fill('1000000')
+  await transfer.getByLabel('Ghi chú').fill('Gửi lại ngân hàng')
+  await transfer.getByRole('button', { name: 'Chuyển', exact: true }).click()
+  await expect(transfer).toBeHidden()
+  await expect(card('Ví')).toContainText('3.900.000đ')
+  await expect(page.getByRole('main').getByText('Gửi lại ngân hàng')).toBeVisible()
+  expect(await total()).toBe(afterSpending)
+
+  // A goal keeps its money in an account, and a contribution to it is a transfer from another one.
+  await page.goto('/goals')
+  await page.getByRole('button', { name: 'Thêm mục tiêu' }).click()
+  const goal = page.getByRole('dialog', { name: 'Thêm mục tiêu' })
+  await goal.getByLabel('Tên mục tiêu').fill('Du lịch Đà Lạt')
+  await goal.getByLabel('Số tiền cần đạt').fill('5000000')
+  await goal.getByLabel('Thời hạn').fill(`${new Date().getFullYear() + 1}-12-31`)
+  await goal.getByRole('button', { name: 'Tạo mục tiêu' }).click()
+  await expect(goal.getByText('Chọn tài khoản giữ tiền của mục tiêu')).toBeVisible()
+  await goal.getByLabel('Tài khoản giữ tiền').selectOption({ label: 'Ngân hàng chính' })
+  await goal.getByRole('button', { name: 'Tạo mục tiêu' }).click()
+  const goalCard = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Du lịch Đà Lạt' })
+  await expect(goalCard).toContainText('tiền ở Ngân hàng chính')
+  await goalCard.getByRole('button', { name: /Chi tiết và đóng góp/ }).click()
+  const detail = page.getByRole('dialog', { name: 'Du lịch Đà Lạt' })
+  await expect(detail.getByLabel('Từ tài khoản')).toContainText('Ví')
+  await detail.getByLabel('Số tiền').fill('2000000')
+  await detail.getByRole('button', { name: 'Thêm đóng góp' }).click()
+  await expect(detail).toContainText('Còn thiếu 3.000.000đ')
+  await expect(detail.getByRole('listitem')).toContainText('từ Ví')
+  await page.keyboard.press('Escape')
+
+  await page.goto('/accounts')
+  await expect(card('Ví')).toContainText('1.900.000đ')
+  // That transfer belongs to the contribution: it is named after the goal and has no buttons of its own.
+  const ofGoal = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Đóng góp cho Du lịch Đà Lạt' })
+  await expect(ofGoal).toContainText('2.000.000đ')
+  await expect(ofGoal.getByRole('button')).toHaveCount(0)
+  expect(await total()).toBe(afterSpending)
+
+  // Deleting an account gives what it held to the default one.
+  await api(page, '/accounts', { method: 'POST', body: { name: 'Tạm', type: 'CASH', openingBalance: 50_000 } })
+  await page.reload()
+  const defaultBefore = (await api<{ name: string; balance: number }[]>(page, '/accounts')).find((a) => a.name === 'Ngân hàng chính')!.balance
+  await page.getByRole('button', { name: 'Xóa tài khoản Ngân hàng chính' }).click()
+  await expect(page.getByText('Hãy đặt một tài khoản khác làm mặc định trước khi xóa tài khoản này.')).toBeVisible()
+  await page.getByRole('button', { name: 'Xóa tài khoản Tạm' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Xóa tài khoản?' })
+  await expect(confirm).toContainText('sẽ chuyển sang "Ngân hàng chính"')
+  await confirm.getByRole('button', { name: 'Xóa' }).click()
+  await expect(card('Tạm')).toHaveCount(0)
+  await expect(card('Ngân hàng chính')).toContainText(money(defaultBefore + 50_000))
+
+  // The dashboard shows each account next to the total, and Settings points here for opening balances.
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Số dư theo tài khoản' })).toBeVisible()
+  await page.goto('/settings')
+  await expect(page.getByText('Số dư ban đầu giờ được đặt trên từng tài khoản.')).toBeVisible()
+
+  // The suites that run after this one count on the month's totals as the earlier tests left them.
+  const party = (await api<{ data: { id: number }[] }>(page, '/transactions', { params: { q: 'Tiệc cuối năm' } })).data[0]
+  await api(page, `/transactions/${party.id}`, { method: 'DELETE' })
+})
+
 test('the theme switches and is remembered', async ({ page }) => {
   await page.goto('/')
   const html = page.locator('html')
@@ -303,7 +433,7 @@ test('data that cannot be read shows an error with a retry, not a blank page', a
 
 // ---- Responsive layout ------------------------------------------------------
 
-const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/goals', '/categories', '/reminders', '/settings']
+const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/accounts', '/goals', '/categories', '/reminders', '/settings']
 const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 430, height: 932 },
@@ -315,7 +445,7 @@ const VIEWPORTS = [
 ]
 
 test('no page scrolls sideways at any supported size', async ({ page }) => {
-  test.setTimeout(210_000) // 7 sizes x 8 pages
+  test.setTimeout(240_000) // 7 sizes x 9 pages
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport)
     for (const path of PAGES) {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { errorMessage } from '../api/client'
 import {
+  useAccounts,
   useAddGoalContribution,
   useCreateGoal,
   useDeleteGoal,
@@ -13,13 +14,13 @@ import {
   useUpdateGoal,
   useUpdateGoalContribution,
 } from '../api/hooks'
-import type { Goal, GoalContribution } from '../api/types'
+import type { Goal, GoalContribution, GoalDetail as GoalDetailData } from '../api/types'
 import { formatDate, today } from '../lib/date'
 import { formatMoney, formatNumber, formatPercent } from '../lib/money'
 import { useTheme } from '../lib/theme'
 import { DateField } from './DateField'
 import { Sheet, useConfirm, useToast } from './overlay'
-import { Button, Card, CardTitle, EmptyState, ErrorText, Field, Input, ListSkeleton, MoneyInput, ProgressBar, QueryView, T } from './ui'
+import { Button, Card, CardTitle, Chips, EmptyState, ErrorText, Field, Input, ListSkeleton, MoneyInput, ProgressBar, QueryView, T } from './ui'
 
 // Savings goals: the list, one goal with its contributions, and their forms. The screens in
 // `app/` only place these and navigate, so everything here runs without a navigator.
@@ -64,6 +65,7 @@ function GoalProgress({ goal }: { goal: Goal }) {
       )}
       <T size="sm" color="muted">
         {t('goals.deadline', { date: formatDate(goal.deadline) })}
+        {goal.account ? ` · ${t('goals.accountLine', { name: goal.account.name })}` : ''}
       </T>
     </View>
   )
@@ -77,7 +79,10 @@ function GoalForm({ goal, onDone, onDeleted }: { goal?: Goal; onDone: () => void
   const create = useCreateGoal()
   const update = useUpdateGoal()
   const remove = useDeleteGoal()
+  const accounts = useAccounts().data ?? []
   const [name, setName] = useState(goal?.name ?? '')
+  // Once there are accounts, a goal says which one keeps its money.
+  const [accountId, setAccountId] = useState(goal?.account?.id)
   const [targetAmount, setTargetAmount] = useState(goal?.targetAmount)
   const [deadline, setDeadline] = useState<string | null>(goal?.deadline ?? null)
   const [submitted, setSubmitted] = useState(false)
@@ -87,13 +92,14 @@ function GoalForm({ goal, onDone, onDeleted }: { goal?: Goal; onDone: () => void
     name: name.trim() === '' ? t('goals.errorName') : undefined,
     targetAmount: !targetAmount ? t('goals.errorTarget') : undefined,
     deadline: !deadline ? t('goals.errorDeadline') : undefined,
+    account: accounts.length > 0 && accountId === undefined ? t('goals.errorAccount') : undefined,
   }
   const shown = (error: string | undefined) => (submitted ? error : undefined)
 
   const save = async () => {
     setSubmitted(true)
-    if (!targetAmount || !deadline || errors.name) return
-    const fields = { name: name.trim(), targetAmount, deadline }
+    if (!targetAmount || !deadline || errors.name || errors.account) return
+    const fields = { name: name.trim(), targetAmount, deadline, ...(accountId === undefined ? {} : { accountId }) }
     try {
       if (goal) await update.mutateAsync({ id: goal.id, ...fields })
       else await create.mutateAsync(fields)
@@ -135,6 +141,20 @@ function GoalForm({ goal, onDone, onDeleted }: { goal?: Goal; onDone: () => void
       <Field label={t('goals.formDeadline')} error={shown(errors.deadline)}>
         <DateField mode="date" label={t('goals.formDeadline')} value={deadline} onChange={setDeadline} />
       </Field>
+      {accounts.length > 0 && (
+        <>
+          <Chips
+            label={t('goals.formAccount')}
+            options={accounts.map((account) => ({ value: account.id, label: account.name }))}
+            value={accountId as number}
+            onChange={setAccountId}
+            error={shown(errors.account)}
+          />
+          <T size="sm" color="muted">
+            {t('goals.formAccountHint')}
+          </T>
+        </>
+      )}
       {failure && <ErrorText>{failure}</ErrorText>}
       <Button variant="primary" loading={create.isPending || update.isPending} onPress={() => void save()}>
         {goal ? t('common.saveChanges') : t('goals.formCreate')}
@@ -149,13 +169,20 @@ function GoalForm({ goal, onDone, onDeleted }: { goal?: Goal; onDone: () => void
 }
 
 /** Adds a contribution to a goal, or changes or deletes the one given. */
-function ContributionForm({ goalId, contribution, onDone }: { goalId: number; contribution?: GoalContribution; onDone: () => void }) {
+function ContributionForm({ goal, contribution, onDone }: { goal: GoalDetailData; contribution?: GoalContribution; onDone: () => void }) {
   const { t } = useTranslation()
   const toast = useToast()
   const confirm = useConfirm()
   const add = useAddGoalContribution()
   const update = useUpdateGoalContribution()
   const remove = useDeleteGoalContribution()
+  const goalId = goal.id
+  // A goal with an account takes its money from another one. A contribution from before the goal had
+  // an account moved nothing, and still does not.
+  const sources = (useAccounts().data ?? []).filter((account) => account.id !== goal.account?.id)
+  const withSource = goal.account !== undefined && (!contribution || contribution.fromAccount !== undefined)
+  const [picked, setPicked] = useState(contribution?.fromAccount?.id)
+  const fromAccountId = picked ?? (sources.find((account) => account.isDefault) ?? sources[0])?.id
   const [amount, setAmount] = useState(contribution?.amount)
   const [date, setDate] = useState<string | null>(contribution?.date ?? today())
   const [note, setNote] = useState(contribution?.note ?? '')
@@ -165,13 +192,14 @@ function ContributionForm({ goalId, contribution, onDone }: { goalId: number; co
   const errors = {
     amount: !amount ? t('validation.amountRequired') : undefined,
     date: !date ? t('goals.errorContributionDate') : undefined,
+    from: withSource && fromAccountId === undefined ? t('goals.errorContributionFrom') : undefined,
   }
   const shown = (error: string | undefined) => (submitted ? error : undefined)
 
   const save = async () => {
     setSubmitted(true)
-    if (!amount || !date) return
-    const fields = { goalId, amount, date, note: note.trim() || null }
+    if (!amount || !date || errors.from) return
+    const fields = { goalId, amount, date, note: note.trim() || null, ...(withSource ? { fromAccountId } : {}) }
     try {
       if (contribution) await update.mutateAsync({ id: contribution.id, ...fields })
       else await add.mutateAsync(fields)
@@ -208,6 +236,15 @@ function ContributionForm({ goalId, contribution, onDone }: { goalId: number; co
       <Field label={t('goals.contributionDate')} error={shown(errors.date)}>
         <DateField mode="date" label={t('goals.contributionDate')} value={date} onChange={setDate} />
       </Field>
+      {withSource && (
+        <Chips
+          label={t('goals.contributionFrom')}
+          options={sources.map((account) => ({ value: account.id, label: `${account.name} (${formatMoney(account.balance)})` }))}
+          value={fromAccountId as number}
+          onChange={setPicked}
+          error={shown(errors.from)}
+        />
+      )}
       <Field label={t('goals.contributionNote')}>
         <Input
           accessibilityLabel={t('goals.contributionNote')}
@@ -320,6 +357,7 @@ export function GoalDetail({ goalId, onGone }: { goalId: number; onGone: () => v
                     </T>
                     <T size="sm" color="muted">
                       {values.date}
+                      {contribution.fromAccount ? ` · ${t('goals.contributionFromLine', { name: contribution.fromAccount.name })}` : ''}
                       {contribution.note ? ` · ${contribution.note}` : ''}
                     </T>
                   </Pressable>
@@ -331,7 +369,7 @@ export function GoalDetail({ goalId, onGone }: { goalId: number; onGone: () => v
           <Button onPress={() => setEditingGoal(true)}>{t('goals.editTitle')}</Button>
 
           <Sheet open={form !== null} onClose={() => setForm(null)} title={form?.contribution ? t('m.goals.contributionEditTitle') : t('goals.contributionAdd')}>
-            {form && <ContributionForm key={form.contribution?.id ?? 'new'} goalId={goalId} contribution={form.contribution} onDone={() => setForm(null)} />}
+            {form && <ContributionForm key={form.contribution?.id ?? 'new'} goal={data} contribution={form.contribution} onDone={() => setForm(null)} />}
           </Sheet>
           <Sheet open={editingGoal} onClose={() => setEditingGoal(false)} title={t('goals.editTitle')}>
             {editingGoal && <GoalForm goal={data} onDone={() => setEditingGoal(false)} onDeleted={onGone} />}

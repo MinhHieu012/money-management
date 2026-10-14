@@ -55,7 +55,7 @@ describe('opening balance', () => {
     const { ask, saved } = apiOn(old as unknown as Data)
     expect((await ask('GET', '/statistics/balance')).body.balance).toBe(0)
     await ask('PATCH', '/settings', { body: { openingBalance: 7 } })
-    expect(saved()).toMatchObject({ schema: 3, settings: { openingBalance: 7 } })
+    expect(saved()).toMatchObject({ schema: 4, settings: { openingBalance: 7 } })
   })
 
   it('travels in a backup: replace brings it, merge keeps the one here, version 1 has none', async () => {
@@ -63,7 +63,7 @@ describe('opening balance', () => {
     await source.ask('PATCH', '/settings', { body: { openingBalance: 900 } })
     const file = (await source.ask('GET', '/data/backup')).file!.bytes
     const backup = JSON.parse(new TextDecoder().decode(file))
-    expect(backup).toMatchObject({ version: 3, data: { settings: { openingBalance: 900 } } })
+    expect(backup).toMatchObject({ version: 4, data: { settings: { openingBalance: 900 } } })
 
     const target = apiOn()
     await target.ask('PATCH', '/settings', { body: { openingBalance: 5 } })

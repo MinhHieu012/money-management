@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { ApiError, errorMessage } from '../api/client'
-import { useBankDrafts, useCategories, useDiscardBankDrafts, usePaymentMethods, useSaveBankDrafts } from '../api/hooks'
+import { useAccounts, useBankDrafts, useCategories, useDiscardBankDrafts, usePaymentMethods, useSaveBankDrafts } from '../api/hooks'
 import type { BankDraft, BulkRowError, Category, PaymentMethod, TransactionType } from '../api/types'
 import type { TranslationKey } from '../i18n'
 import { bankName } from '../lib/bankNotifications'
@@ -28,6 +28,8 @@ interface Values {
   amount: number | undefined
   categoryId: number | undefined
   paymentMethodId: number | undefined
+  /** Left out while the app has no account */
+  accountId: number | undefined
   date: string
   time: string | null
   note: string
@@ -78,6 +80,9 @@ function Loaded({ drafts, categories, methods }: { drafts: BankDraft[]; categori
   const lastMethodId = Number(getPref('lastPaymentMethodId')) || undefined
   const defaultMethodId = methods.some((method) => method.id === lastMethodId) ? lastMethodId : methods[0]?.id
   const active = categories.filter((category) => !category.archived)
+  // What the bank reports goes to the default account unless another one is chosen.
+  const accounts = useAccounts().data ?? []
+  const defaultAccountId = accounts.find((account) => account.isDefault)?.id
 
   const rows = drafts.map((draft) => {
     const values: Values = {
@@ -85,6 +90,7 @@ function Loaded({ drafts, categories, methods }: { drafts: BankDraft[]; categori
       amount: draft.amount ?? undefined,
       categoryId: undefined,
       paymentMethodId: defaultMethodId,
+      accountId: defaultAccountId,
       date: draft.date,
       time: draft.time,
       note: draft.note ?? '',
@@ -264,6 +270,14 @@ function Loaded({ drafts, categories, methods }: { drafts: BankDraft[]; categori
           value={shared('paymentMethodId')}
           onChange={(paymentMethodId) => change(chosenIds, () => ({ paymentMethodId }))}
         />
+        {accounts.length > 0 && (
+          <Chips
+            label={t('accounts.account')}
+            options={accounts.map((account) => ({ value: account.id, label: account.name }))}
+            value={shared('accountId')}
+            onChange={(accountId) => change(chosenIds, () => ({ accountId }))}
+          />
+        )}
       </Sheet>
 
       <Sheet

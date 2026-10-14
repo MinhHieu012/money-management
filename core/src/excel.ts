@@ -23,10 +23,13 @@ import {
   XLSX_MIME,
 } from './lib/excel-cells'
 import { transactionKey } from './lib/transaction-key'
+import { accountFor } from './accounts'
+import { overdrawn } from './lib/account-balance'
+import { formatVnd } from './lib/money.util'
 import { matchingTransactions, parseExportQuery } from './handlers'
 import { fail, flag, optional, parse } from './http'
 import type { Data } from './store'
-import { nextId } from './store'
+import { draftOf, nextId } from './store'
 
 // Excel import and export. Reading cells and building sheets is in lib/excel-cells.ts.
 // The Excel library is large, so the app hands it in only when one of these runs.
@@ -47,6 +50,11 @@ export interface FileResult {
 const NEW_CATEGORY = { icon: '📦', color: '#64748B' }
 const NEW_METHOD_ICON = '🔖'
 
+// The account column is only there once there are accounts, so it is not one of COLUMNS:
+// a file without it is complete, and its rows go to the default account.
+const ACCOUNT_COLUMN = { header: 'Account', width: 24 }
+const ACCOUNT_HEADERS = ['account', 'tai khoan']
+
 const MAX_ISSUES = 200
 const SAMPLE_SIZE = 5
 
@@ -64,12 +72,16 @@ interface RowValue {
   categoryId?: number
   paymentMethod: string
   paymentMethodId?: number
+  /** null while there is no account */
+  accountId: number | null
 }
 
 interface Row {
   /** Row number in the sheet, as Excel shows it */
   row: number
   cells: Cells
+  /** The account cell as written; kept apart from `cells`, which hold the columns every file has */
+  account: string
   errors: string[]
   /** Why the row repeats a transaction; set only on rows without errors */
   duplicate?: string
@@ -90,9 +102,12 @@ interface Analysis {
 interface ImportOptions {
   createMissing?: boolean | null
   importDuplicates?: boolean | null
+  /** The file replaces every transaction there is. What both apps send; without it the rows are added. */
+  replace?: boolean | null
 }
 
-const optionsOf = (query: unknown): ImportOptions => parse(query, { createMissing: optional(flag), importDuplicates: optional(flag) })
+const optionsOf = (query: unknown): ImportOptions =>
+  parse(query, { createMissing: optional(flag), importDuplicates: optional(flag), replace: optional(flag) })
 
 /** Exact name first, then the only one that differs by letter case. Never a guess. */
 function findByName<T extends { name: string }>(items: T[], name: string): T | undefined {
@@ -133,6 +148,19 @@ function addNameSheets(workbook: Workbook, data: Data, includeArchived: boolean)
     ],
     shown(data.paymentMethods).map((m) => [m.name, m.icon, m.archivedAt !== null]),
   )
+  if (data.accounts.length > 0) {
+    addSheet(
+      workbook,
+      'Accounts',
+      [
+        { header: 'Name', width: 24 },
+        { header: 'Type', width: 14 },
+        { header: 'Opening Balance', width: 18, format: '#,##0' },
+        { header: 'Default', width: 10 },
+      ],
+      data.accounts.map((a) => [a.name, a.type, a.openingBalance, a.isDefault]),
+    )
+  }
 }
 
 function addPlanSheets(workbook: Workbook, data: Data) {
@@ -164,12 +192,31 @@ function addPlanSheets(workbook: Workbook, data: Data) {
     ],
     data.reminders.map((r) => [r.type, r.title, r.time, r.amount, r.dayOfMonth, categoryName(r.categoryId), r.enabled]),
   )
+  if (data.accounts.length > 0) {
+    const accountName = (id: number) => data.accounts.find((a) => a.id === id)?.name ?? ''
+    addSheet(
+      workbook,
+      'Transfers',
+      [
+        { header: 'Date', width: 14, format: '@' },
+        { header: 'From', width: 24 },
+        { header: 'To', width: 24 },
+        { header: 'Amount', width: 18, format: '#,##0' },
+        { header: 'Note', width: 40 },
+      ],
+      [...data.transfers]
+        .sort((a, b) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1))
+        .map((x) => [x.date, accountName(x.fromAccountId), accountName(x.toAccountId), x.amount, x.note]),
+    )
+  }
 }
+
+const transactionColumns = (data: Data) => (data.accounts.length > 0 ? [...TRANSACTION_COLUMNS, ACCOUNT_COLUMN] : TRANSACTION_COLUMNS)
 
 /** An empty Transactions sheet, the names it may use and how to fill it in. */
 export function template(excel: ExcelModule, data: Data): Promise<FileResult> {
   const workbook = new excel.Workbook()
-  addSheet(workbook, TRANSACTION_SHEET, TRANSACTION_COLUMNS, [])
+  addSheet(workbook, TRANSACTION_SHEET, transactionColumns(data), [])
   addNameSheets(workbook, data, false)
   const [title, ...lines] = t('excelInstructions').split('\n')
   addSheet(
@@ -189,7 +236,7 @@ export function exportWorkbook(excel: ExcelModule, data: Data, query: unknown): 
   addSheet(
     workbook,
     TRANSACTION_SHEET,
-    TRANSACTION_COLUMNS,
+    transactionColumns(data),
     matchingTransactions(data, checked).map((x) => [
       x.type,
       x.amount,
@@ -198,6 +245,7 @@ export function exportWorkbook(excel: ExcelModule, data: Data, query: unknown): 
       x.time,
       name(data.paymentMethods, x.paymentMethodId),
       x.note,
+      ...(x.accountId === null ? [] : [name(data.accounts, x.accountId)]),
     ]),
   )
   if (all) {
@@ -246,10 +294,11 @@ function report(analysis: Analysis) {
 
 /**
  * A row is a duplicate when a transaction that is not deleted has the same type, amount,
- * date, time, category, payment method and note, or when an earlier row of the file does.
+ * date, time, category, payment method, note and account, or when an earlier row of the file does.
  */
-function markDuplicates(data: Data, rows: ValidRow[]) {
-  const existing = new Set(data.transactions.filter((x) => x.deletedAt === null).map(transactionKey))
+function markDuplicates(data: Data, rows: ValidRow[], replace: boolean) {
+  // A file that replaces everything cannot repeat what it is about to delete; only its own rows can repeat.
+  const existing = new Set(replace ? [] : data.transactions.filter((x) => x.deletedAt === null).map((x) => transactionKey(x)))
   const firstRow = new Map<string, number>()
   for (const row of rows) {
     const v = row.value
@@ -281,16 +330,19 @@ async function analyze(excel: ExcelModule, data: Data, file: Uint8Array | undefi
 
   // Columns are found by their header, so their order in the file is free.
   const columnIndex: Partial<Record<Column, number>> = {}
+  let accountIndex: number | undefined
   sheet.getRow(1).eachCell((cell, index) => {
-    const column = columnOf(display(plain(cell.value)))
+    const header = display(plain(cell.value))
+    const column = columnOf(header)
     if (column) columnIndex[column] ??= index
+    else if (ACCOUNT_HEADERS.includes(normalizeText(header).replace(/\s+/g, ' '))) accountIndex ??= index
   })
   const missing = REQUIRED_COLUMNS.filter((c) => !columnIndex[c])
   if (missing.length > 0) {
     throw fail(400, t('excelMissingColumns', { sheet: sheet.name, columns: missing.map((c) => HEADERS[c]).join(', ') }))
   }
 
-  const raws: { row: number; raw: Record<Column, Plain> }[] = []
+  const raws: { row: number; raw: Record<Column, Plain>; account: string }[] = []
   sheet.eachRow((row, number) => {
     if (number === 1) return
     const raw = Object.fromEntries(
@@ -300,7 +352,8 @@ async function analyze(excel: ExcelModule, data: Data, file: Uint8Array | undefi
       }),
     ) as Record<Column, Plain>
     // A row with nothing in the known columns is blank, not wrong.
-    if (COLUMNS.some((column) => raw[column] !== null)) raws.push({ row: number, raw })
+    const account = accountIndex ? display(plain(row.getCell(accountIndex).value)).trim() : ''
+    if (COLUMNS.some((column) => raw[column] !== null)) raws.push({ row: number, raw, account })
   })
   if (raws.length === 0) throw fail(400, t('excelNoRows'))
   if (raws.length > MAX_EXCEL_ROWS) throw fail(400, t('excelTooManyRows', { max: MAX_EXCEL_ROWS }))
@@ -309,7 +362,9 @@ async function analyze(excel: ExcelModule, data: Data, file: Uint8Array | undefi
   const pendingCategories: { name: string; type: TransactionType }[] = []
   const pendingMethods: { name: string }[] = []
 
-  const rows = raws.map(({ row, raw }): Row => {
+  const defaultAccountId = accountFor(data, null)
+
+  const rows = raws.map(({ row, raw, account }): Row => {
     const cells = Object.fromEntries(COLUMNS.map((column) => [column, display(raw[column])])) as Cells
     const errors: string[] = []
     const required = (column: Column) => errors.push(t('excelRequired', { column: HEADERS[column] }))
@@ -374,17 +429,26 @@ async function analyze(excel: ExcelModule, data: Data, file: Uint8Array | undefi
 
     if (cells.note.length > 255) errors.push(t('excelNoteTooLong'))
 
-    if (errors.length > 0 || !type || !amount || !date) return { row, cells, errors }
+    // A row that names no account goes to the default one; a name the app does not know is never guessed at.
+    let accountId = defaultAccountId
+    if (account !== '') {
+      const existing = findByName(data.accounts, account)
+      if (existing) accountId = existing.id
+      else errors.push(t('excelAccountNotFound', { name: account }))
+    }
+
+    if (errors.length > 0 || !type || !amount || !date) return { row, cells, account, errors }
     return {
       row,
       cells,
+      account,
       errors,
-      value: { type, amount, date, time, note: cells.note || null, category: cells.category, categoryId, paymentMethod: cells.paymentMethod, paymentMethodId },
+      value: { type, amount, date, time, note: cells.note || null, category: cells.category, categoryId, paymentMethod: cells.paymentMethod, paymentMethodId, accountId },
     }
   })
 
   const valid = rows.filter((row): row is ValidRow => row.value !== undefined)
-  markDuplicates(data, valid)
+  markDuplicates(data, valid, options.replace === true)
   const importable = valid.filter((row) => options.importDuplicates || !row.duplicate)
 
   // Only what an imported row needs is created.
@@ -400,7 +464,20 @@ async function analyze(excel: ExcelModule, data: Data, file: Uint8Array | undefi
 
 /** What an import of this file would do. Writes nothing. */
 export async function previewImport(excel: ExcelModule, data: Data, query: unknown, file: Uint8Array | undefined) {
-  return report(await analyze(excel, data, file, optionsOf(query)))
+  const options = optionsOf(query)
+  const analysis = await analyze(excel, data, file, options)
+  if (!options.replace) return report(analysis)
+  // The import is tried on a copy, to say before anything is written how many transactions go and
+  // whether an account would end below zero, which the import itself would then refuse.
+  const after = draftOf(data)
+  writeRows(after, analysis, true)
+  const short = overdrawn(data, after)
+  const name = short && data.accounts.find((a) => a.id === short.id)?.name
+  return {
+    ...report(analysis),
+    replaces: data.transactions.filter((x) => x.deletedAt === null).length,
+    overdraft: short ? t('accountBalanceNegative', { name: name ?? '', amount: formatVnd(-short.balance) }) : null,
+  }
 }
 
 /**
@@ -409,7 +486,16 @@ export async function previewImport(excel: ExcelModule, data: Data, query: unkno
  * written; they are reported, and `errorFile` returns them for fixing.
  */
 export async function importRows(excel: ExcelModule, data: Data, query: unknown, file: Uint8Array | undefined) {
-  const analysis = await analyze(excel, data, file, optionsOf(query))
+  const options = optionsOf(query)
+  const analysis = await analyze(excel, data, file, options)
+  writeRows(data, analysis, options.replace === true)
+  return { ...report(analysis), imported: analysis.importable.length }
+}
+
+/** Writes the importable rows, and what they need, into `data`; replacing, the transactions there were go first. */
+function writeRows(data: Data, analysis: Analysis, replace: boolean) {
+  // Deleted ones too: a replaced list has nothing left to bring back.
+  if (replace) data.transactions = []
   const now = new Date().toISOString()
   const stamps = { createdAt: now, updatedAt: now }
 
@@ -440,11 +526,11 @@ export async function importRows(excel: ExcelModule, data: Data, query: unknown,
       date: v.date,
       time: v.time,
       note: v.note,
+      accountId: v.accountId,
       deletedAt: null,
       ...stamps,
     })
   }
-  return { ...report(analysis), imported: analysis.importable.length }
 }
 
 /** The rows that were refused, with the reason in a last column, ready to fix and import again. */
@@ -454,11 +540,13 @@ export async function errorFile(excel: ExcelModule, data: Data, query: unknown, 
   addSheet(
     workbook,
     TRANSACTION_SHEET,
-    [...TRANSACTION_COLUMNS, { header: 'Error', width: 80 }],
+    [...transactionColumns(data), { header: 'Error', width: 80 }],
     rows
       .filter((row) => row.errors.length > 0)
       .map((row) => [
         ...COLUMNS.map((column) => (column === 'amount' ? (parseAmount(row.cells.amount) ?? row.cells.amount) : row.cells[column] || null)),
+        // The account comes back as it was written, so a fixed file imports into the same account.
+        ...(data.accounts.length > 0 ? [row.account || null] : []),
         row.errors.join('; '),
       ]),
   )

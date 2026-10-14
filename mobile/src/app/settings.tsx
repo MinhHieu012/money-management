@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { errorMessage } from '../api/client'
-import { usePaymentMethods, useSettings, useUpdateSettings } from '../api/hooks'
+import { useAccounts, usePaymentMethods, useSettings, useUpdateSettings } from '../api/hooks'
 import { useToast } from '../components/overlay'
 import { Button, Card, CardTitle, Chip, Field, ListSkeleton, MoneyInput, QueryView, Screen, Segmented, Skeleton, T } from '../components/ui'
 import type { Language } from '../i18n'
@@ -42,6 +42,7 @@ export default function SettingsScreen() {
   const toast = useToast()
   const settings = useSettings()
   const methods = usePaymentMethods()
+  const accounts = useAccounts()
   const update = useUpdateSettings()
 
   const toggleThreshold = (current: number[], threshold: number) => {
@@ -120,7 +121,17 @@ export default function SettingsScreen() {
         </T>
         <QueryView query={settings} loading={<Skeleton height={44} />}>
           {/* Keyed by the saved value, so a restore or another save resets what is typed. */}
-          {(data) => <OpeningBalanceForm key={data.openingBalance} saved={data.openingBalance} />}
+          {(data) =>
+            // With accounts, each one says what it opened with.
+            accounts.data && accounts.data.length > 0 ? (
+              <>
+                <T size="sm">{t('settings.openingBalanceOnAccounts')}</T>
+                <Button onPress={() => router.push('/accounts')}>{t('settings.openingBalanceAccountsLink')}</Button>
+              </>
+            ) : (
+              <OpeningBalanceForm key={data.openingBalance} saved={data.openingBalance} />
+            )
+          }
         </QueryView>
       </Card>
 

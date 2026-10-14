@@ -18,9 +18,9 @@ interface TransactionRowProps {
 
 export function TransactionRow({ transaction, onPress, showDate }: TransactionRowProps) {
   const { t } = useTranslation()
-  const { category, paymentMethod, note, time, date, type, amount } = transaction
+  const { category, paymentMethod, account, note, time, date, type, amount } = transaction
   const title = note ?? category.name
-  const details = [showDate ? formatDate(date) : null, time, category.name, paymentMethod.name].filter(Boolean).join(' · ')
+  const details = [showDate ? formatDate(date) : null, time, category.name, paymentMethod.name, account?.name].filter(Boolean).join(' · ')
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}

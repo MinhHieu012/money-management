@@ -20,6 +20,52 @@ export interface PaymentMethod {
   icon: string
 }
 
+export type AccountType = 'CASH' | 'BANK' | 'E_WALLET' | 'INVESTMENT' | 'SAVINGS' | 'OTHER'
+export const ACCOUNT_TYPES: AccountType[] = ['CASH', 'BANK', 'E_WALLET', 'INVESTMENT', 'SAVINGS', 'OTHER']
+
+export interface AccountRef {
+  id: number
+  name: string
+  type: AccountType
+}
+
+/** Where money is kept, with what it holds now. Exactly one account is the default once there is any. */
+export interface Account extends AccountRef {
+  openingBalance: number
+  isDefault: boolean
+  /** May be below zero only for records from before accounts */
+  balance: number
+}
+
+export interface AccountInput {
+  name: string
+  type: AccountType
+  /** Left out for the first account, it takes over the opening balance the app had */
+  openingBalance?: number
+  isDefault?: boolean
+}
+
+/** Money moved between two accounts: never income, never an expense. */
+export interface Transfer {
+  id: number
+  from: AccountRef
+  to: AccountRef
+  amount: number
+  /** YYYY-MM-DD */
+  date: string
+  note: string | null
+  /** The goal whose contribution made this transfer; it is then changed through that contribution */
+  goal: { id: number; name: string } | null
+}
+
+export interface TransferInput {
+  fromAccountId: number
+  toAccountId: number
+  amount: number
+  date: string
+  note?: string | null
+}
+
 export interface Transaction {
   id: number
   type: TransactionType
@@ -29,6 +75,8 @@ export interface Transaction {
   note: string | null
   category: CategoryRef
   paymentMethod: PaymentMethod
+  /** Absent while there is no account */
+  account?: AccountRef
   createdAt: string
   updatedAt: string
 }
@@ -38,6 +86,8 @@ export interface TransactionInput {
   amount: number
   categoryId: number
   paymentMethodId: number
+  /** Left out, the transaction goes to the default account */
+  accountId?: number
   date: string
   time?: string | null
   note?: string | null
@@ -84,6 +134,7 @@ export interface TransactionQuery {
   type?: TransactionType
   categoryId?: number
   paymentMethodId?: number
+  accountId?: number
   q?: string
   sort?: TransactionSort
 }
@@ -164,6 +215,8 @@ export interface Goal {
   targetAmount: number
   /** YYYY-MM-DD */
   deadline: string
+  /** The account that keeps the money of the goal; absent for a goal from before accounts */
+  account?: AccountRef
   saved: number
   /** Never below zero */
   remaining: number
@@ -182,6 +235,8 @@ export interface GoalContribution {
   /** YYYY-MM-DD */
   date: string
   note: string | null
+  /** The account the money came from, when the contribution moved money */
+  fromAccount?: AccountRef
 }
 
 export interface GoalDetail extends Goal {
@@ -189,8 +244,8 @@ export interface GoalDetail extends Goal {
   contributions: GoalContribution[]
 }
 
-export type GoalInput = Pick<Goal, 'name' | 'targetAmount' | 'deadline'>
-export type GoalContributionInput = Omit<GoalContribution, 'id'>
+export type GoalInput = Pick<Goal, 'name' | 'targetAmount' | 'deadline'> & { accountId?: number }
+export type GoalContributionInput = Omit<GoalContribution, 'id' | 'fromAccount'> & { fromAccountId?: number }
 
 export type ReminderType = 'DAILY' | 'RECURRING_PAYMENT'
 
@@ -236,6 +291,8 @@ export interface ExcelImportOptions {
   createMissing: boolean
   /** Import a row even when the same transaction already exists */
   importDuplicates: boolean
+  /** The file replaces every transaction in the app; both apps always import this way */
+  replace?: boolean
 }
 
 export type ExcelCells = Record<'type' | 'amount' | 'category' | 'date' | 'time' | 'paymentMethod' | 'note', string>
@@ -255,6 +312,10 @@ export interface ExcelReport {
   issues: { row: number; kind: 'error' | 'duplicate'; cells: ExcelCells; messages: string[] }[]
   issuesOmitted: number
   sample: { row: number; cells: ExcelCells }[]
+  /** When replacing: how many transactions in the app the import deletes */
+  replaces?: number
+  /** When replacing: why the import would be refused, an account that would end below zero */
+  overdraft?: string | null
 }
 
 export type TransactionFilter = Omit<TransactionQuery, 'page' | 'pageSize'>
@@ -265,7 +326,7 @@ export interface ExcelExportQuery extends TransactionFilter {
 
 export type RestoreMode = 'replace' | 'merge'
 
-export const RESTORE_ENTITIES = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders', 'goals', 'goalContributions'] as const
+export const RESTORE_ENTITIES = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders', 'goals', 'goalContributions', 'accounts', 'transfers'] as const
 export type RestoreEntity = (typeof RESTORE_ENTITIES)[number]
 
 export interface RestoreCount {

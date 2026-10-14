@@ -41,6 +41,7 @@ export function TransactionItem({ transaction: t, hideDate, onOpen, actions }: T
           )}
           {/* The payment method is the first thing to go when the row runs out of room. */}
           <span className="max-sm:hidden"> · {t.paymentMethod.name}</span>
+          {t.account && <span className="max-sm:hidden"> · {t.account.name}</span>}
         </span>
       </span>
       <SignedAmount type={t.type} amount={t.amount} />

@@ -22,8 +22,8 @@ type Api = ReturnType<typeof apiOn>
 
 const at = '2026-10-01T00:00:00.000Z'
 const stamps = { createdAt: at, updatedAt: at }
-const goal = (id: number, name: string, targetAmount = 10_000_000, deadline = '2027-03-31') => ({ id, name, targetAmount, deadline, ...stamps })
-const gift = (id: number, goalId: number, amount: number, date: string, note: string | null = null) => ({ id, goalId, amount, date, note, ...stamps })
+const goal = (id: number, name: string, targetAmount = 10_000_000, deadline = '2027-03-31') => ({ id, name, targetAmount, deadline, accountId: null, ...stamps })
+const gift = (id: number, goalId: number, amount: number, date: string, note: string | null = null) => ({ id, goalId, amount, date, note, transferId: null, ...stamps })
 
 /** What a backup made now holds. */
 async function exported({ ask }: Api) {
@@ -54,7 +54,7 @@ describe('goals in the stored data and the backup file', () => {
     const api = apiOn(old as unknown as Data)
     expect((await exported(api)).data).toMatchObject({ goals: [], goalContributions: [] })
     await api.ask('PATCH', '/settings', { body: { openingBalance: 7 } })
-    expect(api.saved()).toMatchObject({ schema: 3, goals: [], goalContributions: [], nextId: { goals: 1, goalContributions: 1 } })
+    expect(api.saved()).toMatchObject({ schema: 4, goals: [], goalContributions: [], nextId: { goals: 1, goalContributions: 1 } })
   })
 
   it('replace brings the goals of the file with their ids', async () => {
@@ -63,7 +63,7 @@ describe('goals in the stored data and the backup file', () => {
     expect((await restore(api, file, 'replace')).status).toBe(200)
 
     const backup = await exported(api)
-    expect(backup.version).toBe(3)
+    expect(backup.version).toBe(4)
     expect(backup.data.goals).toEqual([goal(4, 'Du lịch'), goal(9, 'Điện thoại', 20_000_000)])
     expect(backup.data.goalContributions).toEqual([gift(12, 9, 500_000, '2026-10-02', 'Lương tháng 10')])
     // The next ids continue past every id the file brought.
@@ -153,7 +153,7 @@ describe('goals in the stored data and the backup file', () => {
       await fileWith([{ ...goal(1, 'Du lịch'), icon: '✈️' }], []),
       await fileWith([goal(1, 'Du lịch', 0)], []),
       await fileWith([goal(1, 'Du lịch', 100, '2026-02-30')], []),
-      await fileWith([], [], (backup) => (backup.version = 4)),
+      await fileWith([], [], (backup) => (backup.version = 5)),
     ]
     for (const file of refused) {
       const answer = await restore(api, file, 'replace')
@@ -309,5 +309,145 @@ describe('goals and their contributions', () => {
     const target = apiOn()
     expect((await restore(target, file, 'replace')).status).toBe(200)
     expect((await target.ask('GET', '/goals/1', on(TODAY))).body).toEqual((await source.ask('GET', '/goals/1', on(TODAY))).body)
+  })
+})
+
+describe('goals that keep their money in an account', () => {
+  const balances = async ({ ask }: Api): Promise<Record<string, number>> =>
+    Object.fromEntries(((await ask('GET', '/accounts')).body as unknown as { name: string; balance: number }[]).map((a) => [a.name, a.balance]))
+
+  /** A bank account (default, id 1) with 3,000,000, an empty savings account (id 2) and the goal "Du lịch" kept in it. */
+  async function goalInSavings() {
+    const api = apiOn()
+    await api.ask('POST', '/accounts', { body: { name: 'Ngân hàng', type: 'BANK', openingBalance: 3_000_000 } })
+    await api.ask('POST', '/accounts', { body: { name: 'Tiết kiệm', type: 'SAVINGS' } })
+    const created = await api.ask('POST', '/goals', { body: { ...trip, accountId: 2 } })
+    expect(created.body).toMatchObject({ id: 1, account: { id: 2, name: 'Tiết kiệm', type: 'SAVINGS' } })
+    return api
+  }
+  const give = ({ ask }: Api, body: object, goalId = 1) => ask('POST', `/goals/${goalId}/contributions`, { body: { amount: 2_000_000, date: '2026-10-05', fromAccountId: 1, ...body } })
+
+  it('moves the money of a contribution, and follows it when it changes or goes', async () => {
+    const api = await goalInSavings()
+    const given = await give(api, { note: 'Lương' })
+    expect(given.status).toBe(201)
+    expect(given.body).toEqual({ id: 1, amount: 2_000_000, date: '2026-10-05', note: 'Lương', fromAccount: { id: 1, name: 'Ngân hàng', type: 'BANK' } })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 1_000_000, 'Tiết kiệm': 2_000_000 })
+    expect((await api.ask('GET', '/goals/1', on(TODAY))).body).toMatchObject({ saved: 2_000_000, account: { name: 'Tiết kiệm' }, contributions: [{ fromAccount: { name: 'Ngân hàng' } }] })
+    expect((await api.ask('GET', '/transfers')).body).toMatchObject([{ from: { name: 'Ngân hàng' }, to: { name: 'Tiết kiệm' }, amount: 2_000_000, date: '2026-10-05', goal: { id: 1, name: 'Du lịch' } }])
+
+    await api.ask('PATCH', '/goals/1/contributions/1', { body: { amount: 2_500_000, date: '2026-10-06' } })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 500_000, 'Tiết kiệm': 2_500_000 })
+    expect((await api.ask('GET', '/transfers')).body).toMatchObject([{ amount: 2_500_000, date: '2026-10-06' }])
+
+    expect((await api.ask('DELETE', '/goals/1/contributions/1')).status).toBe(204)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_000_000, 'Tiết kiệm': 0 })
+    expect((await api.ask('GET', '/transfers')).body).toEqual([])
+  })
+
+  it('refuses a contribution the account cannot pay, and saves nothing of it', async () => {
+    const api = await goalInSavings()
+    const short = await give(api, { amount: 3_000_001 })
+    expect(short.status).toBe(409)
+    expect(short.body.message).toContain('Ngân hàng')
+    expect((await api.ask('GET', '/goals/1', on(TODAY))).body).toMatchObject({ saved: 0, contributions: [] })
+    expect((await api.ask('GET', '/transfers')).body).toEqual([])
+
+    await give(api, {})
+    expect((await api.ask('PATCH', '/goals/1/contributions/1', { body: { amount: 3_000_001 } })).status).toBe(409)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 1_000_000, 'Tiết kiệm': 2_000_000 })
+  })
+
+  it('needs a source that is another account', async () => {
+    const api = await goalInSavings()
+    expect((await give(api, { fromAccountId: 2 })).status).toBe(400)
+    expect((await give(api, { fromAccountId: 9 })).status).toBe(400)
+    expect((await give(api, { fromAccountId: undefined })).status).toBe(400)
+    await give(api, {})
+    expect((await api.ask('PATCH', '/goals/1/contributions/1', { body: { fromAccountId: 2 } })).status).toBe(400)
+    await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'E_WALLET', openingBalance: 2_000_000 } })
+    expect((await api.ask('PATCH', '/goals/1/contributions/1', { body: { fromAccountId: 3 } })).body.fromAccount).toMatchObject({ name: 'Ví' })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_000_000, 'Tiết kiệm': 2_000_000, Ví: 0 })
+  })
+
+  it('asks a new goal for its account once there are accounts', async () => {
+    const api = await goalInSavings()
+    expect((await api.ask('POST', '/goals', { body: { ...trip, name: 'Khác' } })).status).toBe(400)
+    expect((await api.ask('POST', '/goals', { body: { ...trip, name: 'Khác', accountId: 9 } })).status).toBe(400)
+    expect((await apiOn().ask('POST', '/goals', { body: { ...trip, accountId: 1 } })).status).toBe(400)
+  })
+
+  it('leaves a goal from before accounts as it was until it is given one', async () => {
+    const api = apiOn()
+    await api.ask('POST', '/goals', { body: trip })
+    await api.ask('POST', '/goals/1/contributions', { body: { amount: 100, date: TODAY } })
+    await api.ask('POST', '/accounts', { body: { name: 'Ngân hàng', type: 'BANK', openingBalance: 1_000 } })
+    await api.ask('POST', '/accounts', { body: { name: 'Tiết kiệm', type: 'SAVINGS' } })
+
+    // Still no account: a contribution moves nothing and cannot name a source.
+    expect((await api.ask('GET', '/goals', on(TODAY))).body[0]).not.toHaveProperty('account')
+    expect((await api.ask('POST', '/goals/1/contributions', { body: { amount: 50, date: TODAY, fromAccountId: 1 } })).status).toBe(400)
+    expect((await api.ask('POST', '/goals/1/contributions', { body: { amount: 50, date: TODAY } })).body).toEqual({ id: 2, amount: 50, date: TODAY, note: null })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 1_000, 'Tiết kiệm': 0 })
+
+    expect((await api.ask('PATCH', '/goals/1', { body: { accountId: 2 } })).body.account).toMatchObject({ name: 'Tiết kiệm' })
+    await api.ask('POST', '/goals/1/contributions', { body: { amount: 300, date: TODAY, fromAccountId: 1 } })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 700, 'Tiết kiệm': 300 })
+    const goal = (await api.ask('GET', '/goals/1', on(TODAY))).body
+    expect(goal.saved).toBe(450)
+    expect(goal.contributions.map((c: { fromAccount?: object }) => 'fromAccount' in c)).toEqual([true, false, false])
+    // The old contributions have no transfer to follow.
+    expect((await api.ask('PATCH', '/goals/1/contributions/1', { body: { fromAccountId: 1 } })).status).toBe(400)
+    expect((await api.ask('PATCH', '/goals/1/contributions/1', { body: { amount: 120 } })).status).toBe(200)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 700, 'Tiết kiệm': 300 })
+  })
+
+  it('sends what is contributed after a move to the new account, and leaves the rest', async () => {
+    const api = await goalInSavings()
+    await api.ask('POST', '/accounts', { body: { name: 'Đầu tư', type: 'INVESTMENT' } })
+    await give(api, { amount: 1_000_000 })
+    await api.ask('PATCH', '/goals/1', { body: { accountId: 3 } })
+    await give(api, { amount: 500_000 })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 1_500_000, 'Tiết kiệm': 1_000_000, 'Đầu tư': 500_000 })
+  })
+
+  it('changes a contribution transfer only through the contribution', async () => {
+    const api = await goalInSavings()
+    await give(api, {})
+    expect((await api.ask('PATCH', '/transfers/1', { body: { amount: 1 } })).status).toBe(409)
+    expect((await api.ask('DELETE', '/transfers/1')).status).toBe(409)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 1_000_000, 'Tiết kiệm': 2_000_000 })
+  })
+
+  it('keeps the money where it is when the goal is deleted', async () => {
+    const api = await goalInSavings()
+    await give(api, {})
+    expect((await api.ask('DELETE', '/goals/1')).status).toBe(204)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 1_000_000, 'Tiết kiệm': 2_000_000 })
+    // The transfer is an ordinary one now.
+    expect((await api.ask('GET', '/transfers')).body).toMatchObject([{ id: 1, goal: null }])
+    expect((await api.ask('PATCH', '/transfers/1', { body: { amount: 1_500_000 } })).status).toBe(200)
+    expect((await api.ask('DELETE', '/transfers/1')).status).toBe(204)
+  })
+
+  it('moves a goal to the default account when its account is deleted', async () => {
+    const api = await goalInSavings()
+    await give(api, {})
+    expect((await api.ask('DELETE', '/accounts/2')).status).toBe(204)
+    const goal = (await api.ask('GET', '/goals/1', on(TODAY))).body
+    // The transfer went from the default to the deleted account, so it is gone; the contribution still counts.
+    expect(goal).toMatchObject({ account: { name: 'Ngân hàng' }, saved: 2_000_000 })
+    expect(goal.contributions[0]).not.toHaveProperty('fromAccount')
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_000_000 })
+  })
+
+  it('keeps the link between a contribution and its transfer through a backup', async () => {
+    const source = await goalInSavings()
+    await give(source, {})
+    const file = (await source.ask('GET', '/data/backup')).file!.bytes
+    const target = apiOn()
+    expect((await restore(target, file, 'replace')).status).toBe(200)
+    expect((await target.ask('GET', '/goals/1', on(TODAY))).body).toEqual((await source.ask('GET', '/goals/1', on(TODAY))).body)
+    expect((await target.ask('DELETE', '/transfers/1')).status).toBe(409)
   })
 })

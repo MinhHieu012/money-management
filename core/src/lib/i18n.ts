@@ -24,6 +24,25 @@ const vi = {
   goalNotFound: 'Không tìm thấy mục tiêu',
   goalContributionNotFound: 'Không tìm thấy lần đóng góp',
   goalExists: 'Đã có mục tiêu với tên này',
+  accountNotFound: 'Không tìm thấy tài khoản',
+  accountMissing: 'Tài khoản không tồn tại',
+  accountExists: 'Đã có tài khoản với tên này',
+  accountDefaultRequired:
+    'Luôn phải có một tài khoản mặc định. Hãy đặt một tài khoản khác làm mặc định.',
+  accountDefaultInUse:
+    'Hãy đặt một tài khoản khác làm mặc định trước khi xóa tài khoản này.',
+  accountBalanceNegative:
+    'Số dư tài khoản "{name}" không đủ, còn thiếu {amount}.',
+  openingBalanceOnAccounts:
+    'Số dư ban đầu giờ được đặt trên từng tài khoản.',
+  transferNotFound: 'Không tìm thấy lần chuyển tiền',
+  transferSameAccount: 'Tài khoản nguồn và tài khoản đích phải khác nhau',
+  goalAccountRequired: 'Hãy chọn tài khoản giữ tiền của mục tiêu',
+  goalHasNoAccount:
+    'Mục tiêu này chưa có tài khoản, nên đóng góp không chuyển tiền từ tài khoản nào',
+  contributionSourceRequired: 'Hãy chọn tài khoản nguồn của lần đóng góp',
+  transferOwnedByGoal:
+    'Lần chuyển tiền này thuộc một lần đóng góp cho mục tiêu. Hãy sửa hoặc xóa lần đóng góp đó.',
   reminderNotFound: 'Không tìm thấy nhắc nhở',
   reminderDailyNeedsTime: 'Nhắc nhở hằng ngày cần có giờ nhắc',
   reminderRecurringNeedsFields:
@@ -57,6 +76,7 @@ const vi = {
   excelCategoryArchived:
     'Danh mục "{name}" đã được lưu trữ. Hãy khôi phục danh mục trước khi nhập.',
   excelPaymentMethodNotFound: 'Không tìm thấy phương thức thanh toán "{name}"',
+  excelAccountNotFound: 'Không tìm thấy tài khoản "{name}"',
   excelNameTooLong: 'Tên "{name}" dài quá 50 ký tự',
   excelNoteTooLong: 'Ghi chú dài quá 255 ký tự',
   excelDuplicateExisting: 'Trùng với một giao dịch đã có',
@@ -95,6 +115,10 @@ const vi = {
   backupExpenseCategoryOnly:
     '{entity} id {id}: danh mục phải là danh mục chi tiêu',
   backupReminderFields: 'reminders id {id}: thiếu trường mà loại nhắc nhở cần',
+  backupDefaultAccount: 'accounts: phải có đúng một tài khoản mặc định',
+  backupAccountRequired: 'transactions id {id}: thiếu tài khoản',
+  backupTransferSameAccount:
+    'transfers id {id}: tài khoản nguồn và tài khoản đích trùng nhau',
   backupTooManyRecords: 'Bản sao lưu có quá nhiều bản ghi (tối đa {max})',
   backupMoreErrors: '… và {count} lỗi khác',
   backupInvalid:
@@ -123,6 +147,25 @@ const en: Record<MessageKey, Message> = {
   goalNotFound: 'Goal not found',
   goalContributionNotFound: 'Contribution not found',
   goalExists: 'There is already a goal with this name',
+  accountNotFound: 'Account not found',
+  accountMissing: 'The account does not exist',
+  accountExists: 'There is already an account with this name',
+  accountDefaultRequired:
+    'There is always one default account. Make another account the default instead.',
+  accountDefaultInUse:
+    'Make another account the default before deleting this one.',
+  accountBalanceNegative:
+    'The account "{name}" does not hold enough: it is {amount} short.',
+  openingBalanceOnAccounts:
+    'The opening balance is now set on each account.',
+  transferNotFound: 'Transfer not found',
+  transferSameAccount: 'The two accounts must be different',
+  goalAccountRequired: 'Choose the account that keeps the money of the goal',
+  goalHasNoAccount:
+    'This goal has no account, so a contribution to it moves no money from one',
+  contributionSourceRequired: 'Choose the account the contribution comes from',
+  transferOwnedByGoal:
+    'This transfer belongs to a goal contribution. Change or delete that contribution instead.',
   reminderNotFound: 'Reminder not found',
   reminderDailyNeedsTime: 'A daily reminder needs a time',
   reminderRecurringNeedsFields:
@@ -156,6 +199,7 @@ const en: Record<MessageKey, Message> = {
   excelCategoryArchived:
     'Category "{name}" is archived. Restore it before importing.',
   excelPaymentMethodNotFound: 'No payment method named "{name}" was found',
+  excelAccountNotFound: 'No account named "{name}" was found',
   excelNameTooLong: 'The name "{name}" is longer than 50 characters',
   excelNoteTooLong: 'The note is longer than 255 characters',
   excelDuplicateExisting: 'Same as a transaction that already exists',
@@ -193,6 +237,10 @@ const en: Record<MessageKey, Message> = {
     '{entity} id {id}: the category must be an expense category',
   backupReminderFields:
     'reminders id {id}: a field this reminder type needs is missing',
+  backupDefaultAccount: 'accounts: exactly one account must be the default',
+  backupAccountRequired: 'transactions id {id}: the account is missing',
+  backupTransferSameAccount:
+    'transfers id {id}: the two accounts are the same',
   backupTooManyRecords: 'The backup has too many records (at most {max})',
   backupMoreErrors: '… and {count} more errors',
   backupInvalid: 'The backup is not valid. Your current data was not changed.',

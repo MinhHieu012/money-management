@@ -5,12 +5,14 @@ import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
 import { useExcelImport, useExcelPreview } from '../../api/hooks'
 import type { ExcelImportOptions, ExcelReport, TransactionType } from '../../api/types'
+import { useConfirm } from '../../components/confirm'
 import { Modal, ModalActions } from '../../components/Modal'
 import { Button, SignedAmount } from '../../components/ui'
 import { Checking, ChosenFile, FilePicker, Notice } from './FilePicker'
 import { EXCEL_FILE, useSaveDownload } from './files'
 
-const DEFAULT_OPTIONS: ExcelImportOptions = { createMissing: true,importDuplicates: false }
+// An import replaces every transaction: the file is the record from then on.
+const DEFAULT_OPTIONS: ExcelImportOptions = { createMissing: true, importDuplicates: false, replace: true }
 
 const STATS = [
   ['total', 'data.statTotal'],
@@ -92,6 +94,7 @@ export function ExcelImportDialog({ open, onClose }: { open: boolean; onClose: (
   const [problem, setProblem] = useState<string | null>(null)
   const preview = useExcelPreview()
   const run = useExcelImport()
+  const confirm = useConfirm()
   const { save, pending } = useSaveDownload()
 
   const check = (picked: File, next: ExcelImportOptions) =>
@@ -193,6 +196,8 @@ export function ExcelImportDialog({ open, onClose }: { open: boolean; onClose: (
               <Issues report={report} />
               <Sample report={report} />
               {report.toImport === 0 && <Notice tone="warning" title={t('data.nothingToImport')} />}
+              {report.overdraft && <Notice tone="error" title={report.overdraft} />}
+              {(report.replaces ?? 0) > 0 && <Notice tone="warning" title={t('data.excelReplaceWarning', { count: report.replaces })} />}
             </>
           ) : (
             <Checking />
@@ -204,8 +209,22 @@ export function ExcelImportDialog({ open, onClose }: { open: boolean; onClose: (
             <Button
               variant="primary"
               loading={run.isPending}
-              disabled={!report || report.toImport === 0}
-              onClick={() => run.mutate({ file, ...options }, { onError: (error) => toast.error(errorMessage(error)) })}
+              disabled={!report || report.toImport === 0 || Boolean(report.overdraft)}
+              onClick={() => {
+                void (async () => {
+                  // Deleting what the app holds is asked once more, with the numbers.
+                  if ((report?.replaces ?? 0) > 0) {
+                    const confirmed = await confirm({
+                      title: t('data.excelReplaceConfirmTitle'),
+                      message: t('data.excelReplaceConfirmMessage', { remove: report?.replaces ?? 0, add: report?.toImport ?? 0 }),
+                      confirmLabel: t('data.excelReplaceConfirmAction'),
+                      danger: true,
+                    })
+                    if (!confirmed) return
+                  }
+                  run.mutate({ file, ...options }, { onError: (error) => toast.error(errorMessage(error)) })
+                })()
+              }}
             >
               {t('data.importAction', { count: report?.toImport ?? 0 })}
             </Button>

@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Plus, TrendingDown, TrendingUp } from 'lucid
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { useBalance, useBudgets,useCategoryStats, useSummary, useTimeseries, useTransactions } from '../../api/hooks'
+import { useAccounts, useBalance, useBudgets,useCategoryStats, useSummary, useTimeseries, useTransactions } from '../../api/hooks'
 import { CategoryDonut, SeriesChart } from '../../components/charts'
 import { Button, Card, CardTitle, EmptyState, IconButton, PageHeader, QueryView, Rich, Skeleton } from '../../components/ui'
 import { addMonths, formatMonth, formatMonthInline, monthOf, monthRange, today } from '../../lib/date'
@@ -66,6 +66,37 @@ const listSkeleton = (
   </div>
 )
 
+/** What each account holds, once there are accounts. */
+function AccountBalances() {
+  const { t } = useTranslation()
+  const accounts = useAccounts()
+  if (!accounts.data || accounts.data.length === 0) return null
+  return (
+    <Card className="mb-3 md:mb-4">
+      <CardTitle
+        action={
+          <Link to="/accounts" className={linkClass}>
+            {t('dashboard.accountsLink')}
+          </Link>
+        }
+      >
+        {t('dashboard.accountsTitle')}
+      </CardTitle>
+      <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+        {accounts.data.map((account) => (
+          <li key={account.id} className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 truncate text-sm">{account.name}</span>
+            <span className="tabular font-medium">
+              {account.balance < 0 ? '− ' : ''}
+              {formatMoney(Math.abs(account.balance))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
 export function DashboardPage() {
   const { t } = useTranslation()
   const currentMonth = monthOf(today())
@@ -127,6 +158,8 @@ export function DashboardPage() {
           </Card>
         )}
       </QueryView>
+
+      <AccountBalances />
 
       {/* Phones and tablets lead with the balance across the full width, then income and spending side by side. */}
       <QueryView

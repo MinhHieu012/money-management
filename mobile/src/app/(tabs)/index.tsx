@@ -3,8 +3,9 @@ import { TrendingDown, TrendingUp } from '@/components/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { useBalance, useBudgets,useCategoryStats, useSummary, useTimeseries, useTransactions } from '../../api/hooks'
+import { useAccounts, useBalance, useBudgets,useCategoryStats, useSummary, useTimeseries, useTransactions } from '../../api/hooks'
 import { CategoryDonut, SeriesBars } from '../../components/charts'
+import { balanceText } from '../../components/Accounts'
 import { BudgetRow, CategoryStatList, TransactionRow } from '../../components/finance'
 import { Button, Card, CardTitle, EmptyState, Fab, LinkText, ListSkeleton, MonthSwitcher, QueryView, Screen, Skeleton, T } from '../../components/ui'
 import { addMonths, formatMonthInline, monthOf, monthRange, today } from '../../lib/date'
@@ -74,6 +75,7 @@ export default function DashboardScreen() {
   const addTransaction = () => router.push('/transaction')
 
   const total = useBalance()
+  const accounts = useAccounts()
   const summary = useSummary(range)
   const categories = useCategoryStats(range)
   const monthly = useTimeseries({ from: monthRange(addMonths(month, -5)).from, to: range.to }, 'month')
@@ -84,7 +86,7 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.fill}>
-      <Screen fab refresh={[total, summary,categories, monthly, recent, budgets]}>
+      <Screen fab refresh={[total, accounts, summary,categories, monthly, recent, budgets]}>
         <MonthSwitcher month={month} onChange={setMonth} />
 
         {isNewUser && (
@@ -116,6 +118,23 @@ export default function DashboardScreen() {
             )
           }}
         </QueryView>
+
+        {/* What each account holds, once there are accounts. */}
+        {accounts.data && accounts.data.length > 0 && (
+          <Card>
+            <CardTitle action={<LinkText onPress={() => router.push('/accounts')}>{t('dashboard.accountsLink')}</LinkText>}>{t('dashboard.accountsTitle')}</CardTitle>
+            {accounts.data.map((account) => (
+              <View key={account.id} style={styles.accountRow}>
+                <T size="sm" numberOfLines={1} style={styles.accountName}>
+                  {account.name}
+                </T>
+                <T tabular weight="500">
+                  {balanceText(account.balance)}
+                </T>
+              </View>
+            ))}
+          </Card>
+        )}
 
         {/* The balance leads across the full width, then income and spending side by side. */}
         <QueryView
@@ -227,6 +246,8 @@ export default function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
+  accountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
+  accountName: { flex: 1, minWidth: 0 },
   fill: { flex: 1 },
   total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 16, rowGap: 4 },
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },

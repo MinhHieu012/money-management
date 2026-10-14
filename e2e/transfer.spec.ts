@@ -9,6 +9,8 @@ import { addTransaction, api, backupNow, layoutProblems } from './helpers'
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const HEADER = ['Type', 'Amount', 'Category', 'Date', 'Time', 'Payment Method', 'Note']
+// The app has accounts by the time this file runs (app.spec.ts made them), so what it exports names them.
+const EXPORTED_HEADER = [...HEADER, 'Account']
 
 const consoleErrors: string[] = []
 
@@ -73,11 +75,13 @@ test('a backup brings everything back on every page, without a reload', async ({
   const now = new Date()
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   await api(page, '/budgets', { method: 'POST', body: { month, categoryId: category.id, amount: 3_000_000 } })
+  // The goal keeps its money in the default account, and the contribution comes from the other one.
+  const [main, wallet] = await api<{ id: number }[]>(page, '/accounts')
   const goal = await api<{ id: number }>(page, '/goals', {
     method: 'POST',
-    body: { name: 'Xe máy', targetAmount: 40_000_000, deadline: `${now.getFullYear() + 1}-12-31` },
+    body: { name: 'Xe máy', targetAmount: 40_000_000, deadline: `${now.getFullYear() + 1}-12-31`, accountId: main.id },
   })
-  await api(page, `/goals/${goal.id}/contributions`, { method: 'POST', body: { amount: 5_000_000, date: `${month}-01` } })
+  await api(page, `/goals/${goal.id}/contributions`, { method: 'POST', body: { amount: 1_000_000, date: `${month}-01`, fromAccountId: wallet.id } })
   await page.reload()
 
   const summary = () =>
@@ -92,7 +96,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   expect(backup.name).toMatch(/^money-management-backup-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
   await expect(page.getByText(`Đã lưu ${backup.name}`)).toBeVisible()
   const exported = JSON.parse(readFileSync(backup.path, 'utf8'))
-  expect(exported).toMatchObject({ format: 'money-management-backup', version: 3 })
+  expect(exported).toMatchObject({ format: 'money-management-backup', version: 4 })
   expect(exported.data).toEqual(snapshot)
 
   // Delete, rename and add things.
@@ -114,7 +118,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   await dialog.locator('input[type=file]').setInputFiles(backup.path)
 
   await expect(dialog).toContainText('Bản sao lưu lúc')
-  await expect(dialog).toContainText('phiên bản định dạng 3')
+  await expect(dialog).toContainText('phiên bản định dạng 4')
   const count = snapshot.transactions.length
   const transactions = dialog.getByRole('listitem').filter({ hasText: 'Giao dịch' })
   await expect(transactions).toContainText(`${count} trong bản sao lưu`)
@@ -147,14 +151,14 @@ test('a backup brings everything back on every page, without a reload', async ({
   await go(page, 'Thống kê')
   await expect(page.getByRole('heading', { name: 'Danh mục chi nhiều nhất' })).toBeVisible()
   await go(page, 'Mục tiêu')
-  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Xe máy' })).toContainText('5.000.000 / 40.000.000đ')
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Xe máy' })).toContainText('1.000.000 / 40.000.000đ')
   expect(await page.evaluate(() => 'stillHere' in window)).toBe(true)
 
   // And record for record, the database is what the backup held.
   expect((await backupNow(page)).data).toEqual(snapshot)
 })
 
-test('a file that is not a valid backup is refused with the reason; merging adds nothing twice', async ({ page }) => {
+test('a file that is not a valid backup is refused with the reason; a valid one replaces everything', async ({ page }) => {
   await page.goto('/settings')
   const current = await backupNow(page)
   await page.getByRole('button', { name: 'Khôi phục từ bản sao lưu' }).click()
@@ -168,8 +172,8 @@ test('a file that is not a valid backup is refused with the reason; merging adds
   await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.')
   await expect(dialog.getByRole('alert')).toContainText('File không phải là JSON hợp lệ')
 
-  await input.setInputFiles(jsonFile('newer.json', { ...current, version: 4 }))
-  await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu thuộc phiên bản 4')
+  await input.setInputFiles(jsonFile('newer.json', { ...current, version: 5 }))
+  await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu thuộc phiên bản 5')
 
   const orphan = structuredClone(current)
   orphan.data.transactions[0] = { ...orphan.data.transactions[0], categoryId: 424242 } as BackupData['transactions'][number]
@@ -177,18 +181,17 @@ test('a file that is not a valid backup is refused with the reason; merging adds
   await expect(dialog.getByRole('alert')).toContainText('categoryId 424242 không tồn tại trong bản sao lưu')
   expect((await backupNow(page)).data).toEqual(current.data)
 
-  // A valid file, merged: everything is already here, so nothing is added.
+  // A valid file replaces everything there is, after asking once more. There is no other way to restore.
   await input.setInputFiles(jsonFile('backup.json', current))
-  await dialog.locator('label', { hasText: 'Hợp nhất' }).click()
   const count = current.data.transactions.length
   const transactions = dialog.getByRole('listitem').filter({ hasText: 'Giao dịch' })
-  await expect(transactions).toContainText(`bỏ qua ${count} đã có`)
-  await expect(transactions).not.toContainText('thêm')
-  await expect(dialog.getByText('Thay thế sẽ xóa mọi thứ')).toBeHidden()
-  // Merging deletes nothing, so it does not ask again.
+  await expect(transactions).toContainText(`thêm ${count} · xóa ${count} hiện tại`)
+  await expect(dialog.getByText('Thay thế sẽ xóa mọi thứ')).toBeVisible()
+  await expect(dialog.getByText('Hợp nhất')).toHaveCount(0)
   await dialog.getByRole('button', { name: 'Khôi phục', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Thay thế toàn bộ dữ liệu?' }).getByRole('button', { name: 'Thay thế toàn bộ' }).click()
   await expect(dialog.getByText('Đã khôi phục dữ liệu')).toBeVisible()
-  await expect(transactions).toContainText(`đã bỏ qua ${count}`)
+  await expect(transactions).toContainText(`đã thêm ${count} · đã xóa ${count}`)
   await dialog.getByRole('button', { name: 'Xong' }).click()
   expect((await backupNow(page)).data).toEqual(current.data)
 })
@@ -200,8 +203,8 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   const template = await downloadFrom(page, page.getByRole('button', { name: 'Tải file mẫu' }), saveTo)
   expect(template.name).toBe('transactions-template.xlsx')
   const templateSheet = await sheetRows(template.path, 'Transactions')
-  expect(templateSheet.sheets).toEqual(['Transactions', 'Categories', 'Payment Methods', 'Instructions'])
-  expect(templateSheet.rows).toEqual([HEADER])
+  expect(templateSheet.sheets).toEqual(['Transactions', 'Categories', 'Payment Methods', 'Accounts', 'Instructions'])
+  expect(templateSheet.rows).toEqual([EXPORTED_HEADER])
 
   // 25 good rows in one month, more than a page of the list, and two bad ones.
   const good = Array.from({ length: 25 }, (_, i) => [
@@ -226,7 +229,7 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   // The template is also one press away at the moment a file has to be chosen.
   const offered = await downloadFrom(page, dialog.getByRole('button', { name: 'Tải file mẫu' }), saveTo)
   expect(offered.name).toBe('transactions-template.xlsx')
-  expect((await sheetRows(offered.path, 'Transactions')).rows).toEqual([HEADER])
+  expect((await sheetRows(offered.path, 'Transactions')).rows).toEqual([EXPORTED_HEADER])
   await dialog.locator('input[type=file]').setInputFiles(file)
   await expect(dialog.getByText('import.xlsx')).toBeVisible()
   // A category the app does not have is created by default; without the option its row is refused.
@@ -249,26 +252,36 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
     (await api<{ meta: { total: number } }>(page, '/transactions', { params: { from: '2035-06-01', to: '2035-06-30' } })).meta.total
   expect(await listed()).toBe(0)
 
+  // The file replaces every transaction there is, and asks once more with the numbers.
+  const before = (await api<{ meta: { total: number } }>(page, '/transactions')).meta.total
+  await expect(dialog.getByText(`Nhập file sẽ xóa ${before} giao dịch`)).toBeVisible()
   await dialog.getByRole('button', { name: 'Nhập 25 giao dịch' }).click()
+  const replaceConfirm = page.getByRole('dialog', { name: 'Thay thế toàn bộ giao dịch?' })
+  await expect(replaceConfirm).toContainText(`${before} giao dịch đang có sẽ bị xóa và 25 giao dịch`)
+  await replaceConfirm.getByRole('button', { name: 'Xóa và nhập' }).click()
   await expect(dialog.getByText('Đã nhập 25 giao dịch')).toBeVisible()
+  expect((await api<{ meta: { total: number } }>(page, '/transactions')).meta.total).toBe(25)
   await expect(dialog.getByText('2 dòng không được nhập vì có lỗi')).toBeVisible()
   expect(await listed()).toBe(25)
 
   const errors = await downloadFrom(page, dialog.getByRole('button', { name: 'Tải các dòng bị lỗi' }), saveTo)
   expect(errors.name).toBe('transactions-errors.xlsx')
   const errorRows = (await sheetRows(errors.path, 'Transactions')).rows
-  expect(errorRows[0]).toEqual([...HEADER, 'Error'])
+  expect(errorRows[0]).toEqual([...EXPORTED_HEADER, 'Error'])
   expect(errorRows).toHaveLength(3)
   expect(errorRows[2].at(-1)).toContain('Số tiền "abc" không hợp lệ')
   await dialog.getByRole('button', { name: 'Xong' }).click()
 
-  // The same file again: every good row is now a duplicate, and nothing can be imported.
+  // The same file again would replace the 25 rows with themselves: none repeats what is about to go.
+  // Cancelling at the last question keeps them.
   await page.getByRole('button', { name: 'Nhập Excel' }).click()
   await dialog.locator('input[type=file]').setInputFiles(file)
   await createMissing.uncheck()
-  await expect(stat('Trùng lặp')).toHaveText('25')
-  await expect(dialog.getByText('Không có dòng nào trong file này nhập được.')).toBeVisible()
-  await expect(dialog.getByRole('button', { name: 'Nhập 0 giao dịch' })).toBeDisabled()
+  await expect(stat('Trùng lặp')).toHaveText('0')
+  await expect(dialog.getByText('Nhập file sẽ xóa 25 giao dịch')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Nhập 25 giao dịch' }).click()
+  await replaceConfirm.getByRole('button', { name: 'Hủy' }).click()
+  await expect(replaceConfirm).toBeHidden()
   await dialog.getByRole('button', { name: 'Hủy' }).click()
   expect(await listed()).toBe(25)
 
@@ -279,7 +292,7 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   const exported = await downloadFrom(page, page.getByRole('button', { name: 'Xuất Excel' }), saveTo)
   expect(exported.name).toBe('transactions-2035-06.xlsx')
   const exportedRows = (await sheetRows(exported.path, 'Transactions')).rows
-  expect(exportedRows[0]).toEqual(HEADER)
+  expect(exportedRows[0]).toEqual(EXPORTED_HEADER)
   expect(exportedRows.slice(1).map((r) => r[1])).toHaveLength(25)
   expect(exportedRows.slice(1).map((r) => r[6]).sort()).toEqual(good.map((r) => r[6]).sort())
   expect(exportedRows.slice(1).reduce((sum, r) => sum + (r[1] as number), 0)).toBe(25 * 10_000 + 300)
@@ -295,8 +308,10 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
     'Transactions',
     'Categories',
     'Payment Methods',
+    'Accounts',
     'Budgets',
     'Reminders',
+    'Transfers',
   ])
   await expect(exportDialog).toBeHidden()
 
@@ -306,7 +321,7 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   await exportDialog.locator('label', { hasText: /^Thu$/ }).click()
   const incomeOnly = await downloadFrom(page, exportDialog.getByRole('button', { name: 'Xuất file' }), saveTo)
   expect(incomeOnly.name).toBe('transactions-2035-06.xlsx')
-  expect((await sheetRows(incomeOnly.path, 'Transactions')).rows).toEqual([HEADER])
+  expect((await sheetRows(incomeOnly.path, 'Transactions')).rows).toEqual([EXPORTED_HEADER])
 })
 
 test('the data dialogs are bottom sheets that fit a phone', async ({ page }) => {

@@ -7,6 +7,7 @@ import { errorMessage } from '../../api/client'
 import {
   useCategories,
   useDeleteTransaction,
+  useAccounts,
   usePaymentMethods,
   useRestoreTransaction,
   useTransactions,
@@ -44,7 +45,7 @@ type TypeFilter = '' | TransactionType
 const SORTS: TransactionSort[] = ['date_desc', 'date_asc', 'amount_desc', 'amount_asc']
 
 /** Everything that narrows the list. The search text is handled apart from the rest on phones. */
-const FILTER_KEYS = ['type', 'from', 'to', 'categoryId', 'paymentMethodId'] as const
+const FILTER_KEYS = ['type', 'from', 'to', 'categoryId', 'paymentMethodId', 'accountId'] as const
 
 interface DetailDialogProps {
   transaction: Transaction | null
@@ -79,6 +80,12 @@ function DetailDialog({ transaction: t, onClose, onEdit, onDelete }: DetailDialo
             <dd>
               {t.paymentMethod.icon} {t.paymentMethod.name}
             </dd>
+            {t.account && (
+              <>
+                <dt className="text-muted">{translate('accounts.account')}</dt>
+                <dd>{t.account.name}</dd>
+              </>
+            )}
             <dt className="text-muted">{translate('transactions.formNote')}</dt>
             <dd className="break-words">{t.note || '—'}</dd>
           </dl>
@@ -121,6 +128,7 @@ export function TransactionsPage() {
   const confirm = useConfirm()
   const categories = useCategories({ includeArchived: true })
   const methods = usePaymentMethods()
+  const accounts = useAccounts()
   const remove = useDeleteTransaction()
   const restore = useRestoreTransaction()
 
@@ -159,6 +167,7 @@ export function TransactionsPage() {
     to: params.get('to') ?? undefined,
     categoryId: Number(params.get('categoryId')) || undefined,
     paymentMethodId: Number(params.get('paymentMethodId')) || undefined,
+    accountId: Number(params.get('accountId')) || undefined,
     sort: (params.get('sort') as TransactionSort | null) ?? 'date_desc',
   }
   const transactions = useTransactions(query)
@@ -287,6 +296,20 @@ export function TransactionsPage() {
           </Select>
         )}
       </Field>
+      {accounts.data && accounts.data.length > 0 && (
+        <Field label={translate('accounts.account')} className="max-md:col-span-2">
+          {(control) => (
+            <Select {...control} value={params.get('accountId') ?? ''} onChange={(event) => setParam('accountId', event.target.value)}>
+              <option value="">{translate('common.all')}</option>
+              {accounts.data.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      )}
       <Field label={translate('transactions.sortLabel')} className="max-md:col-span-2">
         {(control) => (
           <Select {...control} value={query.sort} onChange={(event) => setParam('sort', event.target.value === 'date_desc' ? '' : event.target.value)}>

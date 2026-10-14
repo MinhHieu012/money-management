@@ -1,6 +1,6 @@
 # Moni Note
 
-Ứng dụng web và di động quản lý thu chi cá nhân: ghi giao dịch, xem tổng quan theo tháng, thống kê bằng biểu đồ, đặt ngân sách, theo dõi mục tiêu tiết kiệm và nhận nhắc nhở.
+Ứng dụng web và di động quản lý thu chi cá nhân: ghi giao dịch, xem tổng quan theo tháng, thống kê bằng biểu đồ, đặt ngân sách, quản lý nhiều tài khoản và chuyển tiền giữa chúng, theo dõi mục tiêu tiết kiệm và nhận nhắc nhở.
 
 Không có server. Web lưu dữ liệu ngay trong trình duyệt, app mobile lưu trong SQLite trên điện thoại, và không có gì được gửi ra ngoài. Mỗi thiết bị giữ dữ liệu riêng; chuyển qua lại bằng file sao lưu JSON.
 
@@ -41,16 +41,17 @@ money-management/
 │       ├── store.ts         hình dạng dữ liệu, dữ liệu mặc định lần đầu, interface lưu trữ
 │       ├── handlers.ts      giao dịch, danh mục, ngân sách, thống kê, nhắc nhở, thông báo, cài đặt
 │       ├── goals.ts         mục tiêu tiết kiệm và các lần đóng góp
+│       ├── accounts.ts      tài khoản, tài khoản mặc định, chuyển tiền, quy tắc số dư không âm
 │       ├── excel.ts         nhập/xuất Excel
 │       ├── backup.ts        sao lưu và khôi phục JSON
 │       ├── http.ts          lỗi và kiểm tra dữ liệu đầu vào
-│       ├── lib/             logic thuần: ngày, tiền, câu chữ, tiến độ ngân sách, tiến độ mục tiêu, thông báo đến hạn, định dạng file
+│       ├── lib/             logic thuần: ngày, tiền, câu chữ, tiến độ ngân sách, tiến độ mục tiêu, số dư tài khoản, thông báo đến hạn, định dạng file
 │       └── __fixtures__/    câu trả lời đã ghi của backend cũ, dùng làm chuẩn cho test
 ├── frontend/
 │   └── src/
 │       ├── api/             client (gọi core/), lưu IndexedDB, kiểu dữ liệu, hook TanStack Query
 │       ├── components/      ui, Modal, charts, AppLayout
-│       ├── features/        dashboard, transactions, statistics, budgets, goals, categories, reminders, settings, data
+│       ├── features/        dashboard, transactions, statistics, budgets, accounts, goals, categories, reminders, settings, data
 │       ├── lib/             định dạng tiền, ngày, theme (danh sách theme, ThemeProvider)
 │       └── themes.css       design token của từng theme, cho cả chế độ sáng và tối
 ├── mobile/                  app React Native (Expo), project npm độc lập, xem "Ứng dụng di động"
@@ -103,7 +104,7 @@ Bản build của web là file tĩnh: đặt lên bất kỳ dịch vụ host t�
 
 - **Ở đâu.** Web: IndexedDB của trình duyệt trên máy đó (database `money-management`). Mobile: một database SQLite trong vùng lưu trữ riêng của app. Không có gì được gửi ra ngoài.
 - **Hình dạng.** Tiền là số nguyên VND, không dùng số thực; mỗi khoản tối đa 999.999.999.999đ nên mọi tổng đều nằm trong vùng số nguyên an toàn của JavaScript. Ngày giao dịch là chuỗi `YYYY-MM-DD` và giờ là `HH:mm` theo giờ người dùng nhập, nên gom theo ngày/tháng không phụ thuộc múi giờ. Giao dịch bị xóa được đánh dấu chứ không mất ngay (hoàn tác được); danh mục có thể lưu trữ thay vì xóa.
-- **Mỗi thiết bị một bộ dữ liệu.** Không có đồng bộ. Muốn chuyển dữ liệu: *Xuất bản sao lưu* ở máy này, *Khôi phục từ bản sao lưu* ở máy kia (thay thế toàn bộ, hoặc gộp để chỉ thêm phần còn thiếu). Web và mobile dùng chung một định dạng file.
+- **Mỗi thiết bị một bộ dữ liệu.** Không có đồng bộ. Muốn chuyển dữ liệu: *Xuất bản sao lưu* ở máy này, *Khôi phục từ bản sao lưu* ở máy kia (thay thế toàn bộ dữ liệu ở máy đó). Web và mobile dùng chung một định dạng file.
 - **Có thể mất dữ liệu khi:** xóa dữ liệu trang web của trình duyệt, dùng cửa sổ ẩn danh, trình duyệt tự dọn khi đầy ổ (app có xin trình duyệt giữ lại, nhưng trình duyệt có quyền từ chối), hoặc gỡ app trên điện thoại. Hãy xuất bản sao lưu thường xuyên.
 - **Ghi an toàn.** Mỗi thao tác ghi làm trên một bản nháp, lưu xuống máy xong mới được coi là thành công; nếu lưu thất bại thì dữ liệu cũ còn nguyên và app báo lỗi. Nhập Excel và khôi phục cũng vậy: ghi tất cả hoặc không ghi gì.
 - **Giới hạn.** Toàn bộ dữ liệu nằm trong bộ nhớ và được lưu lại thành một khối sau mỗi lần ghi. Cách này gọn và đủ nhanh cho dữ liệu của một người (vài chục nghìn giao dịch); vượt quá mức đó thì cần chuyển các bảng sang lưu trữ có truy vấn (xem ghi chú `ponytail:` trong `core/src/store.ts`).
@@ -129,13 +130,15 @@ Theme chỉ đổi cách hiển thị: mỗi theme là một bộ CSS variable t
 | Danh mục | `GET /categories` (`type`, `includeArchived`), `POST /categories`, `PATCH /categories/:id`, `DELETE /categories/:id` (`reassignTo`), `POST /categories/:id/archive`, `POST /categories/:id/restore` |
 | Phương thức | `GET /payment-methods` |
 | Ngân sách | `GET /budgets?month=YYYY-MM`, `POST /budgets`, `PATCH/DELETE /budgets/:id`, `POST /budgets/copy` |
-| Mục tiêu tiết kiệm | `GET /goals` (`date`), `POST /goals`, `GET /goals/:id` (`date`; kèm lịch sử đóng góp), `PATCH/DELETE /goals/:id`, `POST /goals/:id/contributions`, `PATCH/DELETE /goals/:id/contributions/:id`. Đóng góp không phải giao dịch và không làm đổi số dư |
+| Tài khoản | `GET /accounts` (kèm số dư), `POST /accounts`, `PATCH/DELETE /accounts/:id`. Tài khoản đầu tiên nhận mọi giao dịch và số dư ban đầu đã có và là mặc định; xóa một tài khoản chuyển những gì nó giữ sang tài khoản mặc định. Giao dịch nhận `accountId` tùy chọn (thiếu thì vào tài khoản mặc định) và lọc được theo `accountId`. Mọi thao tác ghi làm một tài khoản xuống dưới 0 bị từ chối (409) |
+| Chuyển tiền | `GET /transfers` (`accountId`), `POST /transfers`, `PATCH/DELETE /transfers/:id`. Không phải thu hay chi: không vào thống kê hay ngân sách |
+| Mục tiêu tiết kiệm | `GET /goals` (`date`), `POST /goals`, `GET /goals/:id` (`date`; kèm lịch sử đóng góp), `PATCH/DELETE /goals/:id`, `POST /goals/:id/contributions`, `PATCH/DELETE /goals/:id/contributions/:id`. Đóng góp không phải giao dịch và không làm đổi tổng số dư; khi mục tiêu có tài khoản (`accountId`), mỗi lần đóng góp nhận `fromAccountId` và là một lần chuyển tiền sang tài khoản đó |
 | Thống kê | `GET /statistics/summary`, `GET /statistics/categories` (`type`), `GET /statistics/timeseries` (`granularity=day\|month`); tất cả nhận `from`, `to` |
 | Nhắc nhở | `GET/POST /reminders`, `PATCH/DELETE /reminders/:id` |
 | Thông báo | `GET /notifications` (`date`, `time`), `POST /notifications/dismiss` |
 | Cài đặt | `GET/PATCH /settings` |
 | Excel | `GET /data/excel/template`, `GET /data/excel/export` (`scope=transactions\|all` và các bộ lọc của `GET /transactions`), `POST /data/excel/preview`, `POST /data/excel/import`, `POST /data/excel/errors` (`createMissing`, `importDuplicates`) |
-| Sao lưu | `GET /data/backup`, `POST /data/backup/preview?mode=replace\|merge`, `POST /data/backup/restore?mode=replace\|merge` |
+| Sao lưu | `GET /data/backup`, `POST /data/backup/preview?mode=replace`, `POST /data/backup/restore?mode=replace`. Hai app chỉ dùng `replace`; `merge` chỉ còn cho bộ câu trả lời tham chiếu |
 
 Quy ước:
 
@@ -175,10 +178,11 @@ Dùng cái nào:
 
 Giới hạn: file `.xlsx` tối đa 5 MB và 10.000 dòng dữ liệu mỗi lần nhập. Dòng trống được bỏ qua.
 
-**Quy trình nhập.** Chọn file → app đọc và đưa ra bản xem trước (tổng số dòng, số dòng hợp lệ, lỗi, trùng lặp, lý do của từng dòng kèm số dòng, vài dòng đầu sẽ được nhập) → người dùng bấm *Nhập N giao dịch* → kết quả. Bước xem trước không ghi gì. Bước nhập đọc lại cùng file, kiểm tra lại từ đầu rồi ghi các dòng hợp lệ trong **một** lần lưu: hoặc ghi hết, hoặc không ghi gì.
+**Quy trình nhập.** Nhập Excel **thay thế toàn bộ giao dịch**: mọi giao dịch đang có (kể cả giao dịch đã xóa tạm) bị xóa, chỉ còn các dòng của file. Danh mục, phương thức, tài khoản, lần chuyển tiền, ngân sách, nhắc nhở và mục tiêu giữ nguyên. Chọn file → app đọc và đưa ra bản xem trước (tổng số dòng, số dòng hợp lệ, lỗi, trùng lặp, lý do của từng dòng kèm số dòng, vài dòng đầu sẽ được nhập, số giao dịch đang có sẽ bị xóa, và tài khoản nào sẽ bị âm nếu có, khi đó không nhập được) → người dùng bấm *Nhập N giao dịch* và xác nhận thêm một lần → kết quả. Bước xem trước không ghi gì. Bước nhập đọc lại cùng file, kiểm tra lại từ đầu rồi ghi các dòng hợp lệ trong **một** lần lưu: hoặc ghi hết, hoặc không ghi gì.
 
 - **Dòng lỗi** không bao giờ được nhập và không được tự sửa thành giá trị mặc định. Sau khi nhập có thể tải `transactions-errors.xlsx`: các dòng lỗi kèm cột `Error`, sửa xong nhập lại chính file đó.
-- **Dòng trùng lặp** là dòng có cùng loại, số tiền, ngày, giờ, danh mục, phương thức và ghi chú với một giao dịch đang có, hoặc với một dòng phía trên trong cùng file. Mặc định chúng bị bỏ qua, nên nhập lại cùng một file không tạo thêm giao dịch. Tùy chọn *Nhập cả các dòng trùng lặp* dành cho trường hợp chúng thật sự là hai giao dịch.
+- **Dòng trùng lặp** là dòng có cùng loại, số tiền, ngày, giờ, danh mục, phương thức, ghi chú và tài khoản với một dòng phía trên trong cùng file. Mặc định chúng bị bỏ qua. Tùy chọn *Nhập cả các dòng trùng với dòng khác trong file* dành cho trường hợp chúng thật sự là hai giao dịch.
+- **File đã lọc khi xuất** (một tháng, một danh mục) chỉ chứa phần đã lọc: nhập lại nó sẽ xóa mọi giao dịch ngoài phạm vi đó. Hộp xác nhận ghi rõ số giao dịch bị xóa và số được nhập.
 - **Danh mục / phương thức chưa có** là lỗi của dòng đó. Giao dịch không bao giờ bị gán sang danh mục khác. Tùy chọn *Tạo danh mục và phương thức thanh toán chưa có* cho phép tạo mới (biểu tượng mặc định, sửa lại ở trang Danh mục); bản xem trước liệt kê những gì sẽ được tạo. Tên được so khớp chính xác trước, sau đó mới bỏ qua hoa thường khi chỉ có đúng một kết quả.
 
 **Xuất.** Nút ở trang Giao dịch xuất **toàn bộ** giao dịch khớp bộ lọc đang xem (kể cả ô tìm kiếm và thứ tự sắp xếp), không chỉ trang đang hiển thị. Hộp thoại trong Cài đặt cho chọn loại, tháng, khoảng ngày, danh mục, phương thức, hoặc *Toàn bộ dữ liệu*: một file có các sheet `Transactions`, `Categories`, `Payment Methods`, `Budgets`, `Reminders`. Tên file: `transactions-2026-10.xlsx` (đúng một tháng), `transactions-<từ>_<đến>.xlsx`, `transactions-all-<ngày>.xlsx`, `money-management-<ngày>.xlsx`.
@@ -216,20 +220,10 @@ Số tiền được ghi là số nguyên (định dạng hiển thị `#,##0`, 
 
 **Kiểm tra trước khi ghi.** JSON hợp lệ, đúng `format`, `version` được hỗ trợ, đủ mọi nhóm dữ liệu, đúng kiểu từng trường, không có trường lạ, số tiền là số nguyên trong giới hạn, ngày có thật, `id` không trùng trong một nhóm, các khóa duy nhất không trùng (tên danh mục theo loại, tên phương thức, ngân sách theo tháng), mọi tham chiếu đều trỏ tới bản ghi có trong file và đúng loại. File tối đa 20 MB và 200.000 bản ghi. Chỉ cần một lỗi là cả file bị từ chối kèm danh sách lý do, và không có gì được ghi.
 
-**Quy trình khôi phục.** Chọn file → app kiểm tra và đưa ra bản xem trước (thời điểm sao lưu, phiên bản, số bản ghi từng loại sẽ thêm / bỏ qua / xóa) → chọn chế độ → xác nhận → kết quả. Sau khi khôi phục, mọi trang tự tải lại dữ liệu, không cần tải lại trình duyệt.
+**Quy trình khôi phục.** Chọn file → app kiểm tra và đưa ra bản xem trước (thời điểm sao lưu, phiên bản, số bản ghi từng loại sẽ thêm / bỏ qua / xóa) → xác nhận → kết quả. Khôi phục luôn **thay thế toàn bộ**: xóa toàn bộ dữ liệu hiện tại rồi ghi lại đúng bản sao lưu, giữ nguyên `id` và các mốc thời gian. Có hộp thoại xác nhận và nút sao lưu dữ liệu hiện tại trước. Sau khi khôi phục, mọi trang tự tải lại dữ liệu, không cần tải lại trình duyệt.
 
-| Chế độ | Việc được làm | Dùng khi |
-|---|---|---|
-| **Thay thế toàn bộ** | Xóa toàn bộ dữ liệu hiện tại rồi ghi lại đúng bản sao lưu, giữ nguyên `id` và các mốc thời gian. Có hộp thoại xác nhận và nút sao lưu dữ liệu hiện tại trước | Chuyển sang thiết bị mới, quay về trạng thái cũ |
-| **Hợp nhất** | Chỉ thêm những gì chưa có. Không sửa, không xóa gì đang có. Bản ghi thêm vào nhận `id` mới và các tham chiếu được ánh xạ lại | Gộp dữ liệu của hai máy |
 
-Quy tắc nhận diện bản ghi khi hợp nhất:
-
-- Danh mục: cùng loại và tên. Phương thức thanh toán: cùng tên. Ngân sách: cùng tháng và danh mục. Bản đang có được giữ nguyên; nếu chi tiết khác nhau (biểu tượng, màu, số tiền) thì được đếm là *khác biệt* trong bản xem trước, không bị ghi đè.
-- Giao dịch và nhắc nhở: mọi trường đều giống nhau. Các bản ghi giống nhau được ghép từng cặp một, nên hai lần mua giống hệt nhau trong file vẫn là hai giao dịch, và hợp nhất lại cùng một file không thêm gì.
-- Cài đặt và các thông báo đã bỏ qua chỉ được khôi phục ở chế độ *Thay thế toàn bộ*.
-
-**An toàn.** Cả hai chế độ chạy trong một transaction của database. Nếu có lỗi ở bất kỳ bước nào, mọi thay đổi được hoàn tác và dữ liệu cũ còn nguyên; API chỉ trả về một thông báo chung, không lộ chi tiết nội bộ.
+**An toàn.** Khôi phục chạy trong một transaction của database. Nếu có lỗi ở bất kỳ bước nào, mọi thay đổi được hoàn tác và dữ liệu cũ còn nguyên; API chỉ trả về một thông báo chung, không lộ chi tiết nội bộ.
 
 **Chuyển sang thiết bị khác.** Trên máy A: Cài đặt → *Xuất bản sao lưu*. Chép file sang máy B, cài và chạy ứng dụng. Trên máy B: Cài đặt → *Khôi phục từ bản sao lưu* → chọn file → xem bản xem trước → *Thay thế toàn bộ* → xác nhận.
 
