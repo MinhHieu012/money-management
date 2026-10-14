@@ -261,7 +261,7 @@ test('Excel: template, previewed import, error file, no duplicates, export of ev
   const errors = await downloadFrom(page, dialog.getByRole('button', { name: 'Tải các dòng bị lỗi' }), saveTo)
   expect(errors.name).toBe('transactions-errors.xlsx')
   const errorRows = (await sheetRows(errors.path, 'Transactions')).rows
-  expect(errorRows[0]).toEqual([...HEADER, 'Error'])
+  expect(errorRows[0]).toEqual([...EXPORTED_HEADER, 'Error'])
   expect(errorRows).toHaveLength(3)
   expect(errorRows[2].at(-1)).toContain('Số tiền "abc" không hợp lệ')
   await dialog.getByRole('button', { name: 'Xong' }).click()

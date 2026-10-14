@@ -393,6 +393,13 @@ function apply(data: Data, file: BackupData, mode: RestoreMode, plan: Plan) {
       transferId: contribution.transferId === null ? null : (plan.transferIds.get(contribution.transferId) ?? null),
     })
   }
+  // With accounts, the money there was to begin with belongs to them: an opening balance kept in the
+  // settings (a merge that brought the first accounts, a file written so) goes to the default account.
+  const owner = data.accounts.find((a) => a.isDefault)
+  if (owner && data.settings.openingBalance !== 0) {
+    owner.openingBalance += data.settings.openingBalance
+    data.settings.openingBalance = 0
+  }
 }
 
 /** What a restore would do, without changing anything. */

@@ -66,7 +66,10 @@ interface Route {
   pattern: RegExp
   /** Changes data: runs on a draft that is saved and kept only if the handler succeeds */
   write?: boolean
-  /** A write that may leave an account lower than it was and below zero: it moves no money in or out of the app */
+  /**
+   * A write that may leave an account lower than it was and below zero: creating or deleting an
+   * account moves no money in or out of the app, and a restore takes a file as it is.
+   */
   unchecked?: boolean
   run: (context: Context) => Result | Promise<Result>
 }

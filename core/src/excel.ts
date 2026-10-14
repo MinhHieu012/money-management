@@ -78,6 +78,8 @@ interface Row {
   /** Row number in the sheet, as Excel shows it */
   row: number
   cells: Cells
+  /** The account cell as written; kept apart from `cells`, which hold the columns every file has */
+  account: string
   errors: string[]
   /** Why the row repeats a transaction; set only on rows without errors */
   duplicate?: string
@@ -429,10 +431,11 @@ async function analyze(excel: ExcelModule, data: Data, file: Uint8Array | undefi
       else errors.push(t('excelAccountNotFound', { name: account }))
     }
 
-    if (errors.length > 0 || !type || !amount || !date) return { row, cells, errors }
+    if (errors.length > 0 || !type || !amount || !date) return { row, cells, account, errors }
     return {
       row,
       cells,
+      account,
       errors,
       value: { type, amount, date, time, note: cells.note || null, category: cells.category, categoryId, paymentMethod: cells.paymentMethod, paymentMethodId, accountId },
     }
@@ -510,11 +513,13 @@ export async function errorFile(excel: ExcelModule, data: Data, query: unknown, 
   addSheet(
     workbook,
     TRANSACTION_SHEET,
-    [...TRANSACTION_COLUMNS, { header: 'Error', width: 80 }],
+    [...transactionColumns(data), { header: 'Error', width: 80 }],
     rows
       .filter((row) => row.errors.length > 0)
       .map((row) => [
         ...COLUMNS.map((column) => (column === 'amount' ? (parseAmount(row.cells.amount) ?? row.cells.amount) : row.cells[column] || null)),
+        // The account comes back as it was written, so a fixed file imports into the same account.
+        ...(data.accounts.length > 0 ? [row.account || null] : []),
         row.errors.join('; '),
       ]),
   )

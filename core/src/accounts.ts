@@ -77,6 +77,8 @@ export function createAccount(data: Data, body: unknown) {
   const input = parse(body, accountFields)
   checkNameFree(data, input.name)
   const first = data.accounts.length === 0
+  // Before accounts there is one balance: what the first account will hold unless told otherwise.
+  const before = first ? data.settings.openingBalance + accountBalances({ accounts: [{ id: 0, openingBalance: 0 }], transactions: data.transactions.map((x) => ({ ...x, accountId: 0 })), transfers: [] }).get(0)! : 0
   const account: AccountRow = {
     id: nextId(data, 'accounts'),
     name: input.name,
@@ -92,6 +94,10 @@ export function createAccount(data: Data, body: unknown) {
     // Everything recorded so far was recorded without an account: it belongs to this one.
     data.settings.openingBalance = 0
     for (const transaction of data.transactions) transaction.accountId = account.id
+    // Records from before accounts may leave it below zero; an opening balance typed lower than
+    // what there was may not push it further down.
+    const balance = accountBalances(data).get(account.id) ?? 0
+    if (balance < 0 && balance < before) throw fail(409, t('accountBalanceNegative', { name: account.name, amount: formatVnd(-balance) }))
   }
   if (first || input.isDefault) makeDefault(data, account)
   return answer(data, account)

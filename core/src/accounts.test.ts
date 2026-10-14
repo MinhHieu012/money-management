@@ -615,6 +615,14 @@ describe('accounts in Excel files and in batches', () => {
     expect((await api.ask('POST', '/data/excel/preview', { file: exportedFile })).body).toMatchObject({ total: 1, duplicates: 1, toImport: 0 })
   })
 
+  it('gives back the account of each refused row in the error file', async () => {
+    const api = await twoAccountsWithExcel()
+    const file = await workbook([[...HEADER, 'Account'], ['EXPENSE', 0, 'Ăn uống', '2026-10-03', null, 'Tiền mặt', 'Sai số tiền', 'Ví'], row(1_000, 'Tên lạ', 'Két sắt')])
+    const errors = await sheets((await api.ask('POST', '/data/excel/errors', { file })).file!.bytes)
+    expect(errors.Transactions[0]).toEqual([...HEADER, 'Account', 'Error'])
+    expect(errors.Transactions.slice(1).map((r: unknown[]) => r[7])).toEqual(['Ví', 'Két sắt'])
+  })
+
   it('refuses an account column while the app has no account', async () => {
     const api = withExcel()
     const preview = await api.ask('POST', '/data/excel/preview', { file: await workbook([[...HEADER, 'Account'], row(1_000, 'Cà phê', 'Ví'), row(2_000, 'Trà', '')]) })
@@ -642,5 +650,44 @@ describe('accounts in Excel files and in batches', () => {
     const file = await fileWith({ accounts: [account(6, 'Ví', true), account(9, 'Ngân hàng')], transactions: [spent(1, 6, 10, 'Trà đá'), spent(2, 9, 10, 'Trà đá')] })
     expect((await restore(api, file, 'merge')).body.counts.transactions).toMatchObject({ add: 1, skip: 1 })
     expect((await exported(api)).data.transactions).toHaveLength(2)
+  })
+})
+
+describe('accounts and what the review found', () => {
+  it('restores a file with an account below zero as it is, by replace and by merge', async () => {
+    const file = await fileWith({ accounts: [account(3, 'Ngân hàng', true, 0)], transactions: [spent(1, 3, 500_000, 'Nợ')] })
+    for (const mode of ['replace', 'merge'] as const) {
+      const api = apiOn()
+      expect((await restore(api, file, mode)).status).toBe(200)
+      expect(await balances(api)).toEqual({ 'Ngân hàng': -500_000 })
+    }
+  })
+
+  it('gives the opening balance kept in the settings to the default account a merge brings', async () => {
+    const api = apiOn()
+    await api.ask('PATCH', '/settings', { body: { openingBalance: 700_000 } })
+    await api.ask('POST', '/transactions', { body: expense(100_000) })
+    const before = await total(api)
+    await restore(api, await fileWith({ accounts: [account(6, 'Ví', true, 50_000)] }), 'merge')
+
+    expect(await balances(api)).toEqual({ Ví: 650_000 })
+    expect(await total(api)).toBe(before + 50_000)
+    expect((await api.ask('GET', '/settings')).body.openingBalance).toBe(0)
+  })
+
+  it('refuses a first account told to hold less than what there was, when that leaves it below zero', async () => {
+    const api = apiOn()
+    await api.ask('PATCH', '/settings', { body: { openingBalance: 1_000_000 } })
+    await api.ask('POST', '/transactions', { body: expense(500_000) })
+    expect((await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'CASH', openingBalance: 0 } })).status).toBe(409)
+    expect((await api.ask('GET', '/accounts')).body).toEqual([])
+    // Less than there was but still at or above zero is the user's call.
+    expect((await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'CASH', openingBalance: 500_000 } })).body).toMatchObject({ balance: 0 })
+  })
+
+  it('refuses an account on a goal while there is none', async () => {
+    const api = apiOn()
+    await api.ask('POST', '/goals', { body: { name: 'Du lịch', targetAmount: 1000, deadline: '2027-01-01' } })
+    expect((await api.ask('PATCH', '/goals/1', { body: { accountId: 1 } })).status).toBe(400)
   })
 })
