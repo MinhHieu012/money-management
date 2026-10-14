@@ -46,7 +46,7 @@ function QrPaymentDefaults({ accounts }: { accounts: { id: number; name: string 
   return (
     <>
       <T size="sm" color="muted">
-        {t('m.qr.settingsDescription')} {t('m.qr.autofillNote')}
+        {t('m.qr.settingsDescription')}
       </T>
       <Chips
         label={t('m.qr.bankApp')}

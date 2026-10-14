@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useCameraPermissions } from 'expo-camera'
+import { File } from 'expo-file-system'
+import { Asset, requestPermissionsAsync } from 'expo-media-library'
 import { AppState, Linking } from 'react-native'
 import type { Data, LocalApi } from '../../../core/src'
 import { api } from '../api/client'
@@ -10,7 +12,8 @@ import { ThemeProvider } from '../lib/ThemeProvider'
 import { OverlayHost } from './overlay'
 import { PayQr } from './PayQr'
 
-// The QR payment flow on the real API, with the camera, the bank app and the trip to it replaced.
+// The QR payment flow on the real API, with the camera, the photos, the bank app and the trip
+// to it replaced.
 
 const mockDisk: { saved: string | null; api?: LocalApi } = { saved: null }
 jest.mock('../api/local', () => ({
@@ -35,7 +38,13 @@ const DYNAMIC_MB =
 const STATIC_VCB = '00020101021138570010A00000072701270006970436011300110012345670208QRIBFTTA53037045802VN6304E8DB'
 
 const savedTransactions = async () => (await api<Page<Transaction>>('/transactions')).data
-const linkParams = () => Object.fromEntries(new URL(jest.mocked(Linking.openURL).mock.calls.at(-1)![0]).searchParams)
+const openedApp = () => jest.mocked(Linking.openURL).mock.calls.at(-1)?.[0]
+/** What the QR image saved to the photos says, read back with core's own reader. */
+const savedQr = () => {
+  const { readVietQr } = jest.requireActual<typeof import('../../../core/src/lib/vietqr')>('../../../core/src/lib/vietqr')
+  const image = jest.mocked(File.prototype.write).mock.calls.at(-1)?.[0] as string | undefined
+  return image ? readVietQr(image.replace(/^png:/, '')) : undefined
+}
 
 let appStateListeners: ((state: string) => void)[] = []
 // The bank app takes the app to the background, then the person comes back.
@@ -60,6 +69,8 @@ beforeEach(() => {
     return { remove: () => (appStateListeners = appStateListeners.filter((other) => other !== listener)) }
   })
   jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+  jest.spyOn(File.prototype, 'write')
+  jest.mocked(requestPermissionsAsync).mockResolvedValue({ granted: true } as never)
 })
 
 afterEach(() => jest.restoreAllMocks())
@@ -110,7 +121,11 @@ describe('PayQr', () => {
     await fireEvent.press(screen.getByText('Transfer'))
 
     await waitFor(() => expect(Linking.openURL).toHaveBeenCalledTimes(1))
-    expect(linkParams()).toEqual({ app: 'mb', ba: '0123456789@mb', am: '60000', tn: 'Tra tien' })
+    // The bank app opens by its own link, nothing is sent anywhere, and the photos hold this
+    // payment's QR code: same recipient, the amount from the form.
+    expect(openedApp()).toBe('mbbank://')
+    expect(Asset.create).toHaveBeenCalledTimes(1)
+    expect(savedQr()).toMatchObject({ accountNumber: '0123456789', amount: 60000, note: 'Tra tien' })
     expect(await savedTransactions()).toHaveLength(0)
 
     await comeBack()
@@ -169,7 +184,7 @@ describe('PayQr', () => {
     await fireEvent.press(screen.getByLabelText('Ăn uống'))
     await fireEvent.press(screen.getByText('Transfer'))
     await waitFor(() => expect(Linking.openURL).toHaveBeenCalled())
-    expect(linkParams().tn).toBe('Tra tien')
+    expect(savedQr()?.note).toBe('Tra tien')
 
     await comeBack()
     await fireEvent.press(await screen.findByText('Transferred'))
@@ -185,10 +200,20 @@ describe('PayQr', () => {
     await fireEvent.press(screen.getByText('Transfer'))
 
     await waitFor(() => expect(Linking.openURL).toHaveBeenCalled())
-    expect(linkParams()).toEqual({ app: 'mb', ba: '0011001234567@vcb', am: '120000', tn: 'Tiền điện' })
+    expect(savedQr()).toMatchObject({ accountNumber: '0011001234567', amount: 120000, note: 'Tien dien' })
   })
 
-  it('asks for a bank app when none is set, and only opens one that cannot fill in the transfer', async () => {
+  it('still opens the bank app when the QR image cannot be saved', async () => {
+    jest.mocked(requestPermissionsAsync).mockResolvedValue({ granted: false } as never)
+    await renderPay()
+    await scanAndTransfer()
+
+    expect(await screen.findByText(/The QR image could not be saved/)).toBeTruthy()
+    expect(Asset.create).not.toHaveBeenCalled()
+    expect(openedApp()).toBe('mbbank://')
+  })
+
+  it('asks for a bank app when none is set, and says how to pay there', async () => {
     setPref('qrBankApp', null)
     await renderPay()
     await scan(DYNAMIC_MB)
@@ -198,10 +223,10 @@ describe('PayQr', () => {
     await fireEvent.press(screen.getByText('Transfer'))
     expect(Linking.openURL).not.toHaveBeenCalled()
 
-    await fireEvent.press(screen.getByLabelText('Vietcombank'))
-    expect(screen.getByText(/Vietcombank only opens/)).toBeTruthy()
+    await fireEvent.press(screen.getByLabelText('VCB Digibank'))
+    expect(screen.getByText(/opens VCB Digibank\. There, choose Scan QR/)).toBeTruthy()
     await fireEvent.press(screen.getByText('Transfer'))
-    await waitFor(() => expect(linkParams().app).toBe('vcb'))
+    await waitFor(() => expect(openedApp()).toBe('vietcombankmobile://'))
   })
 
   it('starts on the chosen account, or the default one when it no longer exists', async () => {
@@ -269,7 +294,9 @@ describe('PayQr', () => {
     await fireEvent.press(screen.getByText('Transfer'))
 
     await waitFor(() => expect(Linking.openURL).toHaveBeenCalled())
-    expect(linkParams()).toEqual({ app: 'mb' })
+    // No code, no image: the bank app only opens.
+    expect(openedApp()).toBe('mbbank://')
+    expect(Asset.create).not.toHaveBeenCalled()
     await comeBack()
     await fireEvent.press(await screen.findByText('Transferred'))
     await waitFor(() => expect(onSaved).toHaveBeenCalled())

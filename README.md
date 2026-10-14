@@ -128,7 +128,7 @@ Theme chỉ đổi cách hiển thị: mỗi theme là một bộ CSS variable t
 |---|---|
 | Giao dịch | `GET /transactions` (`page`, `pageSize`, `from`, `to`, `type`, `categoryId`, `paymentMethodId`, `q`, `sort`), `POST /transactions`, `GET/PATCH/DELETE /transactions/:id`, `POST /transactions/:id/restore`, `POST /transactions/bulk` (`items`: nhiều giao dịch, ghi tất cả hoặc không ghi gì) |
 | Thông báo ngân hàng | `POST /bank-notifications/preview` (`items`: các thông báo thô; trả bản nháp giao dịch kèm cờ `duplicate`, không ghi gì) |
-| Mã QR thanh toán | `POST /payment-qr/preview` (`code`: chuỗi đọc từ mã; trả ngân hàng, số tài khoản, và số tiền, tên, nội dung nếu mã có; mã không phải VietQR chuyển khoản bị từ chối với 400; không ghi gì) |
+| Mã QR thanh toán | `POST /payment-qr/preview` (`code`: chuỗi đọc từ mã; trả ngân hàng, số tài khoản, và số tiền, tên, nội dung nếu mã có), `POST /payment-qr/transfer` (`code`, `amount`, `note`; trả mã dựng lại với số tiền đó, giữ nội dung của mã hoặc dùng ghi chú khi mã không có). Mã không phải VietQR chuyển khoản bị từ chối với 400; cả hai không ghi gì |
 | Danh mục | `GET /categories` (`type`, `includeArchived`), `POST /categories`, `PATCH /categories/:id`, `DELETE /categories/:id` (`reassignTo`), `POST /categories/:id/archive`, `POST /categories/:id/restore` |
 | Phương thức | `GET /payment-methods` |
 | Ngân sách | `GET /budgets?month=YYYY-MM`, `POST /budgets`, `PATCH/DELETE /budgets/:id`, `POST /budgets/copy` |
@@ -301,12 +301,12 @@ Nút quét ở đầu màn hình *Tổng quan* (hoặc *Thêm → Quét QR thanh
 
 - **Cài đặt.** *Cài đặt → Thanh toán QR* chọn app ngân hàng và tài khoản dùng mặc định. Đây là lựa chọn của điện thoại, không nằm trong dữ liệu thu chi hay file sao lưu. Chưa chọn app thì chọn ngay khi trả.
 - **Xác nhận.** Màn hình hiện ngân hàng và số tài khoản người nhận, và điền sẵn số tiền, nội dung, tài khoản và phương thức *Ngân hàng*. Bạn chọn danh mục và sửa được mọi trường. Mã không đọc được (mã MoMo, ZaloPay, mã hỏng) có thể quét lại hoặc tự nhập.
-- **Chuyển khoản.** Nút *Chuyển khoản* mở app ngân hàng qua đường dẫn của VietQR (`dl.vietqr.io`). VietinBank, BIDV, OCB, ACB và MB Bank điền sẵn người nhận, số tiền và nội dung. Các app khác chỉ mở lên, bạn nhập lại hoặc quét lại mã trong đó. Nội dung chuyển khoản là nội dung của mã, hoặc ghi chú bạn nhập khi mã không có.
+- **Chuyển khoản.** Không ngân hàng nào cho app khác mở thẳng màn chuyển tiền đã điền sẵn (đường dẫn của VietQR bỏ hết thông tin trên Android). Vì vậy nút *Chuyển khoản* lưu ảnh mã QR của khoản này vào thư viện ảnh, dựng lại với số tiền trong form, rồi mở app ngân hàng. Trong app ngân hàng, chọn *Quét QR*, chọn ảnh vừa lưu: người nhận, số tiền và nội dung đã đủ, chỉ cần xác nhận. Nội dung chuyển khoản là nội dung của mã, hoặc ghi chú bạn nhập (bỏ dấu, tối đa 25 ký tự) khi mã không có. Khoản nhập tay không có mã nên chỉ mở app ngân hàng.
 - **Lưu.** App ngân hàng không báo lại kết quả, nên khi bạn quay về, app hỏi đã chuyển xong chưa. Chỉ khi bạn trả lời *Đã chuyển* thì khoản chi mới được lưu. Nếu Android tắt app trong lúc bạn ở app ngân hàng, hãy quét lại mã.
 
 ### Bảo mật
 
-Dữ liệu không rời điện thoại và app không mở kết nối mạng nào. Ngoại lệ duy nhất là khi bạn bấm *Chuyển khoản* sau khi quét QR: hệ điều hành mở đường dẫn của VietQR, nên số tài khoản người nhận, số tiền và nội dung chuyển khoản đi qua máy chủ của VietQR. Nó nằm trong vùng lưu trữ riêng của app và không được mã hóa thêm ngoài cơ chế của hệ điều hành: ai mở khóa được máy và mở app là xem được. File sao lưu là JSON đọc được, nên hãy giữ nó ở nơi bạn tin tưởng.
+Dữ liệu không rời điện thoại và app không mở kết nối mạng nào; *Chuyển khoản* mở thẳng app ngân hàng, không qua máy chủ nào. Ảnh mã QR được lưu vào thư viện ảnh của máy (chỉ xin quyền thêm ảnh, không xin quyền đọc ảnh). Nó nằm trong vùng lưu trữ riêng của app và không được mã hóa thêm ngoài cơ chế của hệ điều hành: ai mở khóa được máy và mở app là xem được. File sao lưu là JSON đọc được, nên hãy giữ nó ở nơi bạn tin tưởng.
 
 ### Kiểm tra
 

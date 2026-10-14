@@ -1,11 +1,13 @@
 import { CameraView, useCameraPermissions } from 'expo-camera'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState, Linking, StyleSheet, View } from 'react-native'
 import { errorMessage } from '../api/client'
-import { useAccounts, usePaymentMethods, usePaymentQrPreview } from '../api/hooks'
+import QRCode from 'react-native-qrcode-svg'
+import { useAccounts, usePaymentMethods, usePaymentQrPreview, usePaymentQrTransfer } from '../api/hooks'
 import type { Account, PaymentMethod, PaymentQr, Transaction } from '../api/types'
-import { bankApp, bankAppLink, bankAppOptions, savedQrAccountId } from '../lib/bankApps'
+import { bankApp, bankAppOptions, savedQrAccountId } from '../lib/bankApps'
+import { savePhoto } from '../lib/files'
 import { getPref } from '../lib/storage'
 import { useTheme } from '../lib/theme'
 import { useConfirm, useToast } from './overlay'
@@ -17,7 +19,7 @@ import { Button, Card, Chips, ErrorState, ErrorText, ListSkeleton, T } from './u
 const bankMethod = (methods: PaymentMethod[]) =>
   methods.find((method) => method.icon === '🏦') ?? methods.find((method) => method.name === 'Ngân hàng')
 
-// ponytail: a guess at how long a bank app (or the browser hop through dl.vietqr.io) takes to
+// ponytail: a guess at how long a bank app takes to
 // cover this app; raise it if slow phones report "could not be opened" for an app that did open.
 const LEAVE_WITHIN_MS = 3000
 
@@ -62,14 +64,14 @@ export function PayQr({
 }) {
   const methods = usePaymentMethods()
   const accounts = useAccounts()
-  // undefined: still scanning. null: entered by hand, with no recipient read from a code.
-  const [recipient, setRecipient] = useState<PaymentQr | null | undefined>(undefined)
+  // undefined: still scanning. null: entered by hand, with no code and no recipient.
+  const [scan, setScan] = useState<Scan | null | undefined>(undefined)
 
-  if (recipient === undefined) return <Scanner onRead={setRecipient} />
+  if (scan === undefined) return <Scanner onRead={setScan} />
   if (methods.data && accounts.data) {
     return (
       <PayForm
-        recipient={recipient}
+        scan={scan}
         methods={methods.data}
         accounts={accounts.data}
         onUnsavedPayment={onUnsavedPayment}
@@ -98,7 +100,13 @@ export function PayQr({
   )
 }
 
-function Scanner({ onRead }: { onRead: (recipient: PaymentQr | null) => void }) {
+/** A code that was read: the text the camera saw, and who it pays. */
+interface Scan {
+  code: string
+  recipient: PaymentQr
+}
+
+function Scanner({ onRead }: { onRead: (scan: Scan | null) => void }) {
   const { t } = useTranslation()
   const { c } = useTheme()
   const [permission, requestPermission] = useCameraPermissions()
@@ -135,7 +143,7 @@ function Scanner({ onRead }: { onRead: (recipient: PaymentQr | null) => void }) 
           scanning
             ? ({ data }) =>
                 preview.mutate(data, {
-                  onSuccess: onRead,
+                  onSuccess: (recipient) => onRead({ code: data, recipient }),
                   onError: (error) => setProblem(errorMessage(error)),
                 })
             : undefined
@@ -161,17 +169,19 @@ function Scanner({ onRead }: { onRead: (recipient: PaymentQr | null) => void }) 
 }
 
 interface PayFormProps {
-  recipient: PaymentQr | null
+  scan: Scan | null
   methods: PaymentMethod[]
   accounts: Account[]
   onUnsavedPayment?: (unsaved: boolean) => void
   onSaved: (transaction: Transaction) => void
 }
 
-function PayForm({ recipient, methods, accounts, onUnsavedPayment, onSaved }: PayFormProps) {
+function PayForm({ scan, methods, accounts, onUnsavedPayment, onSaved }: PayFormProps) {
   const { t } = useTranslation()
   const toast = useToast()
   const confirm = useConfirm()
+  const forTransfer = usePaymentQrTransfer()
+  const recipient = scan?.recipient ?? null
   const preferredApp = getPref('qrBankApp')
   const [app, setApp] = useState(bankApp(preferredApp)?.id ?? '')
   // Once the person says the money was sent, a refused save is retried without paying again.
@@ -180,15 +190,42 @@ function PayForm({ recipient, methods, accounts, onUnsavedPayment, onSaved }: Pa
 
   const accountId = savedQrAccountId(accounts)
   const chosen = bankApp(app)
-  const fillsIn = !!chosen?.autofill && !!recipient?.bankCode
+
+  // No bank app takes a filled-in transfer from a link, but every one scans a QR image from the
+  // photos. The code is drawn off screen and saved there, rebuilt for the amount in the form.
+  const [qrValue, setQrValue] = useState<string | null>(null)
+  const qrSvg = useRef<{ toDataURL: (callback: (base64: string) => void) => void } | null>(null)
+  const qrDrawn = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    qrDrawn.current?.()
+    qrDrawn.current = null
+  }, [qrValue])
+  const qrImage = async (value: string) => {
+    if (value !== qrValue) {
+      await new Promise<void>((resolve) => {
+        qrDrawn.current = resolve
+        setQrValue(value)
+      })
+    }
+    return new Promise<string>((resolve) => qrSvg.current?.toDataURL(resolve))
+  }
 
   const payFirst = async (values: TransactionFormValues) => {
     if (transferred.current) return true
-    // The code's own content goes to the bank (an order reference must reach the shop); without one, the note does.
-    const link = bankAppLink(app, recipient, values.amount, recipient?.note ?? values.note)
+    if (!chosen) return false
+    if (scan) {
+      try {
+        // The code's own content stays (an order reference must reach the shop); without one, the note goes.
+        const { code } = await forTransfer.mutateAsync({ code: scan.code, amount: values.amount, note: values.note.trim() || null })
+        await savePhoto(await qrImage(code), 'payment-qr.png')
+      } catch {
+        // The bank app still opens: the person can scan the printed code there.
+        toast.error(t('m.qr.saveFailed'))
+      }
+    }
     const back = nextReturn()
     try {
-      await Linking.openURL(link)
+      await Linking.openURL(chosen.url)
     } catch {
       back.stop()
       toast.error(t('m.qr.openFailed'))
@@ -242,12 +279,23 @@ function PayForm({ recipient, methods, accounts, onUnsavedPayment, onSaved }: Pa
           {t('m.qr.chooseApp')}
         </T>
       ) : (
-        !fillsIn && (
-          <T size="sm" color="muted">
-            {t('m.qr.opensOnly', { app: chosen.name })}
-          </T>
-        )
+        <T size="sm" color="muted">
+          {scan ? t('m.qr.howToPay', { app: chosen.name }) : t('m.qr.opensOnly', { app: chosen.name })}
+        </T>
       )}
+      {/* A QR image is black on white whatever the theme, or bank scanners miss it. */}
+      <View style={styles.offscreen} pointerEvents="none">
+        {qrValue && (
+          <QRCode
+            value={qrValue}
+            size={600}
+            quietZone={48}
+            color="#000000"
+            backgroundColor="#ffffff"
+            getRef={(svg) => (qrSvg.current = svg)}
+          />
+        )}
+      </View>
     </>
   )
 
@@ -273,4 +321,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   padded: { padding: 16, gap: 12 },
   panel: { padding: 16, gap: 12, borderTopWidth: 1 },
+  offscreen: { position: 'absolute', left: -10000, top: 0 },
 })

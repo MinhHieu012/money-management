@@ -24,6 +24,7 @@ import type {
   Page,
   PaymentMethod,
   PaymentQr,
+  PaymentQrTransfer,
   PickedFile,
   Reminder,
   ReminderInput,
@@ -334,6 +335,13 @@ const uploadBackup = (path: string, { file, mode }: BackupUpload) =>
 /** Reads a scanned payment code; it writes nothing, so nothing is refetched afterwards. */
 export const usePaymentQrPreview = () =>
   useMutation({ mutationFn: (code: string) => api<PaymentQr>('/payment-qr/preview', { method: 'POST', body: { code } }) })
+
+/** The scanned code rebuilt for the amount and note chosen; it writes nothing either. */
+export const usePaymentQrTransfer = () =>
+  useMutation({
+    mutationFn: (body: { code: string; amount: number; note: string | null }) =>
+      api<PaymentQrTransfer>('/payment-qr/transfer', { method: 'POST', body }),
+  })
 
 export const useExcelPreview = () =>
   useMutation({ mutationFn: (variables: ExcelUpload) => uploadExcel('/data/excel/preview', variables) })
