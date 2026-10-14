@@ -2,6 +2,7 @@ import { localTime, localToday } from './lib/date.util'
 import { t } from './lib/i18n'
 import type {
   Backup,
+  BackupAccount,
   BackupBudget,
   BackupCategory,
   BackupData,
@@ -10,6 +11,7 @@ import type {
   BackupPaymentMethod,
   BackupReminder,
   BackupTransaction,
+  BackupTransfer,
 } from './lib/backup-format'
 import { BACKUP_FORMAT, BACKUP_VERSION, MAX_BACKUP_BYTES, parseBackup } from './lib/backup-format'
 import { transactionKey } from './lib/transaction-key'
@@ -47,10 +49,14 @@ interface Plan {
   reminders: BackupReminder[]
   goals: BackupGoal[]
   goalContributions: BackupGoalContribution[]
+  accounts: BackupAccount[]
+  transfers: BackupTransfer[]
   /** Backup id -> id here. Filled for existing records, then for created ones. */
   categoryIds: Map<number, number>
   methodIds: Map<number, number>
   goalIds: Map<number, number>
+  accountIds: Map<number, number>
+  transferIds: Map<number, number>
 }
 
 const live = (data: Data) => data.transactions.filter((x) => x.deletedAt === null)
@@ -73,6 +79,8 @@ export function exportBackup(data: Data): Backup {
       reminders: data.reminders,
       goals: data.goals,
       goalContributions: data.goalContributions,
+      accounts: data.accounts,
+      transfers: data.transfers,
       notificationDismissals: data.dismissals,
     },
   }
@@ -120,6 +128,8 @@ function planReplace(data: Data, file: BackupData): Plan {
     reminders: data.reminders.length,
     goals: data.goals.length,
     goalContributions: data.goalContributions.length,
+    accounts: data.accounts.length,
+    transfers: data.transfers.length,
   }
   const count = (entity: Collection): Count => ({ inFile: file[entity].length, add: file[entity].length, skip: 0, conflicts: 0, remove: current[entity] })
   return {
@@ -131,6 +141,8 @@ function planReplace(data: Data, file: BackupData): Plan {
       reminders: count('reminders'),
       goals: count('goals'),
       goalContributions: count('goalContributions'),
+      accounts: count('accounts'),
+      transfers: count('transfers'),
     },
     categories: file.categories,
     paymentMethods: file.paymentMethods,
@@ -139,14 +151,21 @@ function planReplace(data: Data, file: BackupData): Plan {
     reminders: file.reminders,
     goals: file.goals,
     goalContributions: file.goalContributions,
+    accounts: file.accounts,
+    transfers: file.transfers,
     categoryIds: new Map(),
     methodIds: new Map(),
     goalIds: new Map(),
+    accountIds: new Map(),
+    transferIds: new Map(),
   }
 }
 
 const reminderKey = (r: { type: string; title: string; time: string | null; amount: number | null; dayOfMonth: number | null; categoryId: number | string | null }) =>
   [r.type, r.title, r.time, r.amount, r.dayOfMonth, r.categoryId].join('\u0001')
+
+const transferKey = (x: { fromAccountId: number | string; toAccountId: number | string; amount: number; date: string; note: string | null }) =>
+  [x.fromAccountId, x.toAccountId, x.amount, x.date, x.note].join('\u0001')
 
 const contributionKey = (c: { goalId: number | string; amount: number; date: string; note: string | null }) => [c.goalId, c.amount, c.date, c.note].join('\u0001')
 
@@ -167,9 +186,9 @@ function tallyOf(keys: string[]): Map<string, number> {
  * Merge: nothing here is changed or deleted, the settings and the opening balance included.
  * A record of the file is added unless the same
  * record already exists, where "the same" is:
- * - category: type + name; payment method: name; budget: month + category; goal: name
+ * - category: type + name; payment method: name; budget: month + category; goal: name; account: name
  *   (the one here is kept, and counted as a conflict when its details differ);
- * - transaction, reminder and goal contribution: every field equal. Equal records are matched one to one, so
+ * - transaction, reminder, goal contribution and transfer: every field equal. Equal records are matched one to one, so
  *   two identical purchases in the file stay two, and merging the same file again adds nothing.
  */
 function planMerge(data: Data, file: BackupData): Plan {
@@ -182,9 +201,13 @@ function planMerge(data: Data, file: BackupData): Plan {
     reminders: [],
     goals: [],
     goalContributions: [],
+    accounts: [],
+    transfers: [],
     categoryIds: new Map(),
     methodIds: new Map(),
     goalIds: new Map(),
+    accountIds: new Map(),
+    transferIds: new Map(),
   }
   const settle = (entity: Collection, exists: boolean, differs = false) => {
     plan.counts[entity][exists ? 'skip' : 'add'] += 1
@@ -213,6 +236,21 @@ function planMerge(data: Data, file: BackupData): Plan {
   const NEW = 'new'
   const categoryRef = (id: number) => plan.categoryIds.get(id) ?? NEW
   const methodRef = (id: number) => plan.methodIds.get(id) ?? NEW
+
+  const accounts = new Map(data.accounts.map((a) => [a.name, a]))
+  for (const account of file.accounts) {
+    const existing = accounts.get(account.name)
+    if (existing) plan.accountIds.set(account.id, existing.id)
+    const differs = existing !== undefined && (existing.type !== account.type || existing.openingBalance !== account.openingBalance)
+    if (settle('accounts', existing !== undefined, differs)) plan.accounts.push(account)
+  }
+  const accountRef = (id: number) => plan.accountIds.get(id) ?? NEW
+
+  const transfers = tallyOf(data.transfers.map(transferKey))
+  for (const transfer of file.transfers) {
+    const key = transferKey({ ...transfer, fromAccountId: accountRef(transfer.fromAccountId), toAccountId: accountRef(transfer.toAccountId) })
+    if (settle('transfers', take(transfers, key))) plan.transfers.push(transfer)
+  }
 
   const transactions = tallyOf(live(data).map(transactionKey))
   for (const transaction of file.transactions) {
@@ -268,6 +306,8 @@ function apply(data: Data, file: BackupData, mode: RestoreMode, plan: Plan) {
     data.reminders = []
     data.goals = []
     data.goalContributions = []
+    data.accounts = []
+    data.transfers = []
     data.dismissals = file.notificationDismissals.map((d) => ({ key: d.key, createdAt: d.createdAt }))
     data.settings = {
       currency: file.settings.currency,
@@ -294,12 +334,26 @@ function apply(data: Data, file: BackupData, mode: RestoreMode, plan: Plan) {
   }
   const categoryId = (id: number | null) => (id === null ? null : mapped(plan.categoryIds, id))
 
+  // A merge keeps the default account that is here; the default of a file only counts where there was none.
+  const hadAccounts = data.accounts.length > 0
+  for (const account of plan.accounts) {
+    const id = idFor('accounts', account.id)
+    data.accounts.push({ ...account, id, isDefault: account.isDefault && !hadAccounts })
+    plan.accountIds.set(account.id, id)
+  }
+  // Once an account exists every transaction belongs to one: those that name none go to the default,
+  // the ones already here included when the file brings the first accounts.
+  const defaultAccountId = data.accounts.find((a) => a.isDefault)?.id ?? null
+  const accountId = (id: number | null) => (id === null ? defaultAccountId : mapped(plan.accountIds, id))
+  if (!hadAccounts) for (const transaction of data.transactions) transaction.accountId = defaultAccountId
+
   for (const transaction of plan.transactions) {
     data.transactions.push({
       ...transaction,
       id: idFor('transactions', transaction.id),
       categoryId: mapped(plan.categoryIds, transaction.categoryId),
       paymentMethodId: mapped(plan.methodIds, transaction.paymentMethodId),
+      accountId: accountId(transaction.accountId),
       deletedAt: null,
     })
   }
@@ -309,13 +363,24 @@ function apply(data: Data, file: BackupData, mode: RestoreMode, plan: Plan) {
   for (const reminder of plan.reminders) {
     data.reminders.push({ ...reminder, id: idFor('reminders', reminder.id), categoryId: categoryId(reminder.categoryId) })
   }
+  for (const transfer of plan.transfers) {
+    const id = idFor('transfers', transfer.id)
+    data.transfers.push({ ...transfer, id, fromAccountId: mapped(plan.accountIds, transfer.fromAccountId), toAccountId: mapped(plan.accountIds, transfer.toAccountId) })
+    plan.transferIds.set(transfer.id, id)
+  }
   for (const goal of plan.goals) {
     const id = idFor('goals', goal.id)
-    data.goals.push({ ...goal, id })
+    data.goals.push({ ...goal, id, accountId: goal.accountId === null ? null : mapped(plan.accountIds, goal.accountId) })
     plan.goalIds.set(goal.id, id)
   }
   for (const contribution of plan.goalContributions) {
-    data.goalContributions.push({ ...contribution, id: idFor('goalContributions', contribution.id), goalId: mapped(plan.goalIds, contribution.goalId) })
+    data.goalContributions.push({
+      ...contribution,
+      id: idFor('goalContributions', contribution.id),
+      goalId: mapped(plan.goalIds, contribution.goalId),
+      // A transfer the merge did not add (the same one is already here) is not looked up: the contribution stays without one.
+      transferId: contribution.transferId === null ? null : (plan.transferIds.get(contribution.transferId) ?? null),
+    })
   }
 }
 

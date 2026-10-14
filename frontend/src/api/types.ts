@@ -265,7 +265,7 @@ export interface ExcelExportQuery extends TransactionFilter {
 
 export type RestoreMode = 'replace' | 'merge'
 
-export const RESTORE_ENTITIES = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders', 'goals', 'goalContributions'] as const
+export const RESTORE_ENTITIES = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders', 'goals', 'goalContributions', 'accounts', 'transfers'] as const
 export type RestoreEntity = (typeof RESTORE_ENTITIES)[number]
 
 export interface RestoreCount {

@@ -95,6 +95,10 @@ const vi = {
   backupExpenseCategoryOnly:
     '{entity} id {id}: danh mục phải là danh mục chi tiêu',
   backupReminderFields: 'reminders id {id}: thiếu trường mà loại nhắc nhở cần',
+  backupDefaultAccount: 'accounts: phải có đúng một tài khoản mặc định',
+  backupAccountRequired: 'transactions id {id}: thiếu tài khoản',
+  backupTransferSameAccount:
+    'transfers id {id}: tài khoản nguồn và tài khoản đích trùng nhau',
   backupTooManyRecords: 'Bản sao lưu có quá nhiều bản ghi (tối đa {max})',
   backupMoreErrors: '… và {count} lỗi khác',
   backupInvalid:
@@ -193,6 +197,10 @@ const en: Record<MessageKey, Message> = {
     '{entity} id {id}: the category must be an expense category',
   backupReminderFields:
     'reminders id {id}: a field this reminder type needs is missing',
+  backupDefaultAccount: 'accounts: exactly one account must be the default',
+  backupAccountRequired: 'transactions id {id}: the account is missing',
+  backupTransferSameAccount:
+    'transfers id {id}: the two accounts are the same',
   backupTooManyRecords: 'The backup has too many records (at most {max})',
   backupMoreErrors: '… and {count} more errors',
   backupInvalid: 'The backup is not valid. Your current data was not changed.',

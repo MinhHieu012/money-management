@@ -484,6 +484,8 @@ export default {
       reminders: 'Nhắc nhở',
       goals: 'Mục tiêu tiết kiệm',
       goalContributions: 'Lần đóng góp',
+      accounts: 'Tài khoản',
+      transfers: 'Lần chuyển tiền',
     },
     countInFile: '{{count}} trong bản sao lưu',
     countAdd: 'thêm {{count}}',

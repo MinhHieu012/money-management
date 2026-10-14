@@ -1,4 +1,5 @@
 import type {
+  BackupAccount,
   BackupBudget,
   BackupCategory,
   BackupDismissal,
@@ -7,6 +8,7 @@ import type {
   BackupPaymentMethod,
   BackupReminder,
   BackupTransaction,
+  BackupTransfer,
 } from './lib/backup-format'
 
 // Everything the app knows, as plain JSON. The records have the shape of the backup file,
@@ -23,15 +25,19 @@ export type TransactionRow = BackupTransaction & { deletedAt: string | null }
 export type BudgetRow = BackupBudget
 export type ReminderRow = BackupReminder
 export type GoalRow = BackupGoal
+/** Where money is kept. Once one exists, every transaction belongs to one and exactly one is the default. */
+export type AccountRow = BackupAccount
+/** Money moved from one account to another: never income, never an expense. */
+export type TransferRow = BackupTransfer
 /** Money set aside for a goal. A record of its own: never a transaction, never part of a total. */
 export type GoalContributionRow = BackupGoalContribution
 
-export const COLLECTIONS = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders', 'goals', 'goalContributions'] as const
+export const COLLECTIONS = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders', 'goals', 'goalContributions', 'accounts', 'transfers'] as const
 export type Collection = (typeof COLLECTIONS)[number]
 
 export interface Data {
   /** Bumped when the stored shape changes, so an older save can be upgraded on load */
-  schema: 3
+  schema: 4
   /** The id the next record of each kind gets. Ids are never reused. */
   nextId: Record<Collection, number>
   settings: {
@@ -47,6 +53,8 @@ export interface Data {
   reminders: ReminderRow[]
   goals: GoalRow[]
   goalContributions: GoalContributionRow[]
+  accounts: AccountRow[]
+  transfers: TransferRow[]
   dismissals: BackupDismissal[]
 }
 
@@ -100,8 +108,8 @@ export function seed(now = new Date().toISOString()): Data {
     ...stamps,
   }))
   return {
-    schema: 3,
-    nextId: { categories: categories.length + 1, paymentMethods: paymentMethods.length + 1, transactions: 1, budgets: 1, reminders: 2, goals: 1, goalContributions: 1 },
+    schema: 4,
+    nextId: { categories: categories.length + 1, paymentMethods: paymentMethods.length + 1, transactions: 1, budgets: 1, reminders: 2, goals: 1, goalContributions: 1, accounts: 1, transfers: 1 },
     settings: { currency: 'VND', budgetThresholds: [80, 100], openingBalance: 0 },
     categories,
     paymentMethods,
@@ -112,18 +120,27 @@ export function seed(now = new Date().toISOString()): Data {
     ],
     goals: [],
     goalContributions: [],
+    accounts: [],
+    transfers: [],
     dismissals: [],
   }
 }
 
-/** Brings a save of an older schema to the current one. Schema 1 had no opening balance, schema 2 no goals. */
+/** Brings a save of an older schema to the current one. Schema 1 had no opening balance, schema 2 no goals, schema 3 no accounts. */
 export function upgrade(saved: Data): Data {
   saved.settings.openingBalance ??= 0
   saved.goals ??= []
   saved.goalContributions ??= []
   saved.nextId.goals ??= 1
   saved.nextId.goalContributions ??= 1
-  saved.schema = 3
+  saved.accounts ??= []
+  saved.transfers ??= []
+  saved.nextId.accounts ??= 1
+  saved.nextId.transfers ??= 1
+  for (const transaction of saved.transactions) transaction.accountId ??= null
+  for (const goal of saved.goals) goal.accountId ??= null
+  for (const contribution of saved.goalContributions) contribution.transferId ??= null
+  saved.schema = 4
   return saved
 }
 

@@ -440,6 +440,7 @@ export async function importRows(excel: ExcelModule, data: Data, query: unknown,
       date: v.date,
       time: v.time,
       note: v.note,
+      accountId: null,
       deletedAt: null,
       ...stamps,
     })

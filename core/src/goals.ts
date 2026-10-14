@@ -71,7 +71,7 @@ export function findGoal(data: Data, goalId: number, query: unknown) {
 export function createGoal(data: Data, body: unknown) {
   const input = parse(body, goalFields)
   checkNameFree(data, input.name)
-  const goal: GoalRow = { id: nextId(data, 'goals'), ...input, createdAt: now(), updatedAt: now() }
+  const goal: GoalRow = { id: nextId(data, 'goals'), ...input, accountId: null, createdAt: now(), updatedAt: now() }
   data.goals.push(goal)
   return goalRecord(goal)
 }
@@ -105,6 +105,7 @@ export function addContribution(data: Data, goalId: number, body: unknown) {
     amount: input.amount,
     date: input.date,
     note: input.note ?? null,
+    transferId: null,
     createdAt: now(),
     updatedAt: now(),
   }

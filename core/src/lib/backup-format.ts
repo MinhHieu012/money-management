@@ -1,9 +1,14 @@
 import {
+  ACCOUNT_TYPES,
   MAX_AMOUNT,
   REMINDER_TYPES,
   TRANSACTION_TYPES,
 } from './constants';
-import type { ReminderType, TransactionType } from './constants';
+import type {
+  AccountType,
+  ReminderType,
+  TransactionType,
+} from './constants';
 import { isRealDate, MONTH_RE, TIME_RE } from './date.util';
 import { t } from './i18n';
 
@@ -15,9 +20,12 @@ import { t } from './i18n';
 // of the code only ever sees the current shape.
 // - 1 -> 2: `settings.openingBalance` was added; a version 1 file has none, which is 0.
 // - 2 -> 3: `goals` and `goalContributions` were added; an older file has none of either.
+// - 3 -> 4: `accounts` and `transfers` were added, with `accountId` on transactions and
+//   goals and `transferId` on goal contributions; an older file has no account, so none
+//   of its records points at one.
 
 export const BACKUP_FORMAT = 'money-management-backup';
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 export const MAX_BACKUP_RECORDS = 200_000;
 const MAX_ERRORS = 50;
@@ -55,6 +63,8 @@ export interface BackupTransaction extends Timestamps {
   /** Local time, HH:mm */
   time: string | null;
   note: string | null;
+  /** null only while no account exists */
+  accountId: number | null;
 }
 
 export interface BackupBudget extends Timestamps {
@@ -84,11 +94,35 @@ export interface BackupGoal extends Timestamps {
   targetAmount: number;
   /** Local calendar date, YYYY-MM-DD */
   deadline: string;
+  /** The account that keeps the money of the goal; null for a goal from before accounts */
+  accountId: number | null;
 }
 
 export interface BackupGoalContribution extends Timestamps {
   id: number;
   goalId: number;
+  /** Integer VND */
+  amount: number;
+  /** Local calendar date, YYYY-MM-DD */
+  date: string;
+  note: string | null;
+  /** The transfer that moved the money; null when none was moved */
+  transferId: number | null;
+}
+
+export interface BackupAccount extends Timestamps {
+  id: number;
+  name: string;
+  type: AccountType;
+  /** Integer VND, from zero up */
+  openingBalance: number;
+  isDefault: boolean;
+}
+
+export interface BackupTransfer extends Timestamps {
+  id: number;
+  fromAccountId: number;
+  toAccountId: number;
   /** Integer VND */
   amount: number;
   /** Local calendar date, YYYY-MM-DD */
@@ -115,6 +149,8 @@ export interface BackupData {
   reminders: BackupReminder[];
   goals: BackupGoal[];
   goalContributions: BackupGoalContribution[];
+  accounts: BackupAccount[];
+  transfers: BackupTransfer[];
   notificationDismissals: BackupDismissal[];
 }
 
@@ -167,6 +203,8 @@ const ENTITIES = [
   'reminders',
   'goals',
   'goalContributions',
+  'accounts',
+  'transfers',
   'notificationDismissals',
 ] as const;
 type Entity = (typeof ENTITIES)[number];
@@ -197,6 +235,7 @@ const FIELDS: Record<Entity, Record<string, Check>> = {
     date,
     time: nullable(time),
     note: nullable(text(1, 255)),
+    accountId: nullable(id),
     ...timestamps,
   },
   budgets: {
@@ -217,10 +256,35 @@ const FIELDS: Record<Entity, Record<string, Check>> = {
     enabled: (v) => typeof v === 'boolean',
     ...timestamps,
   },
-  goals: { id, name: text(1, 50), targetAmount: amount, deadline: date, ...timestamps },
+  goals: {
+    id,
+    name: text(1, 50),
+    targetAmount: amount,
+    deadline: date,
+    accountId: nullable(id),
+    ...timestamps,
+  },
   goalContributions: {
     id,
     goalId: id,
+    amount,
+    date,
+    note: nullable(text(1, 255)),
+    transferId: nullable(id),
+    ...timestamps,
+  },
+  accounts: {
+    id,
+    name: text(1, 50),
+    type: oneOf(ACCOUNT_TYPES),
+    openingBalance: int(0, MAX_AMOUNT),
+    isDefault: (v) => typeof v === 'boolean',
+    ...timestamps,
+  },
+  transfers: {
+    id,
+    fromAccountId: id,
+    toAccountId: id,
     amount,
     date,
     note: nullable(text(1, 255)),
@@ -293,6 +357,18 @@ export function parseBackup(
   if ((root.version as number) < 3) {
     data.goals ??= [];
     data.goalContributions ??= [];
+  }
+  if ((root.version as number) < 4) {
+    data.accounts ??= [];
+    data.transfers ??= [];
+    const without = (entity: Entity, field: string) => {
+      const list = data[entity];
+      if (!Array.isArray(list)) return;
+      for (const record of list) if (isObject(record)) record[field] ??= null;
+    };
+    without('transactions', 'accountId');
+    without('goals', 'accountId');
+    without('goalContributions', 'transferId');
   }
 
   const settings = data.settings;
@@ -367,6 +443,7 @@ function checkRelations(data: BackupData, fail: (message: string) => void) {
       data.budgets.map((b) => `${b.month} ${b.categoryId ?? 'overall'}`),
     ],
     ['goals', data.goals.map((g) => g.name)],
+    ['accounts', data.accounts.map((a) => a.name)],
     ['notificationDismissals', data.notificationDismissals.map((d) => d.key)],
   ];
   for (const [entity, values] of keys) {
@@ -418,6 +495,62 @@ function checkRelations(data: BackupData, fail: (message: string) => void) {
         fail(t('backupExpenseCategoryOnly', { entity, id: record.id }));
       }
     }
+  }
+
+  // With accounts, exactly one is the default and every transaction belongs to one; without, none does.
+  const accounts = new Set(data.accounts.map((a) => a.id));
+  if (
+    accounts.size > 0 &&
+    data.accounts.filter((a) => a.isDefault).length !== 1
+  ) {
+    fail(t('backupDefaultAccount'));
+  }
+  for (const transaction of data.transactions) {
+    if (transaction.accountId === null) {
+      if (accounts.size > 0) {
+        fail(t('backupAccountRequired', { id: transaction.id }));
+      }
+    } else if (!accounts.has(transaction.accountId)) {
+      missing('transactions', transaction, 'accountId', transaction.accountId);
+    }
+  }
+  for (const transfer of data.transfers) {
+    for (const field of ['fromAccountId', 'toAccountId'] as const) {
+      if (!accounts.has(transfer[field])) {
+        missing('transfers', transfer, field, transfer[field]);
+      }
+    }
+    if (transfer.fromAccountId === transfer.toAccountId) {
+      fail(t('backupTransferSameAccount', { id: transfer.id }));
+    }
+  }
+  for (const goal of data.goals) {
+    if (goal.accountId !== null && !accounts.has(goal.accountId)) {
+      missing('goals', goal, 'accountId', goal.accountId);
+    }
+  }
+  // A transfer belongs to at most one contribution.
+  const transfers = new Set(data.transfers.map((x) => x.id));
+  const owned: number[] = [];
+  for (const contribution of data.goalContributions) {
+    if (contribution.transferId === null) continue;
+    owned.push(contribution.transferId);
+    if (!transfers.has(contribution.transferId)) {
+      missing(
+        'goalContributions',
+        contribution,
+        'transferId',
+        contribution.transferId,
+      );
+    }
+  }
+  for (const transferId of repeated(owned)) {
+    fail(
+      t('backupDuplicateKey', {
+        entity: 'goalContributions',
+        key: `transfer ${transferId}`,
+      }),
+    );
   }
 
   const goals = new Set(data.goals.map((g) => g.id));

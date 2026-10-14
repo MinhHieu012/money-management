@@ -232,6 +232,7 @@ export function insertTransaction(data: Data, input: ReturnType<typeof checkedTr
   const transaction: TransactionRow = {
     id: nextId(data, 'transactions'),
     ...input,
+    accountId: null,
     time: input.time ?? null,
     note: input.note ?? null,
     deletedAt: null,

@@ -16586,7 +16586,7 @@
   "filename": "money-management-backup-<today>-<time>.json",
   "content": {
    "format": "money-management-backup",
-   "version": 3,
+   "version": 4,
    "data": {
     "settings": {
      "currency": "VND",
@@ -16773,7 +16773,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-10",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 2,
@@ -16783,7 +16784,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-09",
       "time": "07:15",
-      "note": "Cà phê"
+      "note": "Cà phê",
+      "accountId": null
      },
      {
       "id": 3,
@@ -16793,7 +16795,8 @@
       "paymentMethodId": 4,
       "date": "2026-10-11",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 4,
@@ -16803,7 +16806,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-12",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 5,
@@ -16813,7 +16817,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-01",
       "time": null,
-      "note": "Tiền nhà"
+      "note": "Tiền nhà",
+      "accountId": null
      },
      {
       "id": 7,
@@ -16823,7 +16828,8 @@
       "paymentMethodId": 3,
       "date": "2026-09-15",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 8,
@@ -16833,7 +16839,8 @@
       "paymentMethodId": 2,
       "date": "2026-10-05",
       "time": null,
-      "note": "Lương tháng 10"
+      "note": "Lương tháng 10",
+      "accountId": null
      },
      {
       "id": 9,
@@ -16843,7 +16850,8 @@
       "paymentMethodId": 2,
       "date": "2026-09-05",
       "time": null,
-      "note": "Lương tháng 9"
+      "note": "Lương tháng 9",
+      "accountId": null
      },
      {
       "id": 10,
@@ -16853,7 +16861,8 @@
       "paymentMethodId": 2,
       "date": "2026-08-20",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 11,
@@ -16863,7 +16872,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-14",
       "time": null,
-      "note": "Thức ăn cho mèo"
+      "note": "Thức ăn cho mèo",
+      "accountId": null
      },
      {
       "id": 13,
@@ -16873,7 +16883,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-20",
       "time": "12:00",
-      "note": "Phở"
+      "note": "Phở",
+      "accountId": null
      },
      {
       "id": 14,
@@ -16883,7 +16894,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-21",
       "time": "07:05",
-      "note": "Tiệc"
+      "note": "Tiệc",
+      "accountId": null
      },
      {
       "id": 15,
@@ -16893,7 +16905,8 @@
       "paymentMethodId": 2,
       "date": "2026-10-22",
       "time": "09:30",
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 16,
@@ -16903,7 +16916,8 @@
       "paymentMethodId": 6,
       "date": "2026-10-23",
       "time": null,
-      "note": "Mới"
+      "note": "Mới",
+      "accountId": null
      },
      {
       "id": 17,
@@ -16913,7 +16927,8 @@
       "paymentMethodId": 6,
       "date": "2026-10-24",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 18,
@@ -16923,7 +16938,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-20",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 19,
@@ -16933,7 +16949,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-20",
       "time": "12:00",
-      "note": "Phở"
+      "note": "Phở",
+      "accountId": null
      },
      {
       "id": 20,
@@ -16943,7 +16960,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-21",
       "time": "07:05",
-      "note": "Tiệc"
+      "note": "Tiệc",
+      "accountId": null
      },
      {
       "id": 21,
@@ -16953,7 +16971,8 @@
       "paymentMethodId": 2,
       "date": "2026-10-22",
       "time": "09:30",
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 22,
@@ -16963,7 +16982,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-20",
       "time": "12:00",
-      "note": "Phở"
+      "note": "Phở",
+      "accountId": null
      },
      {
       "id": 23,
@@ -16973,7 +16993,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-10",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 24,
@@ -16983,7 +17004,8 @@
       "paymentMethodId": 6,
       "date": "2026-10-23",
       "time": null,
-      "note": "Mới"
+      "note": "Mới",
+      "accountId": null
      },
      {
       "id": 25,
@@ -16993,7 +17015,8 @@
       "paymentMethodId": 6,
       "date": "2026-10-24",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 26,
@@ -17003,7 +17026,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-20",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      }
     ],
     "budgets": [
@@ -17116,6 +17140,8 @@
     ],
     "goals": [],
     "goalContributions": [],
+    "accounts": [],
+    "transfers": [],
     "notificationDismissals": [
      {
       "key": "budget:1:80"
@@ -17129,7 +17155,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 3,
+   "version": 4,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -17179,6 +17205,20 @@
      "skip": 0,
      "conflicts": 0,
      "remove": 0
+    },
+    "accounts": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "transfers": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
     }
    }
   }
@@ -17188,7 +17228,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 3,
+   "version": 4,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -17233,6 +17273,20 @@
      "remove": 0
     },
     "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "accounts": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "transfers": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -17367,7 +17421,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 3. Hãy cập nhật ứng dụng rồi thử lại."
+    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 4. Hãy cập nhật ứng dụng rồi thử lại."
    ]
   }
  },
@@ -17378,7 +17432,7 @@
    "statusCode": 400,
    "message": "The backup is not valid. Your current data was not changed.",
    "errors": [
-    "The backup is version 99; this app supports up to version 3. Update the app and try again."
+    "The backup is version 99; this app supports up to version 4. Update the app and try again."
    ]
   }
  },
@@ -17389,7 +17443,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 3. Hãy cập nhật ứng dụng rồi thử lại."
+    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 4. Hãy cập nhật ứng dụng rồi thử lại."
    ]
   }
  },
@@ -19030,7 +19084,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 3,
+   "version": 4,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -19075,6 +19129,20 @@
      "remove": 0
     },
     "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "accounts": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "transfers": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -19089,7 +19157,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 3,
+   "version": 4,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -19134,6 +19202,20 @@
      "remove": 0
     },
     "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "accounts": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "transfers": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -20105,7 +20187,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 3,
+   "version": 4,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -20150,6 +20232,20 @@
      "remove": 0
     },
     "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "accounts": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "transfers": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -21121,7 +21217,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 3,
+   "version": 4,
    "counts": {
     "categories": {
      "inFile": 17,
@@ -21166,6 +21262,20 @@
      "remove": 0
     },
     "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "accounts": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "transfers": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -21180,7 +21290,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 3,
+   "version": 4,
    "counts": {
     "categories": {
      "inFile": 17,
@@ -21225,6 +21335,20 @@
      "remove": 0
     },
     "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "accounts": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "transfers": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -22265,7 +22389,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 3,
+   "version": 4,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -22310,6 +22434,20 @@
      "remove": 0
     },
     "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "accounts": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "transfers": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -22324,7 +22462,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 3,
+   "version": 4,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -22369,6 +22507,20 @@
      "remove": 0
     },
     "goalContributions": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "accounts": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "transfers": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -23313,7 +23465,7 @@
   "filename": "money-management-backup-<today>-<time>.json",
   "content": {
    "format": "money-management-backup",
-   "version": 3,
+   "version": 4,
    "data": {
     "settings": {
      "currency": "VND",
@@ -23500,7 +23652,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-10",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 2,
@@ -23510,7 +23663,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-09",
       "time": "07:15",
-      "note": "Cà phê"
+      "note": "Cà phê",
+      "accountId": null
      },
      {
       "id": 3,
@@ -23520,7 +23674,8 @@
       "paymentMethodId": 4,
       "date": "2026-10-11",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 4,
@@ -23530,7 +23685,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-12",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 5,
@@ -23540,7 +23696,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-01",
       "time": null,
-      "note": "Tiền nhà"
+      "note": "Tiền nhà",
+      "accountId": null
      },
      {
       "id": 7,
@@ -23550,7 +23707,8 @@
       "paymentMethodId": 3,
       "date": "2026-09-15",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 8,
@@ -23560,7 +23718,8 @@
       "paymentMethodId": 2,
       "date": "2026-10-05",
       "time": null,
-      "note": "Lương tháng 10"
+      "note": "Lương tháng 10",
+      "accountId": null
      },
      {
       "id": 9,
@@ -23570,7 +23729,8 @@
       "paymentMethodId": 2,
       "date": "2026-09-05",
       "time": null,
-      "note": "Lương tháng 9"
+      "note": "Lương tháng 9",
+      "accountId": null
      },
      {
       "id": 10,
@@ -23580,7 +23740,8 @@
       "paymentMethodId": 2,
       "date": "2026-08-20",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 11,
@@ -23590,7 +23751,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-14",
       "time": null,
-      "note": "Thức ăn cho mèo"
+      "note": "Thức ăn cho mèo",
+      "accountId": null
      },
      {
       "id": 13,
@@ -23600,7 +23762,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-20",
       "time": "12:00",
-      "note": "Phở"
+      "note": "Phở",
+      "accountId": null
      },
      {
       "id": 14,
@@ -23610,7 +23773,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-21",
       "time": "07:05",
-      "note": "Tiệc"
+      "note": "Tiệc",
+      "accountId": null
      },
      {
       "id": 15,
@@ -23620,7 +23784,8 @@
       "paymentMethodId": 2,
       "date": "2026-10-22",
       "time": "09:30",
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 16,
@@ -23630,7 +23795,8 @@
       "paymentMethodId": 6,
       "date": "2026-10-23",
       "time": null,
-      "note": "Mới"
+      "note": "Mới",
+      "accountId": null
      },
      {
       "id": 17,
@@ -23640,7 +23806,8 @@
       "paymentMethodId": 6,
       "date": "2026-10-24",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 18,
@@ -23650,7 +23817,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-20",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 19,
@@ -23660,7 +23828,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-20",
       "time": "12:00",
-      "note": "Phở"
+      "note": "Phở",
+      "accountId": null
      },
      {
       "id": 20,
@@ -23670,7 +23839,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-21",
       "time": "07:05",
-      "note": "Tiệc"
+      "note": "Tiệc",
+      "accountId": null
      },
      {
       "id": 21,
@@ -23680,7 +23850,8 @@
       "paymentMethodId": 2,
       "date": "2026-10-22",
       "time": "09:30",
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 22,
@@ -23690,7 +23861,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-20",
       "time": "12:00",
-      "note": "Phở"
+      "note": "Phở",
+      "accountId": null
      },
      {
       "id": 23,
@@ -23700,7 +23872,8 @@
       "paymentMethodId": 3,
       "date": "2026-10-10",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 24,
@@ -23710,7 +23883,8 @@
       "paymentMethodId": 6,
       "date": "2026-10-23",
       "time": null,
-      "note": "Mới"
+      "note": "Mới",
+      "accountId": null
      },
      {
       "id": 25,
@@ -23720,7 +23894,8 @@
       "paymentMethodId": 6,
       "date": "2026-10-24",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      },
      {
       "id": 26,
@@ -23730,7 +23905,8 @@
       "paymentMethodId": 1,
       "date": "2026-10-20",
       "time": null,
-      "note": null
+      "note": null,
+      "accountId": null
      }
     ],
     "budgets": [
@@ -23843,6 +24019,8 @@
     ],
     "goals": [],
     "goalContributions": [],
+    "accounts": [],
+    "transfers": [],
     "notificationDismissals": [
      {
       "key": "budget:1:80"

@@ -22,8 +22,8 @@ type Api = ReturnType<typeof apiOn>
 
 const at = '2026-10-01T00:00:00.000Z'
 const stamps = { createdAt: at, updatedAt: at }
-const goal = (id: number, name: string, targetAmount = 10_000_000, deadline = '2027-03-31') => ({ id, name, targetAmount, deadline, ...stamps })
-const gift = (id: number, goalId: number, amount: number, date: string, note: string | null = null) => ({ id, goalId, amount, date, note, ...stamps })
+const goal = (id: number, name: string, targetAmount = 10_000_000, deadline = '2027-03-31') => ({ id, name, targetAmount, deadline, accountId: null, ...stamps })
+const gift = (id: number, goalId: number, amount: number, date: string, note: string | null = null) => ({ id, goalId, amount, date, note, transferId: null, ...stamps })
 
 /** What a backup made now holds. */
 async function exported({ ask }: Api) {
@@ -54,7 +54,7 @@ describe('goals in the stored data and the backup file', () => {
     const api = apiOn(old as unknown as Data)
     expect((await exported(api)).data).toMatchObject({ goals: [], goalContributions: [] })
     await api.ask('PATCH', '/settings', { body: { openingBalance: 7 } })
-    expect(api.saved()).toMatchObject({ schema: 3, goals: [], goalContributions: [], nextId: { goals: 1, goalContributions: 1 } })
+    expect(api.saved()).toMatchObject({ schema: 4, goals: [], goalContributions: [], nextId: { goals: 1, goalContributions: 1 } })
   })
 
   it('replace brings the goals of the file with their ids', async () => {
@@ -63,7 +63,7 @@ describe('goals in the stored data and the backup file', () => {
     expect((await restore(api, file, 'replace')).status).toBe(200)
 
     const backup = await exported(api)
-    expect(backup.version).toBe(3)
+    expect(backup.version).toBe(4)
     expect(backup.data.goals).toEqual([goal(4, 'Du lịch'), goal(9, 'Điện thoại', 20_000_000)])
     expect(backup.data.goalContributions).toEqual([gift(12, 9, 500_000, '2026-10-02', 'Lương tháng 10')])
     // The next ids continue past every id the file brought.
@@ -153,7 +153,7 @@ describe('goals in the stored data and the backup file', () => {
       await fileWith([{ ...goal(1, 'Du lịch'), icon: '✈️' }], []),
       await fileWith([goal(1, 'Du lịch', 0)], []),
       await fileWith([goal(1, 'Du lịch', 100, '2026-02-30')], []),
-      await fileWith([], [], (backup) => (backup.version = 4)),
+      await fileWith([], [], (backup) => (backup.version = 5)),
     ]
     for (const file of refused) {
       const answer = await restore(api, file, 'replace')
