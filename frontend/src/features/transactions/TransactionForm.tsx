@@ -329,7 +329,7 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
         }}
       />
       {!changingMethod && methods.length > 1 && (
-        <button type="button" onClick={() => setChangingMethod(true)} className="-mt-2 self-start text-sm font-semibold underline underline-offset-4">
+        <button type="button" onClick={() => setChangingMethod(true)} className="-mt-2 flex min-h-11 items-center self-start text-sm font-semibold underline underline-offset-4 md:min-h-0">
           {t('transactions.changeMethod')}
         </button>
       )}

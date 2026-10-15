@@ -152,7 +152,7 @@ function Attention() {
             t('notifications.severity.danger'),
             t('dashboard.attentionGoal', { name: goal.name }),
             t('dashboard.attentionGoalMessage', { amount: formatMoney(goal.remaining) }),
-            <Link to="/goals" className="text-sm font-semibold underline">
+            <Link to="/goals" className={linkClass}>
               {t('dashboard.viewGoal')}
             </Link>,
           ),
@@ -280,7 +280,7 @@ function GoalsCard() {
       <CardTitle
         action={
           <Link to="/goals" className={linkClass}>
-            {t('dashboard.recentViewAll')}
+            {t('dashboard.viewGoal')}
           </Link>
         }
       >

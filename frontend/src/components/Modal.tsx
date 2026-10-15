@@ -65,7 +65,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
  */
 export function ModalActions({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 -mx-5 mt-6 -mb-5 flex gap-2 border-t border-line bg-pop px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] *:flex-1 md:static md:m-0 md:mt-6 md:justify-end md:border-0 md:p-0 md:*:flex-none">
+    <div className="sticky bottom-0 -mx-5 mt-6 -mb-5 flex flex-wrap gap-2 border-t border-line bg-pop px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] *:flex-1 md:static md:m-0 md:mt-6 md:justify-end md:border-0 md:p-0 md:*:flex-none">
       {children}
     </div>
   )

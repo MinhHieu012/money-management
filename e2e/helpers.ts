@@ -65,6 +65,8 @@ export async function addTransaction(page: Page, { type = 'Khoản chi', amount,
   await dialog.locator('label', { hasText: type }).click()
   await dialog.getByLabel('Số tiền').fill(amount)
   await dialog.locator('label', { hasText: category }).click()
+  // The time and the note wait behind "Chi tiết".
+  await dialog.getByText('Chi tiết', { exact: true }).click()
   await dialog.getByLabel('Ghi chú').fill(note)
   await dialog.getByRole('button', { name: 'Lưu giao dịch' }).click()
   await expect(dialog).toBeHidden()

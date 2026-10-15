@@ -48,7 +48,7 @@ export function NotificationAction({ notification: n, onAct }: { notification: A
 
   if (n.type === 'BUDGET_ALERT') {
     return (
-      <Link to="/budgets" onClick={onAct} className="text-sm font-semibold underline">
+      <Link to="/budgets" onClick={onAct} className="inline-flex min-h-11 items-center text-sm font-semibold underline md:min-h-0">
         {t('notifications.viewBudgets')}
       </Link>
     )

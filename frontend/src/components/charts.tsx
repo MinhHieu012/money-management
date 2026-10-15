@@ -141,29 +141,32 @@ export function PaceChart({ pace, label }: { pace: SpendingPace; label: string }
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('statistics.chartPeriod')}</th>
-            {lines.map(({ key, name }) => (
-              <th key={key} scope="col">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {pace.points.filter(shown).map((point) => (
-            <tr key={point.date}>
-              <th scope="row">{formatDate(point.date)}</th>
-              {lines.map(({ key }) => (
-                <td key={key}>{point[key] === null ? '—' : formatMoney(point[key])}</td>
+      {/* A table cannot shrink to the 1px of sr-only, so a box that can clips it. */}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('statistics.chartPeriod')}</th>
+              {lines.map(({ key, name }) => (
+                <th key={key} scope="col">
+                  {name}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {pace.points.filter(shown).map((point) => (
+              <tr key={point.date}>
+                <th scope="row">{formatDate(point.date)}</th>
+                {lines.map(({ key }) => (
+                  <td key={key}>{point[key] === null ? '—' : formatMoney(point[key])}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   )
 }

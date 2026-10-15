@@ -239,7 +239,7 @@ function GoalsCard() {
   const goals = useGoals()
   return (
     <Card>
-      <CardTitle action={<LinkText onPress={() => router.push('/goals')}>{t('dashboard.recentViewAll')}</LinkText>}>{t('goals.title')}</CardTitle>
+      <CardTitle action={<LinkText onPress={() => router.push('/goals')}>{t('dashboard.viewGoal')}</LinkText>}>{t('goals.title')}</CardTitle>
       <QueryView query={goals} loading={<ListSkeleton rows={2} />}>
         {(data) =>
           data.length === 0 ? (

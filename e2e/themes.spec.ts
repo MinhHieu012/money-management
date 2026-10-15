@@ -185,7 +185,7 @@ test('the colour mode and the theme are chosen separately', async ({ page }) => 
 })
 
 test('theme effects are scoped to their theme and respect the reduce settings', async ({ page }) => {
-  const card = () => page.getByRole('region', { name: 'Số dư' })
+  const card = () => page.getByRole('region', { name: 'Chênh lệch tháng' })
   const cardStyle = () =>
     card().evaluate((el) => ({ blur: getComputedStyle(el).backdropFilter, background: getComputedStyle(el).backgroundColor }))
   const title = (pseudo: string, property: 'content' | 'animationName') =>
@@ -225,12 +225,11 @@ for (const theme of NEW_THEMES) {
     await page.addInitScript((id) => localStorage.setItem('uiTheme', id), theme)
     const html = page.locator('html')
     const income = page.getByRole('region', { name: 'Thu nhập' })
-    const balance = page.getByRole('region', { name: 'Số dư' })
+    const balance = page.getByRole('region', { name: 'Chênh lệch tháng' })
     const list = page.getByRole('main')
     const removeTransaction = async (note: string) => {
       await page.goto('/transactions')
       await page.getByRole('button', { name: `Xóa: ${note}` }).click()
-      await page.getByRole('dialog', { name: 'Xóa giao dịch?' }).getByRole('button', { name: 'Xóa' }).click()
       await expect(list.getByText(note)).toBeHidden()
     }
 
@@ -263,7 +262,7 @@ for (const theme of NEW_THEMES) {
     await expect(edit.getByLabel('Số tiền')).toHaveValue('1.000.000')
     await edit.getByLabel('Số tiền').fill('2000000')
     await edit.getByRole('button', { name: 'Lưu thay đổi' }).click()
-    await expect(list.getByText('+ 2.000.000đ')).toBeVisible()
+    await expect(list.getByRole('listitem').filter({ hasText: `Thưởng ${theme}` })).toContainText('+ 2.000.000đ')
     await removeTransaction(`Thưởng ${theme}`)
 
     // A budget counts new spending and the warning reaches the bell.
