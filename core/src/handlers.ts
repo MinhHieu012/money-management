@@ -1,4 +1,4 @@
-import { computeBudgetProgress } from './lib/budget-progress'
+import { computeBudgetPace, computeBudgetProgress } from './lib/budget-progress'
 import { MAX_AMOUNT, REMINDER_TYPES, TRANSACTION_TYPES } from './lib/constants'
 import type { ReminderType, TransactionType } from './lib/constants'
 import { diffDays, eachDay, eachMonth, localTime, localToday, monthOf, monthRange, previousPeriod } from './lib/date.util'
@@ -57,8 +57,19 @@ const categoryFields = {
 }
 
 export function listCategories(data: Data, query: unknown) {
-  const { type, includeArchived } = parse(query, { type: optional(oneOf(TRANSACTION_TYPES)), includeArchived: optional(flag) })
-  return data.categories.filter((c) => (!type || c.type === type) && (includeArchived || c.archivedAt === null)).map(categoryDto)
+  const { type, includeArchived, sort } = parse(query, {
+    type: optional(oneOf(TRANSACTION_TYPES)),
+    includeArchived: optional(flag),
+    sort: optional(oneOf(['usage'])),
+  })
+  const categories = data.categories.filter((c) => (!type || c.type === type) && (includeArchived || c.archivedAt === null))
+  if (sort === 'usage') {
+    // The most used first, so a form can offer them before the rest; ties keep the usual order.
+    const uses = new Map<number, number>()
+    for (const x of data.transactions) if (x.deletedAt === null) uses.set(x.categoryId, (uses.get(x.categoryId) ?? 0) + 1)
+    categories.sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0))
+  }
+  return categories.map(categoryDto)
 }
 
 export function createCategory(data: Data, body: unknown) {
@@ -191,14 +202,24 @@ export function parseExportQuery(query: unknown) {
 }
 
 export function listTransactions(data: Data, query: unknown) {
-  const { page, pageSize, ...filter } = parse(query, { ...filterFields, page: optional(int(1)), pageSize: optional(int(1, 100)) })
+  const { page, pageSize, withTotals, ...filter } = parse(query, {
+    ...filterFields,
+    page: optional(int(1)),
+    pageSize: optional(int(1, 100)),
+    withTotals: optional(flag),
+  })
   const size = pageSize ?? 20
   const current = page ?? 1
   const rows = matchingTransactions(data, filter)
-  return {
-    data: rows.slice((current - 1) * size, current * size).map((x) => transactionDto(data, x)),
-    meta: { page: current, pageSize: size, total: rows.length },
-  }
+  const shown = rows.slice((current - 1) * size, current * size)
+  const list = { data: shown.map((x) => transactionDto(data, x)), meta: { page: current, pageSize: size, total: rows.length } }
+  if (!withTotals) return list
+  // Each day on the page with the total of all its matches, including those on other pages.
+  const days = [...new Set(shown.map((x) => x.date))].map((date) => {
+    const { income, expense } = totals(rows.filter((x) => x.date === date))
+    return { date, income, expense }
+  })
+  return { ...list, totals: totals(rows), days }
 }
 
 function liveTransaction(data: Data, transactionId: number): TransactionRow {
@@ -401,6 +422,32 @@ export function timeseries(data: Data, query: unknown) {
   return { from, to, granularity, points: [...points.values()] }
 }
 
+/**
+ * A month's spending added up day by day until `date`, next to its overall budget spent
+ * evenly, and from `date` on what spending the daily allowance each remaining day would add.
+ */
+export function spendingPace(data: Data, query: unknown) {
+  const { month: requested, date } = parse(query, { month, date: localDate })
+  const { from, to } = monthRange(requested)
+  const expenses = inRange(data, from, to).filter((x) => x.type === 'EXPENSE')
+  const overall = data.budgets.find((b) => b.month === requested && b.categoryId === null)
+  const pace = overall ? computeBudgetPace(overall.amount, totals(expenses).expense, requested, date) : null
+  const days = eachDay(from, to)
+  let spent = 0
+  let spentByDate = 0
+  const points = days.map((day, index) => {
+    spent += totals(expenses.filter((x) => x.date === day)).expense
+    if (day === date) spentByDate = spent
+    return {
+      date: day,
+      spent: day <= date ? spent : null,
+      budget: overall ? Math.round((overall.amount * (index + 1)) / days.length) : null,
+      projected: pace && day >= date ? spentByDate + pace.dailyAllowance * diffDays(date, day) : null,
+    }
+  })
+  return { month: requested, budget: overall?.amount ?? null, dailyAllowance: pace?.dailyAllowance ?? null, points }
+}
+
 // ---- Budgets ------------------------------------------------------------------
 
 function budgetById(data: Data, budgetId: number): BudgetRow {
@@ -409,8 +456,8 @@ function budgetById(data: Data, budgetId: number): BudgetRow {
   return budget
 }
 
-/** Budgets of a month with how much of each has been spent. */
-export function budgetsOfMonth(data: Data, requested: string = monthOf(localToday())) {
+/** Budgets of a month with how much of each has been spent, and how that is paced on `date` when given. */
+export function budgetsOfMonth(data: Data, requested: string = monthOf(localToday()), date?: string) {
   const { from, to } = monthRange(requested)
   const spentByCategory = new Map<number, number>()
   let totalSpent = 0
@@ -420,13 +467,17 @@ export function budgetsOfMonth(data: Data, requested: string = monthOf(localToda
     totalSpent += x.amount
   }
   const thresholds = data.settings.budgetThresholds
-  const withProgress = (budget: BudgetRow) => ({
-    id: budget.id,
-    month: budget.month,
-    category: budget.categoryId === null ? null : categoryRef(categoryById(data, budget.categoryId)),
-    amount: budget.amount,
-    ...computeBudgetProgress(budget.amount, budget.categoryId === null ? totalSpent : (spentByCategory.get(budget.categoryId) ?? 0), thresholds),
-  })
+  const withProgress = (budget: BudgetRow) => {
+    const spent = budget.categoryId === null ? totalSpent : (spentByCategory.get(budget.categoryId) ?? 0)
+    return {
+      id: budget.id,
+      month: budget.month,
+      category: budget.categoryId === null ? null : categoryRef(categoryById(data, budget.categoryId)),
+      amount: budget.amount,
+      ...computeBudgetProgress(budget.amount, spent, thresholds),
+      ...(date ? { pace: computeBudgetPace(budget.amount, spent, budget.month, date) } : {}),
+    }
+  }
   const budgets = data.budgets.filter((b) => b.month === requested)
   return {
     month: requested,
@@ -437,7 +488,8 @@ export function budgetsOfMonth(data: Data, requested: string = monthOf(localToda
 }
 
 export function listBudgets(data: Data, query: unknown) {
-  return budgetsOfMonth(data, parse(query, { month: optional(month) }).month ?? undefined)
+  const input = parse(query, { month: optional(month), date: optional(localDate) })
+  return budgetsOfMonth(data, input.month ?? undefined, input.date ?? undefined)
 }
 
 export function createBudget(data: Data, body: unknown) {
