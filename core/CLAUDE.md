@@ -50,7 +50,7 @@ The files in `src/lib/` came from the NestJS backend this project used to have a
 - A route marked as a write runs on a copy (`draftOf`). The copy is saved, then becomes the data; if the handler throws or the save fails, nothing changed. Handlers therefore mutate their `data` argument freely and never save.
 - Ids come from `nextId` and are never reused, including after a restore that brings its own ids.
 - Transactions are soft-deleted (`deletedAt`). Every read and every total must skip deleted ones.
-- A category's `icon` is the name of a lucide icon (`utensils`) both apps draw, or an emoji from before icons; the API stores either as text.
+- A category's `icon` is one of `CATEGORY_ICON_NAMES` (`lib/constants.ts`, lucide names such as `utensils`), or an emoji from before icons; the API stores either as text. Both apps map that list with `Record<CategoryIconName, …>` and the seed is typed with it, so a name added, renamed or dropped on one side fails the type check.
 - A category's type never changes. A transaction's category must have the same type. Deleting a category that still has live transactions is a 409 with `transactionCount`; the caller archives it or passes `reassignTo`.
 - A goal contribution is not a transaction: it never enters the balance, the statistics or a budget. A goal's progress (`lib/goal-progress.ts`) is worked out on each read from its contributions and the `date` of the request, never stored. Deleting a goal deletes its contributions.
 - There is no database enforcing constraints: uniqueness (category type + name, one budget per month and scope, goal name, account name) and what happens to the records that point at a deleted one are written out in the handlers. Keep them there when adding a relation.

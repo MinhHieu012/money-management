@@ -10,6 +10,7 @@ import type {
   BackupTransaction,
   BackupTransfer,
 } from './lib/backup-format'
+import type { CategoryIconName } from './lib/constants'
 
 // Everything the app knows, as plain JSON. The records have the shape of the backup file,
 // so a backup is this data written out and a restore is a file read back in.
@@ -66,7 +67,8 @@ export interface Persistence {
   save(data: Data): Promise<void>
 }
 
-const EXPENSE_CATEGORIES = [
+// The first-start categories: name, icon, colour. Typed so a seed icon must be one both apps draw.
+const EXPENSE_CATEGORIES: [string, CategoryIconName, string][] = [
   ['Ăn uống', 'utensils', '#E8590C'],
   ['Đi lại', 'car', '#1971C2'],
   ['Nhà ở', 'house', '#5F3DC4'],
@@ -78,7 +80,7 @@ const EXPENSE_CATEGORIES = [
   ['Khác', 'package', '#868E96'],
 ]
 
-const INCOME_CATEGORIES = [
+const INCOME_CATEGORIES: [string, CategoryIconName, string][] = [
   ['Lương', 'briefcase', '#7950F2'],
   ['Thưởng', 'gift', '#F08C00'],
   ['Đầu tư', 'trending-up', '#364FC7'],

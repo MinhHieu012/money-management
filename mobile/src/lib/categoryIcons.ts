@@ -1,4 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native'
+import type { CategoryIconName } from '../../../core/src/lib/constants'
+import { CATEGORY_ICON_NAMES } from '../../../core/src/lib/constants'
 import {
   Baby,
   Banknote,
@@ -30,11 +32,8 @@ import {
   Utensils,
 } from '@/components/icons'
 
-/**
- * The icons a category can have, by the name stored in its `icon` (the same names as the
- * web app's). Anything else there is an emoji from before icons, and is shown as it is.
- */
-export const CATEGORY_ICONS: Record<string, LucideIcon> = {
+/** A drawing for every icon name a category can store (core's `CATEGORY_ICON_NAMES`); the type requires all of them. */
+export const CATEGORY_ICONS: Record<CategoryIconName, LucideIcon> = {
   utensils: Utensils,
   coffee: Coffee,
   'shopping-cart': ShoppingCart,
@@ -65,9 +64,9 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   package: Package,
 }
 
-export const CATEGORY_ICON_NAMES = Object.keys(CATEGORY_ICONS)
+export { CATEGORY_ICON_NAMES }
 
-export const categoryIconOf = (icon: string): LucideIcon | undefined => (Object.hasOwn(CATEGORY_ICONS, icon) ? CATEGORY_ICONS[icon] : undefined)
+export const categoryIconOf = (icon: string): LucideIcon | undefined => (Object.hasOwn(CATEGORY_ICONS, icon) ? CATEGORY_ICONS[icon as CategoryIconName] : undefined)
 
 /** A category as plain text, where no icon can be drawn (a sentence, a detail line): the emoji of an older one, then the name. */
 export const categoryText = (category: { icon: string; name: string }) =>
