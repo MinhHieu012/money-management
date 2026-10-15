@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { CategoryStats } from '../../api/types'
 import { useTranslation } from 'react-i18next'
 import { useCategoryStats, useSummary, useTimeseries } from '../../api/hooks'
 import { CategoryDonut, SeriesChart } from '../../components/charts'
@@ -14,6 +15,51 @@ const PRESET_CHOICES: readonly PresetChoice[] = [...RANGE_PRESETS, 'custom']
 const MAX_DAILY_POINTS = 92
 
 const chartSkeleton = <Skeleton className="h-64" />
+
+/** Each category's spending in this period next to the one before, with its share of each. */
+function CategoryComparison({ current, previous }: { current: CategoryStats; previous: CategoryStats }) {
+  const { t } = useTranslation()
+  const before = new Map(previous.items.map((item) => [item.category.id, item]))
+  const rows = [
+    ...current.items.map((item) => ({ category: item.category, now: item, then: before.get(item.category.id) })),
+    ...previous.items.filter((item) => !current.items.some((c) => c.category.id === item.category.id)).map((item) => ({ category: item.category, now: undefined, then: item })),
+  ]
+  if (rows.length === 0) return <EmptyState title={t('statistics.compareEmpty')} />
+  const cell = (item: CategoryStats['items'][number] | undefined, color: string) => (
+    <td className="py-2 pl-3 text-right align-top">
+      <span className="tabular block font-medium">{formatMoney(item?.amount ?? 0)}</span>
+      <span className="tabular block text-xs text-muted">{formatPercent(item?.percent ?? 0)}</span>
+      <span className="mt-1 ml-auto block h-1.5 w-full max-w-24 overflow-hidden rounded-pill bg-surface-2" aria-hidden>
+        <span className="block h-full rounded-pill" style={{ width: `${item?.percent ?? 0}%`, backgroundColor: color }} />
+      </span>
+    </td>
+  )
+  return (
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="text-left text-muted">
+          <th scope="col" className="pb-2 font-medium">{t('common.category')}</th>
+          <th scope="col" className="pb-2 pl-3 text-right font-medium">{t('statistics.compareCurrent')}</th>
+          <th scope="col" className="pb-2 pl-3 text-right font-medium">{t('statistics.comparePrevious')}</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-line">
+        {rows.map(({ category, now, then }) => (
+          <tr key={category.id}>
+            <th scope="row" className="py-2 text-left align-top font-medium">
+              <span className="flex min-w-0 items-center gap-2">
+                <CategoryIcon icon={category.icon} color={category.color} className="size-6 rounded-lg text-sm" />
+                <span className="min-w-0 truncate">{category.name}</span>
+              </span>
+            </th>
+            {cell(now, category.color)}
+            {cell(then, 'var(--muted)')}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
 
 export function StatisticsPage() {
   const { t } = useTranslation()
@@ -33,7 +79,9 @@ export function StatisticsPage() {
   const summary = useSummary(active)
   const categories = useCategoryStats(active)
   const spending = useTimeseries(active, granularity)
-  const comparison = useTimeseries(active, 'month')
+  // The period before, as the API counts it; until the summary arrives this is the same query as above.
+  const previousRange = summary.data ? { from: summary.data.previous.from, to: summary.data.previous.to } : active
+  const previous = useCategoryStats(previousRange)
   const yearly = useTimeseries({ from: `${year}-01-01`, to: `${year}-12-31` }, 'month')
 
   return (
@@ -139,12 +187,12 @@ export function StatisticsPage() {
         </Card>
 
         <Card>
-          <CardTitle>{t('statistics.incomeAndExpense')}</CardTitle>
-          <QueryView query={comparison} loading={chartSkeleton}>
-            {(data) => (
-              <SeriesChart points={data.points} granularity="month" series={['income', 'expense']} label={t('statistics.incomeVersusExpenseLabel')} />
-            )}
-          </QueryView>
+          <CardTitle>{t('statistics.compareTitle')}</CardTitle>
+          {summary.data && categories.data && previous.data ? (
+            <CategoryComparison current={categories.data} previous={previous.data} />
+          ) : (
+            chartSkeleton
+          )}
         </Card>
 
         <Card className="lg:col-span-2">

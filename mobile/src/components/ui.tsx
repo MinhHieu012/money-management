@@ -350,17 +350,23 @@ interface ChipsProps<V> {
   value: V | undefined
   onChange: (value: V) => void
   error?: string
+  /** Show only this many (and the chosen one) until "N more" is pressed */
+  limit?: number
 }
 
 /** One-tap choice between a handful of options, such as the categories of a transaction. */
-export function Chips<V extends string | number>({ label, options, value, onChange, error }: ChipsProps<V>) {
+export function Chips<V extends string | number>({ label, options, value, onChange, error, limit = Infinity }: ChipsProps<V>) {
+  const { t } = useTranslation()
+  const [expanded, setExpanded] = useState(false)
+  const shown = expanded ? options : options.filter((option, index) => index < limit || option.value === value)
+  const hidden = options.length - shown.length
   return (
     <View style={styles.field}>
       <T size="sm" weight="500">
         {label}
       </T>
       <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.chips}>
-        {options.map((option) => (
+        {shown.map((option) => (
           <Chip
             key={option.value}
             label={option.label}
@@ -369,24 +375,44 @@ export function Chips<V extends string | number>({ label, options, value, onChan
             onPress={() => onChange(option.value)}
           />
         ))}
+        {(hidden > 0 || (expanded && options.length > limit)) && (
+          <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)} style={styles.chipMore}>
+            <T size="sm" weight="600" style={styles.underline}>
+              {expanded ? t('transactions.fewerCategories') : t('transactions.moreCategories', { count: hidden })}
+            </T>
+          </Pressable>
+        )}
       </View>
       {error && <ErrorText>{error}</ErrorText>}
     </View>
   )
 }
 
-export function ProgressBar({ percent, status, label }: { percent: number; status: BudgetStatus; label: string }) {
+interface ProgressBarProps {
+  percent: number
+  status: BudgetStatus
+  label: string
+  /** A mark across the bar, such as where an even pace would be today; say the same in text next to it */
+  marker?: number
+}
+
+export function ProgressBar({ percent, status, label, marker }: ProgressBarProps) {
   const { c, r } = useTheme()
   const color = { ok: c.income, warning: c.warning, exceeded: c.expense }[status]
   const shown = Math.max(0, Math.min(100, percent))
   return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(shown) }}
-      style={[styles.track, { backgroundColor: c.surface2, borderRadius: r.pill }]}
-    >
-      <View style={{ width: `${shown}%`, height: '100%', backgroundColor: color, borderRadius: r.pill }} />
+    <View>
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel={label}
+        accessibilityValue={{ min: 0, max: 100, now: Math.round(shown) }}
+        style={[styles.track, { backgroundColor: c.surface2, borderRadius: r.pill }]}
+      >
+        <View style={{ width: `${shown}%`, height: '100%', backgroundColor: color, borderRadius: r.pill }} />
+      </View>
+      {marker !== undefined && (
+        <View pointerEvents="none" style={[styles.marker, { left: `${Math.min(100, marker)}%`, backgroundColor: c.fg, borderRadius: r.pill }]} />
+      )}
     </View>
   )
 }
@@ -548,7 +574,9 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderWidth: 1 },
   chipIcon: { fontSize: 16 },
+  chipMore: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   track: { height: 8, overflow: 'hidden' },
+  marker: { position: 'absolute', top: -4, bottom: -4, width: 2, marginLeft: -1 },
   list: { gap: 12 },
   state: { alignItems: 'center', gap: 8, paddingVertical: 24, paddingHorizontal: 8 },
   stateActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 8 },

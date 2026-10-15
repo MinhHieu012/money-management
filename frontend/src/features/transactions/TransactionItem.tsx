@@ -49,7 +49,7 @@ export function TransactionItem({ transaction: t, hideDate, onOpen, actions }: T
   )
 
   return (
-    <li className="flex items-center gap-1">
+    <li className="group flex items-center gap-1">
       {onOpen ? (
         <button
           type="button"

@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useCategoryStats, useSummary, useTimeseries } from '../../api/hooks'
-import type { TransactionType } from '../../api/types'
+import type { CategoryStats, TransactionType } from '../../api/types'
 import { CategoryDonut, SeriesBars } from '../../components/charts'
 import { DateField } from '../../components/DateField'
 import { CategoryStatList } from '../../components/finance'
-import { Card, CardTitle, Chip, EmptyState, Field, QueryView, Screen, Segmented, Skeleton, T } from '../../components/ui'
+import { Card, CardTitle, CategoryIcon, Chip, EmptyState, Field, QueryView, Screen, Segmented, Skeleton, T } from '../../components/ui'
 import type { DateRange, RangePreset } from '../../lib/date'
 import { diffDays, formatDate, presetRange, RANGE_PRESETS, today } from '../../lib/date'
-import { formatMoney } from '../../lib/money'
+import { formatCompact, formatMoney } from '../../lib/money'
+import { useTheme } from '../../lib/theme'
 
 /** Ranges up to about three months are charted by day, longer ones by month (the web app's rule). */
 const MAX_DAILY_POINTS = 92
@@ -26,6 +27,56 @@ function Total({ label, amount, color }: { label: string; amount: string; color:
       <T tabular weight="700" color={color}>
         {amount}
       </T>
+    </View>
+  )
+}
+
+/** Each category's spending in this period next to the one before; every figure is the API's. */
+function CategoryComparison({ current, previous }: { current: CategoryStats; previous: CategoryStats }) {
+  const { t } = useTranslation()
+  const { c } = useTheme()
+  const before = new Map(previous.items.map((item) => [item.category.id, item]))
+  const rows = [
+    ...current.items.map((item) => ({ category: item.category, now: item.amount, then: before.get(item.category.id)?.amount ?? 0 })),
+    ...previous.items
+      .filter((item) => !current.items.some((other) => other.category.id === item.category.id))
+      .map((item) => ({ category: item.category, now: 0, then: item.amount })),
+  ]
+  if (rows.length === 0) return <EmptyState title={t('statistics.compareEmpty')} />
+  return (
+    <View>
+      <View style={styles.compareRow}>
+        <T size="xs" color="muted" style={styles.grow}>
+          {t('common.category')}
+        </T>
+        <T size="xs" color="muted" style={styles.compareAmount}>
+          {t('statistics.compareCurrent')}
+        </T>
+        <T size="xs" color="muted" style={styles.compareAmount}>
+          {t('statistics.comparePrevious')}
+        </T>
+      </View>
+      {rows.map(({ category, now, then }) => (
+        <View
+          key={category.id}
+          accessible
+          accessibilityLabel={`${category.name}: ${t('statistics.compareCurrent')} ${formatMoney(now)}, ${t('statistics.comparePrevious')} ${formatMoney(then)}`}
+          style={[styles.compareRow, { borderTopWidth: 1, borderTopColor: c.line }]}
+        >
+          <View style={[styles.grow, styles.compareName]}>
+            <CategoryIcon icon={category.icon} color={category.color} size={28} />
+            <T size="sm" numberOfLines={1} style={styles.grow}>
+              {category.name}
+            </T>
+          </View>
+          <T size="sm" weight="600" tabular style={styles.compareAmount}>
+            {formatCompact(now)}
+          </T>
+          <T size="sm" color="muted" tabular style={styles.compareAmount}>
+            {formatCompact(then)}
+          </T>
+        </View>
+      ))}
     </View>
   )
 }
@@ -47,9 +98,12 @@ export default function StatisticsScreen() {
   const summary = useSummary(range)
   const categories = useCategoryStats(range, type)
   const overTime = useTimeseries(range, granularity)
+  // The period before, as the API counts it; until the summary arrives this is the same query as above.
+  const current = useCategoryStats(range)
+  const previous = useCategoryStats(summary.data ? { from: summary.data.previous.from, to: summary.data.previous.to } : range)
 
   return (
-    <Screen refresh={[summary, categories, overTime]}>
+    <Screen refresh={[summary, categories, overTime, current, previous]}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -124,6 +178,15 @@ export default function StatisticsScreen() {
       </Card>
 
       <Card>
+        <CardTitle>{t('statistics.compareTitle')}</CardTitle>
+        {summary.data && current.data && previous.data ? (
+          <CategoryComparison current={current.data} previous={previous.data} />
+        ) : (
+          <Skeleton height={160} />
+        )}
+      </Card>
+
+      <Card>
         <CardTitle>{granularity === 'day' ? t('statistics.byDay') : t('statistics.byMonth')}</CardTitle>
         <Segmented
           label={t('statistics.overTimeLabel')}
@@ -163,4 +226,7 @@ const styles = StyleSheet.create({
   // The chip row scrolls edge to edge, past the screen's gutter.
   bleed: { marginHorizontal: -16 },
   presets: { gap: 8, paddingHorizontal: 16 },
+  compareRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
+  compareName: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  compareAmount: { width: 72, textAlign: 'right' },
 })

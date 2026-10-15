@@ -50,12 +50,12 @@ describe('transaction list totals', () => {
       meta: { total: 4 },
       totals: { income: 200_000, expense: 127_000, balance: 73_000 },
       // The page holds two rows of the 14th, but the day's total counts all three.
-      days: [{ date: '2026-10-14', income: 200_000, expense: 97_000 }],
+      days: [{ date: '2026-10-14', income: 200_000, expense: 97_000, balance: 103_000 }],
     })
     const second = await ask('GET', '/transactions', { params: { ...params, page: 2 } })
     expect((second.body as { days: unknown }).days).toEqual([
-      { date: '2026-10-14', income: 200_000, expense: 97_000 },
-      { date: '2026-10-13', income: 0, expense: 30_000 },
+      { date: '2026-10-14', income: 200_000, expense: 97_000, balance: 103_000 },
+      { date: '2026-10-13', income: 0, expense: 30_000, balance: -30_000 },
     ])
     // Without the flag the answer is the plain page.
     expect(Object.keys((await ask('GET', '/transactions', { params: { pageSize: 2 } })).body)).toEqual(['data', 'meta'])

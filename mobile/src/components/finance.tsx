@@ -1,12 +1,14 @@
 import { CircleCheck, OctagonAlert, TriangleAlert } from '@/components/icons'
 import { useTranslation } from 'react-i18next'
+import { router } from 'expo-router'
+import type { StyleProp, ViewStyle } from 'react-native'
 import { Pressable, StyleSheet, View } from 'react-native'
-import type { Budget, CategoryStats, Transaction } from '../api/types'
+import type { AppNotification, Budget, CategoryStats, Transaction } from '../api/types'
 import { formatDate } from '../lib/date'
 import { categoryText } from '../lib/categoryIcons'
 import { formatMoney, formatNumber, formatPercent, formatSigned } from '../lib/money'
 import { useTheme } from '../lib/theme'
-import { CategoryIcon, ProgressBar, SignedAmount, T } from './ui'
+import { Button, CategoryIcon, ProgressBar, SignedAmount, T } from './ui'
 
 // Rows that several screens share. They take plain data and hold no fetching.
 
@@ -84,14 +86,52 @@ export function BudgetRow({ budget, onPress }: { budget: Budget; onPress?: () =>
           {formatPercent(budget.percent)}
         </T>
       </View>
-      <ProgressBar percent={budget.percent} status={budget.status} label={t('budgets.progressLabel', { name })} />
+      <ProgressBar percent={budget.percent} status={budget.status} label={t('budgets.progressLabel', { name })} marker={budget.pace?.expectedPercent} />
       <View style={styles.status}>
         <Icon size={16} color={c[color]} />
         <T size="sm" weight="500" color={color} style={styles.grow}>
           {statusText}
         </T>
       </View>
+      {budget.pace && budget.remaining > 0 && (
+        <T
+          size="sm"
+          color="muted"
+          accessibilityLabel={`${t('budgets.paceLine', { count: budget.pace.daysLeft, amount: formatMoney(budget.pace.dailyAllowance) })}. ${t('budgets.paceMarker', { percent: formatPercent(budget.pace.expectedPercent) })}`}
+        >
+          {t('budgets.paceLine', { count: budget.pace.daysLeft, amount: formatMoney(budget.pace.dailyAllowance) })}
+        </T>
+      )}
     </Pressable>
+  )
+}
+
+/** What to do about a notification: open the budgets, or record the payment or a transaction. */
+export function NotificationAction({ notification, style }: { notification: AppNotification; style?: StyleProp<ViewStyle> }) {
+  const { t } = useTranslation()
+  const act = () => {
+    if (notification.type === 'BUDGET_ALERT') return router.navigate('/budgets')
+    if (notification.type === 'DAILY_REMINDER') return router.push('/transaction')
+    // A recurring payment opens the form filled in; saving it settles the reminder for this month.
+    router.push({
+      pathname: '/transaction',
+      params: {
+        type: 'EXPENSE',
+        amount: notification.data.amount ?? undefined,
+        categoryId: notification.data.categoryId ?? undefined,
+        note: notification.title,
+        dismissKey: notification.key,
+      },
+    })
+  }
+  return (
+    <Button style={style} onPress={act}>
+      {notification.type === 'BUDGET_ALERT'
+        ? t('notifications.viewBudgets')
+        : notification.type === 'RECURRING_PAYMENT'
+          ? t('notifications.recordPayment')
+          : t('common.addTransaction')}
+    </Button>
   )
 }
 

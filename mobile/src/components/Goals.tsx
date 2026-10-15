@@ -33,7 +33,7 @@ const STATUS = {
 } as const
 
 /** Where a goal stands: the numbers, the bar, and the status and monthly amount in words. */
-function GoalProgress({ goal }: { goal: Goal }) {
+export function GoalProgress({ goal }: { goal: Goal }) {
   const { t } = useTranslation()
   const { c } = useTheme()
   const { Icon, color, bar } = STATUS[goal.status]

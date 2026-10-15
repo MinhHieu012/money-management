@@ -215,10 +215,7 @@ export function listTransactions(data: Data, query: unknown) {
   const list = { data: shown.map((x) => transactionDto(data, x)), meta: { page: current, pageSize: size, total: rows.length } }
   if (!withTotals) return list
   // Each day on the page with the total of all its matches, including those on other pages.
-  const days = [...new Set(shown.map((x) => x.date))].map((date) => {
-    const { income, expense } = totals(rows.filter((x) => x.date === date))
-    return { date, income, expense }
-  })
+  const days = [...new Set(shown.map((x) => x.date))].map((date) => ({ date, ...totals(rows.filter((x) => x.date === date)) }))
   return { ...list, totals: totals(rows), days }
 }
 

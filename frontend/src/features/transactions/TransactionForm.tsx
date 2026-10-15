@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import clsx from 'clsx'
-import { createElement, useId } from 'react'
+import { createElement, useId, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -63,16 +63,22 @@ interface ChipsProps {
   value: number | undefined
   onChange: (id: number) => void
   error?: string
+  /** Show only this many (and the chosen one) until "N more" is pressed */
+  limit?: number
 }
 
 /** One-tap choice between a handful of options; radio inputs keep it keyboard friendly. */
-function Chips({ legend, options, value, onChange, error }: ChipsProps) {
+function Chips({ legend, options, value, onChange, error, limit = Infinity }: ChipsProps) {
+  const { t } = useTranslation()
   const name = useId()
+  const [expanded, setExpanded] = useState(false)
+  const shown = expanded ? options : options.filter((option, index) => index < limit || option.id === value)
+  const hidden = options.length - shown.length
   return (
     <fieldset>
       <legend className="mb-1.5 text-sm font-medium">{legend}</legend>
       <div className="flex flex-wrap gap-2">
-        {options.map((option) => (
+        {shown.map((option) => (
           <label
             key={option.id}
             className={clsx(
@@ -93,6 +99,15 @@ function Chips({ legend, options, value, onChange, error }: ChipsProps) {
             {option.name}
           </label>
         ))}
+        {(hidden > 0 || (expanded && options.length > limit)) && (
+          <button
+            type="button"
+            onClick={() => setExpanded(!expanded)}
+            className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold underline underline-offset-4 md:min-h-0"
+          >
+            {expanded ? t('transactions.fewerCategories') : t('transactions.moreCategories', { count: hidden })}
+          </button>
+        )}
       </div>
       {error && (
         <p role="alert" className="mt-1.5 text-sm text-expense">
@@ -113,7 +128,7 @@ export interface TransactionFormProps {
 }
 
 export function TransactionForm(props: TransactionFormProps) {
-  const categories = useCategories()
+  const categories = useCategories({ sort: 'usage' })
   const methods = usePaymentMethods()
   const accounts = useAccounts()
 
@@ -155,11 +170,15 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
   const saving = create.isPending || update.isPending
 
   const lastMethodId = readLastMethodId()
+  const [changingMethod, setChangingMethod] = useState(false)
   const {
     control,
     register,
     handleSubmit,
     setValue,
+    setFocus,
+    reset,
+    getValues,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -191,7 +210,8 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
     categoryOptions.push(transaction.category)
   }
 
-  const submit = handleSubmit(async (values) => {
+  /** Saves; with `next`, stays open for another one instead of closing. */
+  const save = (next: boolean) => handleSubmit(async (values) => {
     const payload: TransactionInput = {
       ...values,
       time: values.time || null,
@@ -207,14 +227,19 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
         // Remembering the method is a convenience only.
       }
       toast.success(transaction ? t('transactions.updated') : t('transactions.created'))
-      onSaved(saved)
+      if (!next) return onSaved(saved)
+      // The type, day, method and account usually stay the same from one to the next.
+      const kept = getValues()
+      reset({ ...kept, amount: undefined, categoryId: undefined as unknown as number, time: nowTime(), note: '' })
+      // After the re-render that reset brings, or the focus lands nowhere.
+      setTimeout(() => setFocus('amount'))
     } catch (error) {
       toast.error(errorMessage(error))
     }
   })
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={save(false)} noValidate className="flex flex-col gap-4">
       <Controller
         control={control}
         name="type"
@@ -264,16 +289,14 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
             value={field.value}
             onChange={field.onChange}
             error={shown(errors.categoryId?.message)}
+            limit={5}
           />
         )}
       />
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={t('transactions.formDate')} error={shown(errors.date?.message)}>
-          {(control_) => <Input type="date" {...control_} {...register('date')} />}
-        </Field>
-        <Field label={t('transactions.formTime')}>{(control_) => <Input type="time" {...control_} {...register('time')} />}</Field>
-      </div>
+      <Field label={t('transactions.formDate')} error={shown(errors.date?.message)}>
+        {(control_) => <Input type="date" {...control_} {...register('date')} />}
+      </Field>
 
       {accounts.length > 0 && (
         <Field label={t('accounts.account')}>
@@ -292,23 +315,43 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
       <Controller
         control={control}
         name="paymentMethodId"
-        render={({ field }) => (
-          <Chips
-            legend={type === 'EXPENSE' ? t('transactions.formPaymentMethod') : t('transactions.formReceiveMethod')}
-            options={methods}
-            value={field.value}
-            onChange={field.onChange}
-            error={shown(errors.paymentMethodId?.message)}
-          />
-        )}
+        render={({ field }) => {
+          const chosen = methods.find((method) => method.id === field.value)
+          return (
+            <Chips
+              legend={type === 'EXPENSE' ? t('transactions.formPaymentMethod') : t('transactions.formReceiveMethod')}
+              options={changingMethod || !chosen ? methods : [chosen]}
+              value={field.value}
+              onChange={field.onChange}
+              error={shown(errors.paymentMethodId?.message)}
+            />
+          )
+        }}
       />
+      {!changingMethod && methods.length > 1 && (
+        <button type="button" onClick={() => setChangingMethod(true)} className="-mt-2 self-start text-sm font-semibold underline underline-offset-4">
+          {t('transactions.changeMethod')}
+        </button>
+      )}
 
-      <Field label={t('transactions.formNote')} error={shown(errors.note?.message)}>
-        {(control_) => <Input placeholder={t('transactions.formNotePlaceholder')} maxLength={255} {...control_} {...register('note')} />}
-      </Field>
+      <details open={Boolean(transaction?.note || transaction?.time) || undefined}>
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold md:min-h-9">{t('transactions.formDetails')}</summary>
+        <div className="mt-2 flex flex-col gap-4">
+          <Field label={t('transactions.formTime')}>{(control_) => <Input type="time" {...control_} {...register('time')} />}</Field>
+          <Field label={t('transactions.formNote')} error={shown(errors.note?.message)}>
+            {(control_) => <Input placeholder={t('transactions.formNotePlaceholder')} maxLength={255} {...control_} {...register('note')} />}
+          </Field>
+        </div>
+      </details>
 
       <ModalActions>
         <Button onClick={onCancel}>{t('common.cancel')}</Button>
+        {/* A payment from a reminder is one save; a plain new transaction can be followed by the next. */}
+        {!transaction && defaults?.amount === undefined && (
+          <Button disabled={saving} onClick={() => void save(true)()}>
+            {t('transactions.saveAndNew')}
+          </Button>
+        )}
         <Button type="submit" variant="primary" loading={saving}>
           {transaction ? t('common.saveChanges') : t('transactions.formSave')}
         </Button>

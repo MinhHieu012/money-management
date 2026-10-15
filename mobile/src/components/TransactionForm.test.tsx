@@ -109,7 +109,10 @@ describe('TransactionForm', () => {
     // The field shows grouped digits, the form holds the number.
     expect(screen.getByLabelText('Amount').props.value).toBe('150,000')
     await fireEvent.press(screen.getByLabelText('Ăn uống'))
+    // The method last used is offered alone, and the time and note wait behind Details.
+    await fireEvent.press(screen.getByText('Change method'))
     await fireEvent.press(screen.getByLabelText('Ngân hàng'))
+    await fireEvent.press(screen.getByText('Details'))
     await fireEvent.changeText(screen.getByLabelText('Note'), ' Lunch ')
     await fireEvent.press(screen.getByText('Save transaction'))
 
@@ -145,6 +148,27 @@ describe('TransactionForm', () => {
     expect(await savedTransactions()).toHaveLength(0)
     // What was typed is still there to correct.
     expect(screen.getByLabelText('Amount').props.value).toBe('20,000')
+  })
+
+  it('offers the five most used categories first and the rest on request', async () => {
+    await api('/transactions', { method: 'POST', body: { type: 'EXPENSE', amount: 1000, categoryId: 6, paymentMethodId: 1, date: '2026-10-01' } })
+    await renderForm()
+    await screen.findByLabelText('Giải trí')
+    expect(screen.queryByLabelText('Giáo dục')).toBeNull()
+    await fireEvent.press(screen.getByText('4 more'))
+    expect(screen.getByLabelText('Giáo dục')).toBeTruthy()
+  })
+
+  it('saves and starts the next one in the same form', async () => {
+    const onSaved = await renderForm()
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '30000')
+    await fireEvent.press(screen.getByLabelText('Ăn uống'))
+    await fireEvent.press(screen.getByText('Save and add another'))
+
+    await waitFor(async () => expect(await savedTransactions()).toHaveLength(1))
+    expect(onSaved).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.getByLabelText('Amount').props.value).toBe(''))
+    expect(screen.getByLabelText('Ăn uống').props.accessibilityState.checked).toBe(false)
   })
 
   describe('with a step before saving', () => {

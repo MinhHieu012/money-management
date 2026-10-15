@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
-import Svg, { Circle } from 'react-native-svg'
-import type { CategoryStats, Granularity, SeriesPoint } from '../api/types'
+import Svg, { Circle, Polyline } from 'react-native-svg'
+import type { CategoryStats, Granularity, SeriesPoint, SpendingPace } from '../api/types'
 import { formatDate, formatDayShort, formatMonth, formatMonthShort } from '../lib/date'
 import { formatCompact, formatMoney } from '../lib/money'
 import { useTheme } from '../lib/theme'
@@ -125,6 +125,87 @@ export function SeriesBars({ points, granularity, series, label }: SeriesBarsPro
   )
 }
 
+type PaceKey = 'spent' | 'budget' | 'projected'
+
+/**
+ * A month's spending added up day by day, next to its overall budget spent evenly and, from
+ * today, spending the daily allowance. The latest figures are written out under it.
+ */
+export function PaceLines({ pace, label }: { pace: SpendingPace; label: string }) {
+  const { t } = useTranslation()
+  const { c, r } = useTheme()
+  const [width, setWidth] = useState(0)
+  const values = pace.points.flatMap((point) => [point.spent, point.budget, point.projected]).filter((value): value is number => value !== null)
+  const max = Math.max(0, ...values)
+  if (max === 0) {
+    return (
+      <T size="sm" color="muted" style={styles.empty}>
+        {t('m.statistics.noData')}
+      </T>
+    )
+  }
+  const last = pace.points.length - 1
+  const line = (key: PaceKey) =>
+    pace.points
+      .flatMap((point, index) => {
+        const value = point[key]
+        return value === null ? [] : [`${(index / last) * width},${CHART_HEIGHT - (value / max) * CHART_HEIGHT}`]
+      })
+      .join(' ')
+  const spent = pace.points.findLast((point) => point.spent !== null)?.spent ?? 0
+  const lines: { key: PaceKey; name: string; value: string; color: string; dash?: string; width: number }[] = [
+    { key: 'spent', name: t('dashboard.paceSpent'), value: formatMoney(spent), color: c.expense, width: 2.5 },
+    ...(pace.budget === null ? [] : [{ key: 'budget' as const, name: t('dashboard.paceBudget'), value: formatMoney(pace.budget), color: c.muted, width: 1.5 }]),
+    ...(pace.dailyAllowance === null
+      ? []
+      : [{ key: 'projected' as const, name: t('dashboard.paceProjected', { amount: formatMoney(pace.dailyAllowance) }), value: '', color: c.fg, dash: '5 4', width: 1.5 }]),
+  ]
+  return (
+    <View style={styles.gap}>
+      <View
+        accessible
+        accessibilityLabel={`${label}. ${lines.map((item) => `${item.name} ${item.value}`).join(', ')}`}
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        style={[styles.lines, { borderColor: c.line }]}
+      >
+        <T size="xs" color="muted" tabular style={styles.maxLabel}>
+          {formatCompact(max)}
+        </T>
+        {width > 0 && (
+          <Svg width={width} height={CHART_HEIGHT}>
+            {lines.map((item) => (
+              <Polyline key={item.key} points={line(item.key)} fill="none" stroke={item.color} strokeWidth={item.width} strokeDasharray={item.dash} />
+            ))}
+          </Svg>
+        )}
+      </View>
+      <View style={styles.axis}>
+        <T size="xs" color="muted" tabular>
+          {formatDayShort(pace.points[0].date)}
+        </T>
+        <T size="xs" color="muted" tabular>
+          {formatDayShort(pace.points[last].date)}
+        </T>
+      </View>
+      <View style={styles.legend} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        {lines.map((item) => (
+          <View key={item.key} style={styles.legendItem}>
+            <View style={[styles.swatch, { backgroundColor: item.color, borderRadius: r.pill }]} />
+            <T size="sm" color="muted">
+              {item.name}
+            </T>
+            {item.value !== '' && (
+              <T size="sm" weight="600" tabular>
+                {item.value}
+              </T>
+            )}
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+}
+
 const DONUT_SIZE = 148
 const DONUT_STROKE = 22
 
@@ -178,6 +259,8 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10 },
   plot: { height: CHART_HEIGHT + 20, flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1, paddingTop: 20 },
   maxLabel: { position: 'absolute', top: 0, left: 0 },
+  lines: { height: CHART_HEIGHT + 20, justifyContent: 'flex-end', borderBottomWidth: 1, paddingTop: 20 },
+  swatch: { width: 14, height: 3 },
   column: { flex: 1, height: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 1, paddingHorizontal: 1 },
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
   donut: { width: DONUT_SIZE, height: DONUT_SIZE, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { Bar, BarChart, CartesianGrid, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { CategoryStats, Granularity, SeriesPoint } from '../api/types'
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import type { CategoryStats, Granularity, SeriesPoint, SpendingPace } from '../api/types'
 import { formatDate, formatDayShort, formatMonth, formatMonthShort } from '../lib/date'
 import { formatCompact, formatMoney } from '../lib/money'
 import { THEMES, useTheme } from '../lib/theme'
@@ -101,6 +101,64 @@ export function SeriesChart({ points, granularity, series, label }: SeriesChartP
               <th scope="row">{long(point.period)}</th>
               {series.map((key) => (
                 <td key={key}>{formatMoney(point[key])}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
+  )
+}
+
+/**
+ * A month's spending added up day by day, next to its budget spent evenly and, from today,
+ * spending the daily allowance. One large day bends the line instead of flattening every
+ * other day as bars would. A visually hidden table carries the same numbers.
+ */
+export function PaceChart({ pace, label }: { pace: SpendingPace; label: string }) {
+  const { t } = useTranslation()
+  const all: { key: 'spent' | 'budget' | 'projected'; name: string; color: string; dash?: string; width: number }[] = [
+    { key: 'spent', name: t('dashboard.paceSpent'), color: 'var(--expense)', width: 2.5 },
+    { key: 'budget', name: t('dashboard.paceBudget'), color: 'var(--muted)', width: 1.5 },
+    { key: 'projected', name: t('dashboard.paceProjected', { amount: formatMoney(pace.dailyAllowance ?? 0) }), color: 'var(--fg)', dash: '5 4', width: 1.5 },
+  ]
+  // The budget needs an overall budget; the allowance also needs the month to be under way.
+  const lines = all.filter(({ key }) => key === 'spent' || (key === 'budget' ? pace.budget !== null : pace.dailyAllowance !== null))
+  const shown = (point: SpendingPace['points'][number]) => lines.some(({ key }) => point[key] !== null)
+  return (
+    <figure>
+      <div className="h-52 w-full md:h-64" aria-hidden>
+        <ResponsiveContainer>
+          <LineChart data={pace.points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <XAxis dataKey="date" tickFormatter={formatDayShort} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={16} />
+            <YAxis tickFormatter={formatCompact} tick={AXIS_TICK} tickLine={false} axisLine={false} width={56} />
+            <Tooltip formatter={(value) => formatMoney(Number(value))} labelFormatter={(date) => formatDate(String(date))} contentStyle={TOOLTIP_STYLE} />
+            {lines.length > 1 && <Legend iconType="plainline" wrapperStyle={{ fontSize: 13 }} />}
+            {lines.map(({ key, name, color, dash, width }) => (
+              <Line key={key} dataKey={key} name={name} stroke={color} strokeDasharray={dash} strokeWidth={width} dot={false} connectNulls={false} isAnimationActive={false} />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <table className="sr-only">
+        <caption>{label}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t('statistics.chartPeriod')}</th>
+            {lines.map(({ key, name }) => (
+              <th key={key} scope="col">
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {pace.points.filter(shown).map((point) => (
+            <tr key={point.date}>
+              <th scope="row">{formatDate(point.date)}</th>
+              {lines.map(({ key }) => (
+                <td key={key}>{point[key] === null ? '—' : formatMoney(point[key])}</td>
               ))}
             </tr>
           ))}
