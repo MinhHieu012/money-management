@@ -18,6 +18,8 @@ export interface Colors {
   muted: string
   accent: string
   accentFg: string
+  /** Edge of the primary button and the add button: 3:1 against the page where the accent is too light */
+  accentEdge: string
   income: string
   expense: string
   onExpense: string
@@ -57,6 +59,7 @@ export const THEMES = {
       muted: '#667085',
       accent: '#c8ee44',
       accentFg: '#1b212d',
+      accentEdge: '#6f8c0e',
       income: '#15803d',
       expense: '#c2372d',
       onExpense: '#ffffff',
@@ -75,6 +78,7 @@ export const THEMES = {
       muted: '#98a2b3',
       accent: '#c8ee44',
       accentFg: '#1b212d',
+      accentEdge: '#c8ee44',
       income: '#4ade80',
       expense: '#f87171',
       onExpense: '#11141a',
@@ -96,6 +100,7 @@ export const THEMES = {
       muted: '#56604f',
       accent: '#1f7a3a',
       accentFg: '#ffffff',
+      accentEdge: '#1f7a3a',
       income: '#1a7334',
       expense: '#b3261e',
       onExpense: '#ffffff',
@@ -114,6 +119,7 @@ export const THEMES = {
       muted: '#84a08b',
       accent: '#3ddc63',
       accentFg: '#04140a',
+      accentEdge: '#3ddc63',
       income: '#4ade80',
       expense: '#ff7b72',
       onExpense: '#0a0e0b',
@@ -136,6 +142,7 @@ export const THEMES = {
       muted: '#62626b',
       accent: '#111113',
       accentFg: '#ffffff',
+      accentEdge: '#111113',
       income: '#14753a',
       expense: '#c0322b',
       onExpense: '#ffffff',
@@ -154,6 +161,7 @@ export const THEMES = {
       muted: '#a0a0ab',
       accent: '#f4f4f5',
       accentFg: '#0c0c0d',
+      accentEdge: '#f4f4f5',
       income: '#4ade80',
       expense: '#f87171',
       onExpense: '#0c0c0d',
@@ -175,6 +183,7 @@ export const THEMES = {
       muted: '#474f6e',
       accent: '#4f46e5',
       accentFg: '#ffffff',
+      accentEdge: '#4f46e5',
       income: '#0a6530',
       expense: '#a81d17',
       onExpense: '#ffffff',
@@ -193,6 +202,7 @@ export const THEMES = {
       muted: '#b6bcdc',
       accent: '#a5a6ff',
       accentFg: '#0b0e1f',
+      accentEdge: '#a5a6ff',
       income: '#6ee7a0',
       expense: '#ff9a9a',
       onExpense: '#0b0e1f',
@@ -214,6 +224,7 @@ export const THEMES = {
       muted: '#6b6470',
       accent: '#6a5ae0',
       accentFg: '#ffffff',
+      accentEdge: '#6a5ae0',
       income: '#17764b',
       expense: '#c0304a',
       onExpense: '#ffffff',
@@ -232,6 +243,7 @@ export const THEMES = {
       muted: '#b0a9b8',
       accent: '#a99bff',
       accentFg: '#1a1722',
+      accentEdge: '#a99bff',
       income: '#6fdba6',
       expense: '#ff94a8',
       onExpense: '#1d1b22',

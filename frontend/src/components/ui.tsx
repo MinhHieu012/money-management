@@ -2,18 +2,19 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Inbox, RefreshCw } from 'lucide-react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from 'react'
-import { useId } from 'react'
+import { createElement, useId } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { errorMessage } from '../api/client'
 import type { TransactionType } from '../api/types'
 import type { TranslationKey } from '../i18n'
+import { categoryIconOf } from '../lib/categoryIcons'
 import { formatNumber, formatPercent, formatSigned, parseMoneyInput } from '../lib/money'
 
 // Small building blocks shared by every page. They are thin wrappers over native
 // elements, so keyboard and screen-reader behaviour comes from the browser.
 
 const BUTTON_VARIANTS = {
-  primary: 'bg-accent text-accent-fg hover:brightness-95',
+  primary: 'border border-accent-edge bg-accent text-accent-fg hover:brightness-95',
   secondary: 'border border-line bg-field text-fg hover:bg-surface-2',
   ghost: 'text-fg hover:bg-surface-2',
   danger: 'bg-expense text-on-expense hover:brightness-95',
@@ -244,15 +245,16 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={clsx('animate-pulse rounded-xl bg-surface-2', className)} aria-hidden />
 }
 
-/** The circle with a category's emoji, tinted with the category colour. */
+/** A category's icon drawn in its colour on a 15% wash of it; an emoji from before icons is shown as it is. */
 export function CategoryIcon({ icon, color, className }: { icon: string; color: string; className?: string }) {
+  const Icon = categoryIconOf(icon)
   return (
     <span
       className={clsx('inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-lg', className)}
-      style={{ backgroundColor: `${color}26` }}
+      style={{ backgroundColor: `${color}26`, color }}
       aria-hidden
     >
-      {icon}
+      {Icon ? createElement(Icon, { className: 'size-[1.1em]' }) : icon}
     </span>
   )
 }

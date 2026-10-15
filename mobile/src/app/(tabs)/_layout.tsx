@@ -73,7 +73,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: t('dashboard.title'),
-          tabBarLabel: t('m.nav.home'),
+          tabBarLabel: t('nav.dashboard'),
           headerRight: scanAndBell,
           tabBarIcon: ({ color, size }) => <House color={color} size={size} />,
         }}

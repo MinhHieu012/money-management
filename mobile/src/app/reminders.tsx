@@ -11,6 +11,7 @@ import { Button, Card, CardTitle, Chips, EmptyState, ErrorText, Field, Input, Li
 import { formatMoney } from '../lib/money'
 import type { PermissionState } from '../lib/notifications'
 import { DEVICE_NOTIFICATIONS_SUPPORTED, deviceNotificationsEnabled, permissionState, requestPermission, syncReminderNotifications } from '../lib/notifications'
+import { categoryIconOf } from '../lib/categoryIcons'
 import { setPref } from '../lib/storage'
 import { useTheme } from '../lib/theme'
 
@@ -251,7 +252,7 @@ export default function RemindersScreen() {
                     style={({ pressed }) => [styles.grow, { opacity: pressed ? 0.6 : 1 }]}
                   >
                     <T weight="500" numberOfLines={1}>
-                      {reminder.category ? `${reminder.category.icon} ` : ''}
+                      {reminder.category && !categoryIconOf(reminder.category.icon) ? `${reminder.category.icon} ` : ''}
                       {reminder.title}
                     </T>
                     <T size="sm" color="muted" tabular>

@@ -8,6 +8,7 @@ import { BudgetRow } from '../../components/finance'
 import { Sheet, useConfirm, useToast } from '../../components/overlay'
 import { Button, Card, CardTitle, Chips, EmptyState, ErrorText, Field, ListSkeleton, MoneyInput, MonthSwitcher, QueryView, Screen, T } from '../../components/ui'
 import { addMonths, formatMonth, formatMonthInline, monthOf, today } from '../../lib/date'
+import { categoryText } from '../../lib/categoryIcons'
 import { useTheme } from '../../lib/theme'
 
 /** The chip for the overall budget, among category ids (which start at 1). */
@@ -80,7 +81,7 @@ function BudgetForm({ month, budget, existing, onDone }: BudgetFormProps) {
   return (
     <>
       {budget ? (
-        <T color="muted">{budget.category ? `${budget.category.icon} ${budget.category.name}` : t('budgets.overallName')}</T>
+        <T color="muted">{budget.category ? categoryText(budget.category) : t('budgets.overallName')}</T>
       ) : (
         <Chips label={t('budgets.formScope')} options={scopes} value={scope} onChange={setScope} error={submitted ? scopeError : undefined} />
       )}

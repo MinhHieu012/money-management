@@ -32,6 +32,7 @@ import {
   Skeleton,
 } from '../../components/ui'
 import { formatDate, formatDayHeading, monthRange } from '../../lib/date'
+import { categoryText } from '../../lib/categoryIcons'
 import { formatSigned } from '../../lib/money'
 import { useIsWide } from '../../lib/useMediaQuery'
 import { useSaveDownload } from '../data/files'
@@ -278,7 +279,7 @@ export function TransactionsPage() {
               ?.filter((c) => !query.type || c.type === query.type)
               .map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.archived ? translate('transactions.archivedOption', { name: `${c.icon} ${c.name}` }) : `${c.icon} ${c.name}`}
+                  {c.archived ? translate('transactions.archivedOption', { name: categoryText(c) }) : categoryText(c)}
                 </option>
               ))}
           </Select>

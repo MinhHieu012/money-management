@@ -8,6 +8,7 @@ import type { BankDraft, BulkRowError, Category, PaymentMethod, TransactionType 
 import type { TranslationKey } from '../i18n'
 import { bankName } from '../lib/bankNotifications'
 import type { DateRange } from '../lib/date'
+import { categoryText } from '../lib/categoryIcons'
 import { formatDate, today } from '../lib/date'
 import { formatNumber } from '../lib/money'
 import { getPref, setPref } from '../lib/storage'
@@ -227,7 +228,7 @@ function Loaded({ drafts, categories, methods }: { drafts: BankDraft[]; categori
                   {details}
                 </T>
                 <T size="sm" color={category ? 'muted' : 'warning'} numberOfLines={1}>
-                  {category ? `${category.icon} ${category.name}` : t('m.bank.noCategory')}
+                  {category ? categoryText(category) : t('m.bank.noCategory')}
                 </T>
                 {draft.duplicate && (
                   <T size="sm" weight="600" color="warning">

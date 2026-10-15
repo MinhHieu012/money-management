@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCategoryStats, useSummary, useTimeseries } from '../../api/hooks'
 import { CategoryDonut, SeriesChart } from '../../components/charts'
-import { Card, CardTitle, EmptyState, Field, Input, PageHeader, QueryView, Segmented, Select, Skeleton } from '../../components/ui'
+import { Card, CardTitle, CategoryIcon, EmptyState, Field, Input, PageHeader, QueryView, Segmented, Select, Skeleton } from '../../components/ui'
 import type { DateRange, RangePreset } from '../../lib/date'
 import { RANGE_PRESETS, diffDays, formatDate, presetRange, today } from '../../lib/date'
 import { formatMoney, formatPercent } from '../../lib/money'
@@ -113,7 +113,7 @@ export function StatisticsPage() {
                     <li key={item.category.id}>
                       <div className="mb-1 flex items-center gap-2 text-sm">
                         <span className="w-5 text-muted">{index + 1}.</span>
-                        <span aria-hidden>{item.category.icon}</span>
+                        <CategoryIcon icon={item.category.icon} color={item.category.color} className="size-6 rounded-lg text-sm" />
                         <span className="min-w-0 flex-1 truncate font-medium">{item.category.name}</span>
                         <span className="tabular text-muted">{formatMoney(item.amount)}</span>
                         <span className="tabular w-14 text-right font-semibold">{formatPercent(item.percent)}</span>

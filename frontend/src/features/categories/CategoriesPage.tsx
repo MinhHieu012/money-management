@@ -18,19 +18,20 @@ import { useConfirm } from '../../components/confirm'
 import { Modal, ModalActions } from '../../components/Modal'
 import { Button, Card, CategoryIcon, EmptyState, Field, IconButton, Input, PageHeader, QueryView, Rich, Segmented, Select, Skeleton } from '../../components/ui'
 import { formatMonth, monthOf, monthRange, today } from '../../lib/date'
+import { CATEGORY_ICON_NAMES, categoryText } from '../../lib/categoryIcons'
 import { formatMoney } from '../../lib/money'
 
 const NAME_MAX = 50
 
-const ICONS = ['🍜', '☕', '🛒', '🚗', '⛽', '🏠', '💡', '🛍️', '👕', '💊', '🏥', '🎮', '🎬', '✈️', '📚', '🎓', '💰', '📈', '💼', '🎁', '💵', '🐶', '👶', '💪', '📱', '🧾', '🎉', '📦']
-const COLORS = ['#F97316', '#EF4444', '#EC4899', '#8B5CF6', '#3B82F6', '#14B8A6', '#22C55E', '#EAB308', '#92400E', '#64748B']
+// Away from the red and green of expenses and income, and apart in lightness as well as hue.
+const COLORS = ['#E8590C', '#1971C2', '#5F3DC4', '#D6336C', '#0C8599', '#AE3EC9', '#9C6F00', '#364FC7', '#7950F2', '#F08C00', '#868E96']
 
 function CategoryForm({ category, type, onDone }: { category?: Category; type: TransactionType; onDone: () => void }) {
   const { t } = useTranslation()
   const create = useCreateCategory()
   const update = useUpdateCategory()
   const [name, setName] = useState(category?.name ?? '')
-  const [icon, setIcon] = useState(category?.icon ?? ICONS[0])
+  const [icon, setIcon] = useState(category?.icon ?? CATEGORY_ICON_NAMES[0])
   const [color, setColor] = useState(category?.color ?? COLORS[0])
   const [submitted, setSubmitted] = useState(false)
 
@@ -63,7 +64,7 @@ function CategoryForm({ category, type, onDone }: { category?: Category; type: T
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">{t('categories.formIcon')}</legend>
         <div className="flex flex-wrap gap-1.5">
-          {ICONS.map((option) => (
+          {CATEGORY_ICON_NAMES.map((option) => (
             <label
               key={option}
               className={clsx(
@@ -72,7 +73,7 @@ function CategoryForm({ category, type, onDone }: { category?: Category; type: T
               )}
             >
               <input type="radio" name="icon" className="sr-only" aria-label={t('categories.formIconOption', { icon: option })} checked={option === icon} onChange={() => setIcon(option)} />
-              <span aria-hidden>{option}</span>
+              <CategoryIcon icon={option} color={color} className="size-8 rounded-lg" />
             </label>
           ))}
         </div>
@@ -134,7 +135,7 @@ function InUseForm({ target, others, onDone }: InUseDialogProps) {
   return (
     <div className="flex flex-col gap-5 text-sm">
       <p className="text-muted">
-        <Rich i18nKey="categories.inUseIntro" count={transactionCount} values={{ name: `${category.icon} ${category.name}` }} />
+        <Rich i18nKey="categories.inUseIntro" count={transactionCount} values={{ name: categoryText(category) }} />
       </p>
 
       <div className="rounded-xl border border-line p-4">
@@ -156,7 +157,7 @@ function InUseForm({ target, others, onDone }: InUseDialogProps) {
             </option>
             {others.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.icon} {c.name}
+                {categoryText(c)}
               </option>
             ))}
           </Select>
@@ -192,7 +193,7 @@ export function CategoriesPage() {
   const deleteCategory = async (category: Category) => {
     const confirmed = await confirm({
       title: t('categories.deleteTitle'),
-      message: <Rich i18nKey="categories.deleteMessage" values={{ name: `${category.icon} ${category.name}` }} />,
+      message: <Rich i18nKey="categories.deleteMessage" values={{ name: categoryText(category) }} />,
       confirmLabel: t('common.delete'),
       danger: true,
     })

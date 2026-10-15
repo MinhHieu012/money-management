@@ -11,6 +11,7 @@ import { TransactionRow } from '../../components/finance'
 import { Sheet, useConfirm, useToast } from '../../components/overlay'
 import { Button, Chips, EmptyState, ErrorState, Fab, Field, Input, ListSkeleton, Segmented, SignedAmount, T } from '../../components/ui'
 import { formatDate, formatDayHeading } from '../../lib/date'
+import { categoryText } from '../../lib/categoryIcons'
 import { formatSigned } from '../../lib/money'
 import { plain } from '../../lib/text'
 import { useTheme } from '../../lib/theme'
@@ -358,7 +359,7 @@ export default function TransactionsScreen() {
               value={detail.type === 'EXPENSE' ? t('transactions.typeExpense') : t('transactions.typeIncome')}
             />
             <DetailLine label={t('transactions.detailTime')} value={[formatDate(detail.date), detail.time].filter(Boolean).join(' · ')} />
-            <DetailLine label={t('common.category')} value={`${detail.category.icon} ${detail.category.name}`} />
+            <DetailLine label={t('common.category')} value={categoryText(detail.category)} />
             <DetailLine label={t('transactions.detailMethod')} value={`${detail.paymentMethod.icon} ${detail.paymentMethod.name}`} />
             {detail.account && <DetailLine label={t('accounts.account')} value={detail.account.name} />}
             {detail.note && <DetailLine label={t('transactions.formNote')} value={detail.note} />}

@@ -67,22 +67,22 @@ export interface Persistence {
 }
 
 const EXPENSE_CATEGORIES = [
-  ['Ăn uống', '🍜', '#F97316'],
-  ['Đi lại', '🚗', '#3B82F6'],
-  ['Nhà ở', '🏠', '#8B5CF6'],
-  ['Mua sắm', '🛍️', '#EC4899'],
-  ['Sức khỏe', '💊', '#EF4444'],
-  ['Giải trí', '🎮', '#14B8A6'],
-  ['Giáo dục', '📚', '#EAB308'],
-  ['Tiết kiệm / đầu tư', '💰', '#22C55E'],
-  ['Khác', '📦', '#64748B'],
+  ['Ăn uống', 'utensils', '#E8590C'],
+  ['Đi lại', 'car', '#1971C2'],
+  ['Nhà ở', 'house', '#5F3DC4'],
+  ['Mua sắm', 'shopping-bag', '#D6336C'],
+  ['Sức khỏe', 'heart-pulse', '#AE3EC9'],
+  ['Giải trí', 'gamepad-2', '#0C8599'],
+  ['Giáo dục', 'book-open', '#9C6F00'],
+  ['Tiết kiệm / đầu tư', 'piggy-bank', '#364FC7'],
+  ['Khác', 'package', '#868E96'],
 ]
 
 const INCOME_CATEGORIES = [
-  ['Lương', '💼', '#22C55E'],
-  ['Thưởng', '🎁', '#EAB308'],
-  ['Đầu tư', '📈', '#3B82F6'],
-  ['Thu nhập khác', '💵', '#64748B'],
+  ['Lương', 'briefcase', '#7950F2'],
+  ['Thưởng', 'gift', '#F08C00'],
+  ['Đầu tư', 'trending-up', '#364FC7'],
+  ['Thu nhập khác', 'banknote', '#868E96'],
 ]
 
 const PAYMENT_METHODS = [

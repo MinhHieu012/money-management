@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Plus } from '@/components/icons'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { createElement, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PressableProps, StyleProp, TextInputProps, TextProps, TextStyle, ViewProps, ViewStyle } from 'react-native'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
@@ -11,6 +11,7 @@ import type { BudgetStatus, TransactionType } from '../api/types'
 import { addMonths, formatMonth, monthOf, today } from '../lib/date'
 import { formatNumber, formatSigned, MAX_AMOUNT, parseMoneyInput } from '../lib/money'
 import type { Colors } from '../lib/theme'
+import { categoryIconOf } from '../lib/categoryIcons'
 import { useTheme } from '../lib/theme'
 
 // The shared building blocks. Every colour and radius comes from the theme, so all five
@@ -131,7 +132,7 @@ interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
 export function Button({ children, variant = 'secondary', loading, disabled, icon, style, ...props }: ButtonProps) {
   const { c, r } = useTheme()
   const palette = {
-    primary: { bg: c.accent, fg: 'accentFg', border: c.accent },
+    primary: { bg: c.accent, fg: 'accentFg', border: c.accentEdge },
     secondary: { bg: c.field, fg: 'fg', border: c.line },
     danger: { bg: c.expense, fg: 'onExpense', border: c.expense },
   } as const
@@ -191,7 +192,7 @@ export function Fab({ label, onPress }: { label: string; onPress: () => void }) 
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.fab, { backgroundColor: c.accent, borderRadius: r.pill, opacity: pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [styles.fab, { backgroundColor: c.accent, borderColor: c.accentEdge, borderRadius: r.pill, opacity: pressed ? 0.85 : 1 }]}
     >
       <Plus size={28} color={c.accentFg} />
     </Pressable>
@@ -323,6 +324,7 @@ interface ChipProps {
 
 export function Chip({ label, icon, selected, onPress, role = 'radio' }: ChipProps) {
   const { c, r } = useTheme()
+  const Icon = icon ? categoryIconOf(icon) : undefined
   return (
     <Pressable
       accessibilityRole={role}
@@ -334,7 +336,7 @@ export function Chip({ label, icon, selected, onPress, role = 'radio' }: ChipPro
         { borderRadius: r.control, borderColor: selected ? c.fg : c.line, backgroundColor: selected ? c.fg : c.field },
       ]}
     >
-      {icon && <Text style={styles.chipIcon}>{icon}</Text>}
+      {Icon ? createElement(Icon, { size: 16, color: selected ? c.bg : c.fg }) : icon && <Text style={styles.chipIcon}>{icon}</Text>}
       <T size="sm" weight={selected ? '700' : '400'} color={selected ? 'bg' : 'fg'}>
         {label}
       </T>
@@ -455,17 +457,18 @@ export function QueryView<T>({ query, loading, children }: QueryViewProps<T>) {
 
 export function CategoryIcon({ icon, color, size = 40, faded }: { icon: string; color: string; size?: number; faded?: boolean }) {
   const { r } = useTheme()
+  const Icon = categoryIconOf(icon)
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[
         styles.categoryIcon,
-        // The category colour as a light wash behind the emoji.
-        { width: size, height: size, borderRadius: r.control, backgroundColor: `${color}33`, opacity: faded ? 0.6 : 1 },
+        // The icon in the category colour on a 15% wash of it.
+        { width: size, height: size, borderRadius: r.control, backgroundColor: `${color}26`, opacity: faded ? 0.6 : 1 },
       ]}
     >
-      <Text style={{ fontSize: size * 0.5 }}>{icon}</Text>
+      {Icon ? createElement(Icon, { size: size * 0.5, color }) : <Text style={{ fontSize: size * 0.5 }}>{icon}</Text>}
     </View>
   )
 }
@@ -525,6 +528,7 @@ const styles = StyleSheet.create({
     bottom: 16,
     width: 60,
     height: 60,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 6,

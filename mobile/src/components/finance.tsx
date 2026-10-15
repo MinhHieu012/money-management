@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import type { Budget, CategoryStats, Transaction } from '../api/types'
 import { formatDate } from '../lib/date'
+import { categoryText } from '../lib/categoryIcons'
 import { formatMoney, formatNumber, formatPercent, formatSigned } from '../lib/money'
 import { useTheme } from '../lib/theme'
 import { CategoryIcon, ProgressBar, SignedAmount, T } from './ui'
@@ -103,7 +104,7 @@ export function CategoryStatList({ stats, limit }: { stats: CategoryStats; limit
         <View key={item.category.id} style={styles.statRow}>
           <View style={[styles.dot, { backgroundColor: item.category.color, borderRadius: r.pill }]} />
           <T size="sm" numberOfLines={1} style={styles.grow}>
-            {item.category.icon} {item.category.name}
+            {categoryText(item.category)}
           </T>
           <T size="sm" color="muted" tabular>
             {formatPercent(item.percent)}

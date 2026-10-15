@@ -7,6 +7,7 @@ import { useAccounts, useBalance, useBudgets,useCategoryStats, useSummary, useTi
 import { CategoryDonut, SeriesChart } from '../../components/charts'
 import { Button, Card, CardTitle, EmptyState, IconButton, PageHeader, QueryView, Rich, Skeleton } from '../../components/ui'
 import { addMonths, formatMonth, formatMonthInline, monthOf, monthRange, today } from '../../lib/date'
+import { categoryText } from '../../lib/categoryIcons'
 import { formatMoney, formatPercent } from '../../lib/money'
 import { BudgetRow } from '../budgets/BudgetRow'
 import { useTransactionDialog } from '../transactions/TransactionDialog'
@@ -267,7 +268,7 @@ export function DashboardPage() {
                       <Rich
                         i18nKey="dashboard.topCategory"
                         values={{
-                          name: `${stats.items[0].category.icon} ${stats.items[0].category.name}`,
+                          name: categoryText(stats.items[0].category),
                           percent: formatPercent(stats.items[0].percent),
                         }}
                       />

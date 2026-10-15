@@ -11,7 +11,6 @@ const vi: typeof en = {
     loadingMore: 'Đang tải thêm',
   },
   nav: {
-    home: 'Trang chủ',
     data: 'Quản lý dữ liệu',
     notifications: 'Thông báo',
   },

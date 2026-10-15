@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import clsx from 'clsx'
-import { useId } from 'react'
+import { createElement, useId } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -12,6 +12,7 @@ import { ModalActions } from '../../components/Modal'
 import type { TranslationKey } from '../../i18n'
 import { Button, ErrorState, Field, Input, MoneyInput, Segmented, Select, Skeleton } from '../../components/ui'
 import { nowTime, today } from '../../lib/date'
+import { categoryIconOf } from '../../lib/categoryIcons'
 import { MAX_AMOUNT } from '../../lib/money'
 
 // Messages are translation keys, resolved when shown, so an open form follows a language switch.
@@ -51,6 +52,11 @@ interface ChipOption {
   icon: string
 }
 
+function ChipIcon({ icon }: { icon: string }) {
+  const Icon = categoryIconOf(icon)
+  return Icon ? createElement(Icon, { className: 'size-4', 'aria-hidden': true }) : <span aria-hidden>{icon}</span>
+}
+
 interface ChipsProps {
   legend: string
   options: ChipOption[]
@@ -83,7 +89,7 @@ function Chips({ legend, options, value, onChange, error }: ChipsProps) {
               checked={option.id === value}
               onChange={() => onChange(option.id)}
             />
-            <span aria-hidden>{option.icon}</span>
+            <ChipIcon icon={option.icon} />
             {option.name}
           </label>
         ))}
