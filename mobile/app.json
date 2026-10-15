@@ -12,6 +12,7 @@
     },
     "android": {
       "package": "com.minhhieu.moneymanagement",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#1B212D",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
