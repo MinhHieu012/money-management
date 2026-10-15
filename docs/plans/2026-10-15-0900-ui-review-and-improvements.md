@@ -34,7 +34,7 @@ Phạm vi: web (`frontend/`) và mobile (`mobile/`), phong cách Mặc định. 
 - **Phương án:**
   - Xanh chanh chỉ dùng làm *nền khối có chữ tối*.
   - Vạch đánh dấu mục đang chọn chuyển sang màu `fg`.
-  - Thêm token `--accent-edge: #8FB11A` làm viền 1px cho nút chính và FAB.
+  - Thêm token `--accent-edge: #7A9616` làm viền 1px cho nút chính và FAB. Màu này đạt 3,4:1 trên nền trắng và 3,1:1 trên nền trang `#F5F6F8`; một màu nhạt hơn như `#8FB11A` chỉ đạt 2,5:1 nên không dùng được.
 - **Phạm vi:** `themes.css` (thêm token cho cả 5 phong cách), `index.css`, `ui.tsx`, `AppLayout.tsx`; cập nhật `lib/theme.test.tsx` để kiểm cả độ tương phản viền.
 
 ### 4. Màu danh mục trùng với màu mang ý nghĩa
