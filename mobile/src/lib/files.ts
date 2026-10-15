@@ -1,4 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker'
+import { Asset, requestPermissionsAsync } from 'expo-media-library'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import type { TFunction } from 'i18next'
@@ -57,4 +58,17 @@ export async function saveFile({ bytes, filename, mimeType }: DownloadedFile): P
   if (!(await Sharing.isAvailableAsync())) return false
   await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: filename })
   return true
+}
+
+/**
+ * Puts a PNG (base64) in the phone's photos, asking only to add photos, not to read them.
+ * Throws when the person refuses or the photo cannot be saved.
+ */
+export async function savePhoto(base64: string, name: string): Promise<void> {
+  const { granted } = await requestPermissionsAsync(true, ['photo'])
+  if (!granted) throw new Error('photo permission refused')
+  const file = new File(Paths.cache, name)
+  file.create({ overwrite: true })
+  file.write(base64, { encoding: 'base64' })
+  await Asset.create(file.uri)
 }

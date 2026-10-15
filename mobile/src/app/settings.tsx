@@ -7,9 +7,11 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { errorMessage } from '../api/client'
 import { useAccounts, usePaymentMethods, useSettings, useUpdateSettings } from '../api/hooks'
 import { useToast } from '../components/overlay'
-import { Button, Card, CardTitle, Chip, Field, ListSkeleton, MoneyInput, QueryView, Screen, Segmented, Skeleton, T } from '../components/ui'
+import { Button, Card, CardTitle, Chip, Chips, Field, ListSkeleton, MoneyInput, QueryView, Screen, Segmented, Skeleton, T } from '../components/ui'
 import type { Language } from '../i18n'
 import { currentLanguage, LANGUAGES, setLanguage } from '../i18n'
+import { bankAppOptions, savedQrAccountId } from '../lib/bankApps'
+import { getPref, setPref } from '../lib/storage'
 import type { ColorMode } from '../lib/theme'
 import { THEME_IDS, THEMES, useTheme } from '../lib/theme'
 
@@ -32,6 +34,40 @@ function OpeningBalanceForm({ saved }: { saved: number }) {
       <Button variant="primary" loading={update.isPending} disabled={(amount ?? 0) === saved} onPress={save}>
         {t('common.saveChanges')}
       </Button>
+    </>
+  )
+}
+
+/** The bank app and account a scanned payment starts with; both are choices of this phone. */
+function QrPaymentDefaults({ accounts }: { accounts: { id: number; name: string }[] }) {
+  const { t } = useTranslation()
+  const [app, setApp] = useState(getPref('qrBankApp') ?? '')
+  const [accountId, setAccountId] = useState(savedQrAccountId(accounts) ?? 0)
+  return (
+    <>
+      <T size="sm" color="muted">
+        {t('m.qr.settingsDescription')}
+      </T>
+      <Chips
+        label={t('m.qr.bankApp')}
+        options={[{ value: '', label: t('m.qr.chooseEachTime') }, ...bankAppOptions]}
+        value={app}
+        onChange={(next) => {
+          setApp(next)
+          setPref('qrBankApp', next || null)
+        }}
+      />
+      {accounts.length > 0 && (
+        <Chips
+          label={t('m.qr.account')}
+          options={[{ value: 0, label: t('m.qr.defaultAccount') }, ...accounts.map((account) => ({ value: account.id, label: account.name }))]}
+          value={accountId}
+          onChange={(next) => {
+            setAccountId(next)
+            setPref('qrAccountId', next ? String(next) : null)
+          }}
+        />
+      )}
     </>
   )
 }
@@ -171,6 +207,13 @@ export default function SettingsScreen() {
               ))}
             </View>
           )}
+        </QueryView>
+      </Card>
+
+      <Card>
+        <CardTitle>{t('m.qr.settingsTitle')}</CardTitle>
+        <QueryView query={accounts} loading={<ListSkeleton rows={2} height={24} />}>
+          {(data) => <QrPaymentDefaults accounts={data} />}
         </QueryView>
       </Card>
 

@@ -118,6 +118,23 @@ export interface BankDraft {
   duplicate: boolean
 }
 
+/** What `POST /payment-qr/preview` read from a VietQR transfer code */
+export interface PaymentQr {
+  bin: string
+  /** The bank's short name, or its BIN when the API does not know the bank */
+  bankName: string
+  accountNumber: string
+  amount: number | null
+  name: string | null
+  /** The transfer content the code carries */
+  note: string | null
+}
+
+/** `POST /payment-qr/transfer`: the scanned code rebuilt for the amount (and note) chosen */
+export interface PaymentQrTransfer {
+  code: string
+}
+
 /** Why one row of `POST /transactions/bulk` was refused; `row` counts from 1 */
 export interface BulkRowError {
   row: number

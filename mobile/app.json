@@ -39,6 +39,23 @@
       "expo-notifications",
       "expo-sqlite",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera reads the QR code of a payment.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "Payment QR codes are saved to your photos so your bank app can read them.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo"]
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {

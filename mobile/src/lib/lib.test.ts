@@ -1,6 +1,7 @@
 import { SchedulableTriggerInputTypes } from 'expo-notifications'
 import type { Reminder } from '../api/types'
 import i18n, { detectLanguage } from '../i18n'
+import { BANK_APPS } from './bankApps'
 import { accessEnabled, BANK_NOTIFICATIONS_SUPPORTED, capturedBetween, dayBounds, toInput } from './bankNotifications'
 import { addMonths, formatDate, formatDayHeading, formatMonth, monthRange, nowTime, presetRange, today, toLocalDate } from './date'
 import { BACKUP_FILE, EXCEL_FILE, fileProblem } from './files'
@@ -135,5 +136,16 @@ describe('themes', () => {
     expect(Object.keys(THEMES)).toEqual(['default', 'terminal', 'minimal', 'glass', 'soft'])
     expect(isThemeId('glass')).toBe(true)
     expect(isThemeId('neon')).toBe(false)
+  })
+})
+
+describe('bank apps', () => {
+  it('lists each app once, each with a link that opens the app itself', () => {
+    expect(new Set(BANK_APPS.map((app) => app.id)).size).toBe(BANK_APPS.length)
+    for (const app of BANK_APPS) {
+      // A custom scheme, never a web page: nothing about the payment leaves the phone.
+      expect(app.url).toMatch(/^[A-Za-z][A-Za-z0-9.+-]*:\/\//)
+      expect(app.url).not.toMatch(/^https?:/)
+    }
   })
 })
