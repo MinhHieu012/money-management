@@ -380,7 +380,7 @@ export function TransactionsPage() {
         <div className="max-w-xl">{searchBox}</div>
         <ul className="flex flex-wrap items-center gap-2">
           {chips.map((chip) => (
-            <li key={chip.label}>
+            <li key={Object.keys(chip.clear).join(',')}>
               <button
                 type="button"
                 aria-label={translate('transactions.removeFilter', { label: chip.label })}

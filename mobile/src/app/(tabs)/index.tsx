@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { Circle, CircleCheck, TrendingDown, TrendingUp, X } from '@/components/icons'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { errorMessage } from '../../api/client'
@@ -157,17 +157,25 @@ function SetupGuide({ transactionCount }: { transactionCount: number | undefined
   const budgets = useBudgets(monthOf(today()))
   const updateSettings = useUpdateSettings()
   const [hidden, setHidden] = useState(getPref('setupGuideHidden') === '1')
+  const [balanceSaved, setBalanceSaved] = useState(getPref('setupBalanceSaved') === '1')
   const [opening, setOpening] = useState<number>()
 
-  if (hidden || !settings.data || !accounts.data || !budgets.data || transactionCount === undefined) return null
-  // With accounts, the money there was to begin with is kept on each of them.
-  const steps = [
-    { key: 'balance', done: settings.data.openingBalance > 0 || accounts.data.length > 0 },
-    { key: 'transaction', done: transactionCount > 0 },
-    { key: 'budget', done: budgets.data.overall !== null || budgets.data.categories.length > 0 },
-  ] as const
-  const done = steps.filter((step) => step.done).length
-  if (done === steps.length) return null
+  // With accounts, the money there was to begin with is kept on each of them. Starting from 0 is a real answer too.
+  const steps =
+    settings.data && accounts.data && budgets.data && transactionCount !== undefined
+      ? ([
+          { key: 'balance', done: balanceSaved || settings.data.openingBalance > 0 || accounts.data.length > 0 },
+          { key: 'transaction', done: transactionCount > 0 },
+          { key: 'budget', done: budgets.data.overall !== null || budgets.data.categories.length > 0 },
+        ] as const)
+      : null
+  const done = steps?.filter((step) => step.done).length ?? 0
+  const complete = steps !== null && done === steps.length
+  // Finished once is finished: a month without a budget yet does not bring the guide back.
+  useEffect(() => {
+    if (complete) setPref('setupGuideHidden', '1')
+  }, [complete])
+  if (hidden || steps === null || complete) return null
 
   const titles = { balance: t('dashboard.stepBalance'), transaction: t('dashboard.stepTransaction'), budget: t('dashboard.stepBudget') }
   const hide = () => {
@@ -212,7 +220,14 @@ function SetupGuide({ transactionCount }: { transactionCount: number | undefined
                   onPress={() =>
                     updateSettings.mutate(
                       { openingBalance: opening ?? 0 },
-                      { onSuccess: () => toast.success(t('dashboard.stepBalanceSaved')), onError: (error) => toast.error(errorMessage(error)) },
+                      {
+                        onSuccess: () => {
+                          setBalanceSaved(true)
+                          setPref('setupBalanceSaved', '1')
+                          toast.success(t('dashboard.stepBalanceSaved'))
+                        },
+                        onError: (error) => toast.error(errorMessage(error)),
+                      },
                     )
                   }
                 >

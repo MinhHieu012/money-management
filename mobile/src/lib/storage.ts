@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 
 // Interface preferences. The money data is kept separately, by the API (see persistence.ts).
 // Nothing stored is sensitive, so plain AsyncStorage is enough; a token would go in secure storage.
-const KEYS = ['language', 'uiTheme', 'colorMode', 'lastPaymentMethodId', 'deviceNotifications', 'qrBankApp', 'qrAccountId', 'setupGuideHidden'] as const
+const KEYS = ['language', 'uiTheme', 'colorMode', 'lastPaymentMethodId', 'deviceNotifications', 'qrBankApp', 'qrAccountId', 'setupGuideHidden', 'setupBalanceSaved'] as const
 export type PrefKey = (typeof KEYS)[number]
 
 const cache: Partial<Record<PrefKey, string>> = {}

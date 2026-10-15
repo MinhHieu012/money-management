@@ -337,7 +337,7 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
         </button>
       )}
 
-      <details open={Boolean(transaction?.note || transaction?.time) || undefined}>
+      <details open={Boolean(transaction?.note || transaction?.time || defaults?.note) || undefined}>
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold md:min-h-9">{t('transactions.formDetails')}</summary>
         <div className="mt-2 flex flex-col gap-4">
           <Field label={t('transactions.formTime')}>{(control_) => <Input type="time" {...control_} {...register('time')} />}</Field>

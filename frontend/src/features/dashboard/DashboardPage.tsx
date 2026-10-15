@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight, Circle, CircleCheck, Plus, TrendingDown, TrendingUp, X } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -162,13 +162,23 @@ function Attention() {
   )
 }
 
+// Per device: the guide was finished or hidden, and an opening balance (possibly 0) was saved from it.
 const SETUP_HIDDEN_KEY = 'setupGuideHidden'
+const SETUP_BALANCE_KEY = 'setupBalanceSaved'
 
-function readSetupHidden() {
+function readFlag(key: string) {
   try {
-    return localStorage.getItem(SETUP_HIDDEN_KEY) === '1'
+    return localStorage.getItem(key) === '1'
   } catch {
     return false
+  }
+}
+
+function writeFlag(key: string) {
+  try {
+    localStorage.setItem(key, '1')
+  } catch {
+    // Remembered for this visit only.
   }
 }
 
@@ -180,31 +190,42 @@ function SetupGuide({ transactionCount }: { transactionCount: number | undefined
   const budgets = useBudgets(monthOf(today()))
   const updateSettings = useUpdateSettings()
   const openTransaction = useTransactionDialog()
-  const [hidden, setHidden] = useState(readSetupHidden)
+  const [hidden, setHidden] = useState(() => readFlag(SETUP_HIDDEN_KEY))
+  const [balanceSaved, setBalanceSaved] = useState(() => readFlag(SETUP_BALANCE_KEY))
   const [opening, setOpening] = useState<number>()
 
-  if (hidden || !settings.data || !accounts.data || !budgets.data || transactionCount === undefined) return null
-  // With accounts, the money there was to begin with is kept on each of them.
-  const steps = [
-    { key: 'balance', done: settings.data.openingBalance > 0 || accounts.data.length > 0 },
-    { key: 'transaction', done: transactionCount > 0 },
-    { key: 'budget', done: budgets.data.overall !== null || budgets.data.categories.length > 0 },
-  ] as const
-  const done = steps.filter((step) => step.done).length
-  if (done === steps.length) return null
+  // With accounts, the money there was to begin with is kept on each of them. Starting from 0 is a real answer too.
+  const steps =
+    settings.data && accounts.data && budgets.data && transactionCount !== undefined
+      ? ([
+          { key: 'balance', done: balanceSaved || settings.data.openingBalance > 0 || accounts.data.length > 0 },
+          { key: 'transaction', done: transactionCount > 0 },
+          { key: 'budget', done: budgets.data.overall !== null || budgets.data.categories.length > 0 },
+        ] as const)
+      : null
+  const done = steps?.filter((step) => step.done).length ?? 0
+  const complete = steps !== null && done === steps.length
+  // Finished once is finished: a month without a budget yet does not bring the guide back.
+  useEffect(() => {
+    if (complete) writeFlag(SETUP_HIDDEN_KEY)
+  }, [complete])
+  if (hidden || steps === null || complete) return null
 
   const hide = () => {
     setHidden(true)
-    try {
-      localStorage.setItem(SETUP_HIDDEN_KEY, '1')
-    } catch {
-      // Hidden for this visit only.
-    }
+    writeFlag(SETUP_HIDDEN_KEY)
   }
   const saveOpening = () =>
     updateSettings.mutate(
       { openingBalance: opening ?? 0 },
-      { onSuccess: () => toast.success(t('dashboard.stepBalanceSaved')), onError: (error) => toast.error(errorMessage(error)) },
+      {
+        onSuccess: () => {
+          setBalanceSaved(true)
+          writeFlag(SETUP_BALANCE_KEY)
+          toast.success(t('dashboard.stepBalanceSaved'))
+        },
+        onError: (error) => toast.error(errorMessage(error)),
+      },
     )
   const titles = { balance: t('dashboard.stepBalance'), transaction: t('dashboard.stepTransaction'), budget: t('dashboard.stepBudget') }
 
