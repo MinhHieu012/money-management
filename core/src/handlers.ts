@@ -215,7 +215,13 @@ export function listTransactions(data: Data, query: unknown) {
   const list = { data: shown.map((x) => transactionDto(data, x)), meta: { page: current, pageSize: size, total: rows.length } }
   if (!withTotals) return list
   // Each day on the page with the total of all its matches, including those on other pages.
-  const days = [...new Set(shown.map((x) => x.date))].map((date) => ({ date, ...totals(rows.filter((x) => x.date === date)) }))
+  const onDate = new Map<string, TransactionRow[]>()
+  for (const x of rows) {
+    const same = onDate.get(x.date)
+    if (same) same.push(x)
+    else onDate.set(x.date, [x])
+  }
+  const days = [...new Set(shown.map((x) => x.date))].map((date) => ({ date, ...totals(onDate.get(date) ?? []) }))
   return { ...list, totals: totals(rows), days }
 }
 
@@ -426,14 +432,16 @@ export function timeseries(data: Data, query: unknown) {
 export function spendingPace(data: Data, query: unknown) {
   const { month: requested, date } = parse(query, { month, date: localDate })
   const { from, to } = monthRange(requested)
-  const expenses = inRange(data, from, to).filter((x) => x.type === 'EXPENSE')
-  const overall = data.budgets.find((b) => b.month === requested && b.categoryId === null)
-  const pace = overall ? computeBudgetPace(overall.amount, totals(expenses).expense, requested, date) : null
+  const spentOn = new Map<string, number>()
+  for (const x of inRange(data, from, to)) if (x.type === 'EXPENSE') spentOn.set(x.date, (spentOn.get(x.date) ?? 0) + x.amount)
+  // The overall budget with its pace, as the budget list works it out.
+  const { overall } = budgetsOfMonth(data, requested, date)
+  const pace = overall?.pace ?? null
   const days = eachDay(from, to)
   let spent = 0
   let spentByDate = 0
   const points = days.map((day, index) => {
-    spent += totals(expenses.filter((x) => x.date === day)).expense
+    spent += spentOn.get(day) ?? 0
     if (day === date) spentByDate = spent
     return {
       date: day,

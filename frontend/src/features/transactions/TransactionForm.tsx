@@ -238,8 +238,11 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
     }
   })
 
+  const submit = save(false)
+  const submitAndNew = save(true)
+
   return (
-    <form onSubmit={save(false)} noValidate className="flex flex-col gap-4">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <Controller
         control={control}
         name="type"
@@ -348,7 +351,7 @@ function LoadedForm({ transaction, defaults, onSaved, onCancel, categories, meth
         <Button onClick={onCancel}>{t('common.cancel')}</Button>
         {/* A payment from a reminder is one save; a plain new transaction can be followed by the next. */}
         {!transaction && defaults?.amount === undefined && (
-          <Button disabled={saving} onClick={() => void save(true)()}>
+          <Button disabled={saving} onClick={() => void submitAndNew()}>
             {t('transactions.saveAndNew')}
           </Button>
         )}

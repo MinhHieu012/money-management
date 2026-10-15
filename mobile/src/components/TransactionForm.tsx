@@ -182,6 +182,9 @@ function LoadedForm({
     }
   })
 
+  const submit = save(false)
+  const submitAndNew = save(true)
+
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: c.bg }]}>
       <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -346,11 +349,11 @@ function LoadedForm({
       <View style={[styles.footer, { backgroundColor: c.surface, borderColor: c.line, paddingBottom: insets.bottom + 12 }]}>
         {/* A new transaction can be followed by the next; a payment (from a reminder or a QR code) or an edit is one save. */}
         {!transaction && !beforeSave && defaults?.amount === undefined && (
-          <Button disabled={saving} onPress={() => void save(true)()}>
+          <Button disabled={saving} onPress={() => void submitAndNew()}>
             {t('transactions.saveAndNew')}
           </Button>
         )}
-        <Button variant="primary" loading={saving} disabled={submitDisabled} onPress={() => void save(false)()}>
+        <Button variant="primary" loading={saving} disabled={submitDisabled} onPress={() => void submit()}>
           {submitLabel ?? (transaction ? t('common.saveChanges') : t('transactions.formSave'))}
         </Button>
       </View>

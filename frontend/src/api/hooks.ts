@@ -107,7 +107,6 @@ export function useSpendingPace(month: string) {
 export function useBudgets(month: string) {
   return useQuery({
     queryKey: ['budgets', month, today()],
-    // With the day, each budget says how its month is paced.
     queryFn: () => api<BudgetMonth>('/budgets', { params: { month, date: today() } }),
     placeholderData: keepPreviousData,
   })

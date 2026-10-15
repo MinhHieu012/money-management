@@ -36,10 +36,11 @@ function CategoryComparison({ current, previous }: { current: CategoryStats; pre
   const { t } = useTranslation()
   const { c } = useTheme()
   const before = new Map(previous.items.map((item) => [item.category.id, item]))
+  const now = new Set(current.items.map((item) => item.category.id))
   const rows = [
     ...current.items.map((item) => ({ category: item.category, now: item.amount, then: before.get(item.category.id)?.amount ?? 0 })),
     ...previous.items
-      .filter((item) => !current.items.some((other) => other.category.id === item.category.id))
+      .filter((item) => !now.has(item.category.id))
       .map((item) => ({ category: item.category, now: 0, then: item.amount })),
   ]
   if (rows.length === 0) return <EmptyState title={t('statistics.compareEmpty')} />

@@ -136,7 +136,7 @@ export function PaceChart({ pace, label }: { pace: SpendingPace; label: string }
             <Tooltip formatter={(value) => formatMoney(Number(value))} labelFormatter={(date) => formatDate(String(date))} contentStyle={TOOLTIP_STYLE} />
             {lines.length > 1 && <Legend iconType="plainline" wrapperStyle={{ fontSize: 13 }} />}
             {lines.map(({ key, name, color, dash, width }) => (
-              <Line key={key} dataKey={key} name={name} stroke={color} strokeDasharray={dash} strokeWidth={width} dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line key={key} dataKey={key} name={name} stroke={color} strokeDasharray={dash} strokeWidth={width} dot={false} isAnimationActive={false} />
             ))}
           </LineChart>
         </ResponsiveContainer>

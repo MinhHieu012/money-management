@@ -20,9 +20,10 @@ const chartSkeleton = <Skeleton className="h-64" />
 function CategoryComparison({ current, previous }: { current: CategoryStats; previous: CategoryStats }) {
   const { t } = useTranslation()
   const before = new Map(previous.items.map((item) => [item.category.id, item]))
+  const now = new Set(current.items.map((item) => item.category.id))
   const rows = [
     ...current.items.map((item) => ({ category: item.category, now: item, then: before.get(item.category.id) })),
-    ...previous.items.filter((item) => !current.items.some((c) => c.category.id === item.category.id)).map((item) => ({ category: item.category, now: undefined, then: item })),
+    ...previous.items.filter((item) => !now.has(item.category.id)).map((item) => ({ category: item.category, now: undefined, then: item })),
   ]
   if (rows.length === 0) return <EmptyState title={t('statistics.compareEmpty')} />
   const cell = (item: CategoryStats['items'][number] | undefined, color: string) => (

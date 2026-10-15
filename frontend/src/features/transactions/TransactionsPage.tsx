@@ -32,7 +32,7 @@ import {
 } from '../../components/ui'
 import { formatDate, formatDayHeading, formatMonth, monthRange } from '../../lib/date'
 import { categoryText } from '../../lib/categoryIcons'
-import { formatMoney, formatSigned } from '../../lib/money'
+import { formatMoney, formatSigned, formatSignedBalance } from '../../lib/money'
 import { useIsWide } from '../../lib/useMediaQuery'
 import { useSaveDownload } from '../data/files'
 import { useTransactionDialog } from './TransactionDialog'
@@ -120,8 +120,7 @@ function groupByDate(transactions: Transaction[]): { date: string; items: Transa
 function dayHeading(date: string, days: DayTotal[], translate: TFunction) {
   const day = days.find((d) => d.date === date)
   if (!day) return formatDayHeading(date)
-  const amount = formatSigned(day.balance < 0 ? 'EXPENSE' : 'INCOME', Math.abs(day.balance))
-  return translate('transactions.dayHeading', { day: formatDayHeading(date), amount })
+  return translate('transactions.dayHeading', { day: formatDayHeading(date), amount: formatSignedBalance(day.balance) })
 }
 
 export function TransactionsPage() {
@@ -211,7 +210,7 @@ export function TransactionsPage() {
     setParams({}, { replace: true })
   }
 
-  // Deleted at once with an undo, as on the phone: a transaction is quick to put back.
+  // Deleted at once with an undo: a transaction is quick to put back.
   const deleteTransaction = async (t: Transaction) => {
     try {
       await remove.mutateAsync(t.id)
@@ -260,10 +259,10 @@ export function TransactionsPage() {
     />
   )
 
-  // The same fields serve the inline bar on wide screens and the bottom sheet on phones.
+  // The fields of the filter dialog.
   const filterFields = (
     <div className="grid grid-cols-2 gap-3">
-      <Field label={translate('common.month')} className="max-md:col-span-2">
+      <Field label={translate('common.month')} className="col-span-2">
         {(control) => (
           <Input
             type="month"

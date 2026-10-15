@@ -23,7 +23,7 @@ import { CategoryDonut, PaceChart } from '../../components/charts'
 import { Button, Card, CardTitle, EmptyState, IconButton, MoneyInput, PageHeader, QueryView, Rich, Skeleton } from '../../components/ui'
 import { formatMonth, formatMonthInline, monthOf, monthRange, today, addMonths } from '../../lib/date'
 import { categoryText } from '../../lib/categoryIcons'
-import { formatCompact, formatMoney, formatPercent, formatSigned } from '../../lib/money'
+import { formatCompact, formatMoney, formatPercent, formatSignedBalance } from '../../lib/money'
 import { BudgetRow } from '../budgets/BudgetRow'
 import { GoalProgress } from '../goals/GoalsPage'
 import { NotificationAction } from '../reminders/NotificationBell'
@@ -361,7 +361,7 @@ export function DashboardPage() {
               <p className="tabular mt-2 text-sm text-muted">
                 {t('dashboard.heroMonth', {
                   month: formatMonth(month),
-                  difference: formatSigned(summary.data.balance < 0 ? 'EXPENSE' : 'INCOME', Math.abs(summary.data.balance)),
+                  difference: formatSignedBalance(summary.data.balance),
                   income: formatCompact(summary.data.income),
                   expense: formatCompact(summary.data.expense),
                 })}

@@ -18,7 +18,6 @@ export default function NotificationsScreen() {
   const notifications = useNotifications()
   const dismiss = useDismissNotification()
 
-
   return (
     <Screen refresh={[notifications]}>
       <QueryView query={notifications} loading={<ListSkeleton rows={3} height={96} />}>

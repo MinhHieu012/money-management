@@ -40,7 +40,7 @@ import {
   T,
 } from '../../components/ui'
 import { formatMonth, formatMonthInline, monthOf, monthRange, today } from '../../lib/date'
-import { formatCompact, formatMoney, formatPercent, formatSigned } from '../../lib/money'
+import { formatCompact, formatMoney, formatPercent, formatSignedBalance } from '../../lib/money'
 import { getPref, setPref } from '../../lib/storage'
 import { useTheme } from '../../lib/theme'
 
@@ -291,7 +291,7 @@ export default function DashboardScreen() {
               summary.data &&
               t('dashboard.heroMonth', {
                 month: formatMonth(month),
-                difference: formatSigned(summary.data.balance < 0 ? 'EXPENSE' : 'INCOME', Math.abs(summary.data.balance)),
+                difference: formatSignedBalance(summary.data.balance),
                 income: formatCompact(summary.data.income),
                 expense: formatCompact(summary.data.expense),
               })

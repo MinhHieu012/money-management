@@ -153,18 +153,18 @@ export function PaceLines({ pace, label }: { pace: SpendingPace; label: string }
       })
       .join(' ')
   const spent = pace.points.findLast((point) => point.spent !== null)?.spent ?? 0
-  const lines: { key: PaceKey; name: string; value: string; color: string; dash?: string; width: number }[] = [
+  const lines: { key: PaceKey; name: string; value?: string; color: string; dash?: string; width: number }[] = [
     { key: 'spent', name: t('dashboard.paceSpent'), value: formatMoney(spent), color: c.expense, width: 2.5 },
     ...(pace.budget === null ? [] : [{ key: 'budget' as const, name: t('dashboard.paceBudget'), value: formatMoney(pace.budget), color: c.muted, width: 1.5 }]),
     ...(pace.dailyAllowance === null
       ? []
-      : [{ key: 'projected' as const, name: t('dashboard.paceProjected', { amount: formatMoney(pace.dailyAllowance) }), value: '', color: c.fg, dash: '5 4', width: 1.5 }]),
+      : [{ key: 'projected' as const, name: t('dashboard.paceProjected', { amount: formatMoney(pace.dailyAllowance) }), color: c.fg, dash: '5 4', width: 1.5 }]),
   ]
   return (
     <View style={styles.gap}>
       <View
         accessible
-        accessibilityLabel={`${label}. ${lines.map((item) => `${item.name} ${item.value}`).join(', ')}`}
+        accessibilityLabel={`${label}. ${lines.map((item) => [item.name, item.value].filter(Boolean).join(' ')).join(', ')}`}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         style={[styles.lines, { borderColor: c.line }]}
       >
@@ -194,7 +194,7 @@ export function PaceLines({ pace, label }: { pace: SpendingPace; label: string }
             <T size="sm" color="muted">
               {item.name}
             </T>
-            {item.value !== '' && (
+            {item.value && (
               <T size="sm" weight="600" tabular>
                 {item.value}
               </T>

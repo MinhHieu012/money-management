@@ -12,7 +12,7 @@ import { Sheet, useToast } from '../../components/overlay'
 import { Button, Chips, EmptyState, ErrorState, Fab, Field, Input, ListSkeleton, Segmented, SignedAmount, T } from '../../components/ui'
 import { formatDate, formatDayHeading } from '../../lib/date'
 import { categoryText } from '../../lib/categoryIcons'
-import { formatMoney, formatSigned } from '../../lib/money'
+import { formatMoney, formatSigned, formatSignedBalance } from '../../lib/money'
 import { useTheme } from '../../lib/theme'
 
 const SORTS: TransactionSort[] = ['date_desc', 'date_asc', 'amount_desc', 'amount_asc']
@@ -167,16 +167,16 @@ export default function TransactionsScreen() {
   const restore = useRestoreTransaction()
 
   const rows = list.data?.pages.flatMap((page) => page.data) ?? []
-  /** "Hôm nay, 14/10 · − 97.000đ": the day and what it added up to, as the API counted it. */
-  const dayHeading = (date: string) => {
-    const day = dayTotals.get(date)
-    if (!day) return formatDayHeading(date)
-    return t('transactions.dayHeading', { day: formatDayHeading(date), amount: formatSigned(day.balance < 0 ? 'EXPENSE' : 'INCOME', Math.abs(day.balance)) })
-  }
   const total = list.data?.pages[0]?.meta.total ?? 0
   const totals = list.data?.pages[0]?.totals
   // What each day added up to, over every match; a day split across pages has the same total on both.
   const dayTotals = new Map(list.data?.pages.flatMap((page) => page.days.map((day) => [day.date, day] as const)))
+  /** "Hôm nay, 14/10 · − 97.000đ": the day and what it added up to, as the API counted it. */
+  const dayHeading = (date: string) => {
+    const day = dayTotals.get(date)
+    if (!day) return formatDayHeading(date)
+    return t('transactions.dayHeading', { day: formatDayHeading(date), amount: formatSignedBalance(day.balance) })
+  }
   const applied = appliedCount(filter)
   const filtered = applied > 0 || q !== ''
 
