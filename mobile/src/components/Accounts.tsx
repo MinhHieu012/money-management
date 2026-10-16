@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Switch, View } from 'react-native'
 import { errorMessage } from '../api/client'
 import {
   useAccounts,
+  useCategories,
   useCreateAccount,
   useCreateTransfer,
   useDeleteAccount,
@@ -28,6 +29,8 @@ import { Button, Card, CardTitle, Chips, EmptyState, ErrorText, Field, Input, Li
 // The web app's list is a runtime value in `frontend/`, which this app may only import types from.
 const ACCOUNT_TYPES: AccountType[] = ['CASH', 'BANK', 'E_WALLET', 'INVESTMENT', 'SAVINGS', 'OTHER']
 const ALL = 0
+/** No budget category, among category ids (which start at 1). */
+const NONE = 0
 
 /** An amount that may be below zero: an account can be, when the records from before accounts were. */
 export const balanceText = (amount: number) => `${amount < 0 ? '− ' : ''}${formatMoney(Math.abs(amount))}`
@@ -48,17 +51,27 @@ function AccountForm({ account, accounts, onDone }: { account?: Account; account
   // The first account takes over the opening balance the app had; undefined lets the API carry it over.
   const [openingBalance, setOpeningBalance] = useState(account?.openingBalance)
   const [isDefault, setIsDefault] = useState(account?.isDefault ?? first)
+  const [categoryId, setCategoryId] = useState(account?.categoryId ?? NONE)
   const [submitted, setSubmitted] = useState(false)
   const [failure, setFailure] = useState<string>()
   // The default is given up only by choosing another account, so it cannot be switched off here.
   const lockedDefault = first || account?.isDefault === true
+  // Money put into savings or an investment counts in the budgets, and in the budget of this category.
+  const setAside = type === 'SAVINGS' || type === 'INVESTMENT'
+  const categories = useCategories({ type: 'EXPENSE' })
 
   const error = name.trim() === '' ? t('accounts.errorName') : undefined
 
   const save = async () => {
     setSubmitted(true)
     if (error) return
-    const fields = { name: name.trim(), type, openingBalance, ...(lockedDefault ? {} : { isDefault }) }
+    const fields = {
+      name: name.trim(),
+      type,
+      openingBalance,
+      categoryId: setAside && categoryId !== NONE ? categoryId : null,
+      ...(lockedDefault ? {} : { isDefault }),
+    }
     try {
       if (account) await update.mutateAsync({ id: account.id, ...fields })
       else await create.mutateAsync(fields)
@@ -108,6 +121,22 @@ function AccountForm({ account, accounts, onDone }: { account?: Account; account
           onChange={(value) => setOpeningBalance(value ?? 0)}
         />
       </Field>
+      {setAside && (
+        <>
+          <Chips
+            label={t('accounts.formBudgetCategory')}
+            options={[
+              { value: NONE, label: t('accounts.formBudgetCategoryNone') },
+              ...(categories.data ?? []).map((category) => ({ value: category.id, label: category.name, icon: category.icon })),
+            ]}
+            value={categoryId}
+            onChange={setCategoryId}
+          />
+          <T size="sm" color="muted">
+            {t('accounts.formBudgetCategoryHint')}
+          </T>
+        </>
+      )}
       <View style={styles.switchRow}>
         <View style={styles.grow}>
           <T weight="500">{t('accounts.formDefault')}</T>

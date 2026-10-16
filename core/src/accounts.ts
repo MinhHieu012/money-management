@@ -22,12 +22,20 @@ const accountFields = {
   type: oneOf(ACCOUNT_TYPES),
   openingBalance: optional(int(0, MAX_AMOUNT)),
   isDefault: optional(bool),
+  /** For savings or investment: the expense category whose budget counts the money put in */
+  categoryId: optional(id),
 }
 const transferFields = { fromAccountId: id, toAccountId: id, amount, date: localDate, note: blankToNull(text(1, 255)) }
 
 export const accountRef = (account: AccountRow) => ({ id: account.id, name: account.name, type: account.type })
 
-const accountDto = (account: AccountRow, balance: number) => ({ ...accountRef(account), openingBalance: account.openingBalance, isDefault: account.isDefault, balance })
+const accountDto = (account: AccountRow, balance: number) => ({
+  ...accountRef(account),
+  openingBalance: account.openingBalance,
+  isDefault: account.isDefault,
+  categoryId: account.categoryId,
+  balance,
+})
 
 function accountById(data: Data, accountId: number): AccountRow {
   const account = data.accounts.find((a) => a.id === accountId)
@@ -45,6 +53,10 @@ export function accountFor(data: Data, accountId: number | null | undefined): nu
   if (accountId == null) return defaultAccount(data)?.id ?? null
   if (!data.accounts.some((a) => a.id === accountId)) throw fail(400, t('accountMissing'))
   return accountId
+}
+
+function checkCategory(data: Data, categoryId: number | null | undefined) {
+  if (categoryId != null && !data.categories.some((c) => c.id === categoryId && c.type === 'EXPENSE')) throw fail(400, t('expenseCategoryMissing'))
 }
 
 function checkNameFree(data: Data, name: string, exceptId?: number) {
@@ -76,6 +88,7 @@ const answer = (data: Data, account: AccountRow) => accountDto(account, accountB
 export function createAccount(data: Data, body: unknown) {
   const input = parse(body, accountFields)
   checkNameFree(data, input.name)
+  checkCategory(data, input.categoryId)
   const first = data.accounts.length === 0
   // Before accounts there is one balance: what the first account will hold unless told otherwise.
   const before = first ? data.settings.openingBalance + accountBalances({ accounts: [{ id: 0, openingBalance: 0 }], transactions: data.transactions.map((x) => ({ ...x, accountId: 0 })), transfers: [] }).get(0)! : 0
@@ -86,6 +99,7 @@ export function createAccount(data: Data, body: unknown) {
     // The first account takes over the money there was before accounts, unless told what it holds.
     openingBalance: input.openingBalance ?? (first ? data.settings.openingBalance : 0),
     isDefault: false,
+    categoryId: input.categoryId ?? null,
     createdAt: now(),
     updatedAt: now(),
   }
@@ -107,12 +121,15 @@ export function updateAccount(data: Data, accountId: number, body: unknown) {
   const input = parse(body, { ...accountFields, name: optional(accountFields.name), type: optional(accountFields.type) })
   const account = accountById(data, accountId)
   if (input.name != null) checkNameFree(data, input.name, accountId)
+  checkCategory(data, input.categoryId)
   // The default is given up only by handing it to another account.
   if (input.isDefault === false && account.isDefault) throw fail(400, t('accountDefaultRequired'))
   Object.assign(account, {
     name: input.name ?? account.name,
     type: input.type ?? account.type,
     openingBalance: input.openingBalance ?? account.openingBalance,
+    // Undefined keeps the category; null unlinks it.
+    categoryId: input.categoryId === undefined ? account.categoryId : input.categoryId,
     updatedAt: now(),
   })
   if (input.isDefault) makeDefault(data, account)

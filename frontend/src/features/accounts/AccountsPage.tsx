@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
 import {
   useAccounts,
+  useCategories,
   useCreateAccount,
   useCreateTransfer,
   useDeleteAccount,
@@ -20,6 +21,7 @@ import { ACCOUNT_TYPES } from '../../api/types'
 import { useConfirm } from '../../components/confirm'
 import { Modal, ModalActions } from '../../components/Modal'
 import { Button, Card, CardTitle, EmptyState, Field, IconButton, Input, MoneyInput, PageHeader, QueryView, Select, Skeleton } from '../../components/ui'
+import { categoryText } from '../../lib/categoryIcons'
 import { formatDate, today } from '../../lib/date'
 import { formatMoney } from '../../lib/money'
 
@@ -37,9 +39,13 @@ function AccountForm({ account, first, onDone }: { account?: Account; first: boo
   // The first account takes over the opening balance the app had; undefined lets the API carry it over.
   const [openingBalance, setOpeningBalance] = useState(account?.openingBalance)
   const [isDefault, setIsDefault] = useState(account?.isDefault ?? first)
+  const [categoryId, setCategoryId] = useState(account?.categoryId ?? null)
   const [submitted, setSubmitted] = useState(false)
   // The default is given up only by choosing another account, so it cannot be unticked here.
   const lockedDefault = first || account?.isDefault === true
+  // Money put into savings or an investment counts in the budgets, and in the budget of this category.
+  const setAside = type === 'SAVINGS' || type === 'INVESTMENT'
+  const categories = useCategories({ type: 'EXPENSE' })
 
   const error = name.trim() === '' ? t('accounts.errorName') : undefined
 
@@ -47,7 +53,7 @@ function AccountForm({ account, first, onDone }: { account?: Account; first: boo
     event.preventDefault()
     setSubmitted(true)
     if (error) return
-    const fields = { name: name.trim(), type, openingBalance, ...(lockedDefault ? {} : { isDefault }) }
+    const fields = { name: name.trim(), type, openingBalance, categoryId: setAside ? categoryId : null, ...(lockedDefault ? {} : { isDefault }) }
     try {
       if (account) await update.mutateAsync({ id: account.id, ...fields })
       else await create.mutateAsync(fields)
@@ -87,6 +93,20 @@ function AccountForm({ account, first, onDone }: { account?: Account; first: boo
           )}
         </Field>
       </div>
+      {setAside && (
+        <Field label={t('accounts.formBudgetCategory')} hint={t('accounts.formBudgetCategoryHint')}>
+          {(control) => (
+            <Select {...control} value={categoryId ?? ''} onChange={(e) => setCategoryId(e.target.value === '' ? null : Number(e.target.value))}>
+              <option value="">{t('accounts.formBudgetCategoryNone')}</option>
+              {categories.data?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {categoryText(c)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      )}
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
         <input type="checkbox" className="size-5 accent-(--fg)" checked={isDefault} disabled={lockedDefault} onChange={(e) => setIsDefault(e.target.checked)} />
         <span>

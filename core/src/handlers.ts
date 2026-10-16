@@ -118,10 +118,10 @@ export function removeCategory(data: Data, categoryId: number, query: unknown) {
     // Only deleted transactions can be left here; they go with the category.
     data.transactions = data.transactions.filter((x) => x.categoryId !== categoryId)
   }
-  // What depends on the category: its budgets go with it, reminders lose the category.
+  // What depends on the category: its budgets go with it, reminders and accounts lose the category.
   data.budgets = data.budgets.filter((b) => b.categoryId !== categoryId)
-  for (const reminder of data.reminders) {
-    if (reminder.categoryId === categoryId) reminder.categoryId = null
+  for (const record of [...data.reminders, ...data.accounts]) {
+    if (record.categoryId === categoryId) record.categoryId = null
   }
   data.categories = data.categories.filter((c) => c.id !== categoryId)
 }
@@ -340,14 +340,18 @@ const inRange = (data: Data, from: string, to: string) =>
 const SET_ASIDE_TYPES: readonly string[] = ['SAVINGS', 'INVESTMENT']
 /**
  * Transfers between an everyday account and savings or an investment, as what they add to the
- * overall budget's spending: money put aside counts as spent, money taken back out takes it off.
+ * budgets' spending: money put aside counts as spent, money taken back out takes it off. It counts
+ * in the overall budget, and in the budget of the category the set-aside account is linked to.
  * Moves between two everyday accounts, or between two set-aside ones, are not in the list.
  */
 function setAsideInRange(data: Data, from: string, to: string) {
-  const setAside = new Set(data.accounts.filter((a) => SET_ASIDE_TYPES.includes(a.type)).map((a) => a.id))
+  const setAside = new Map(data.accounts.filter((a) => SET_ASIDE_TYPES.includes(a.type)).map((a) => [a.id, a]))
   return data.transfers
     .filter((x) => x.date >= from && x.date <= to && setAside.has(x.toAccountId) !== setAside.has(x.fromAccountId))
-    .map((x) => ({ date: x.date, amount: setAside.has(x.toAccountId) ? x.amount : -x.amount }))
+    .map((x) => {
+      const into = setAside.get(x.toAccountId)
+      return { date: x.date, amount: into ? x.amount : -x.amount, categoryId: (into ?? setAside.get(x.fromAccountId)!).categoryId }
+    })
 }
 
 function totals(transactions: Data['transactions']) {
@@ -486,12 +490,14 @@ export function budgetsOfMonth(data: Data, requested: string = monthOf(localToda
     spentByCategory.set(x.categoryId, (spentByCategory.get(x.categoryId) ?? 0) + x.amount)
     totalSpent += x.amount
   }
-  for (const x of setAsideInRange(data, from, to)) totalSpent += x.amount
-  // Taking out more than was put aside this month cannot undo more than was spent.
-  totalSpent = Math.max(0, totalSpent)
+  for (const x of setAsideInRange(data, from, to)) {
+    totalSpent += x.amount
+    if (x.categoryId !== null) spentByCategory.set(x.categoryId, (spentByCategory.get(x.categoryId) ?? 0) + x.amount)
+  }
   const thresholds = data.settings.budgetThresholds
   const withProgress = (budget: BudgetRow) => {
-    const spent = budget.categoryId === null ? totalSpent : (spentByCategory.get(budget.categoryId) ?? 0)
+    // Taking out more than was put aside this month cannot undo more than was spent.
+    const spent = Math.max(0, budget.categoryId === null ? totalSpent : (spentByCategory.get(budget.categoryId) ?? 0))
     return {
       id: budget.id,
       month: budget.month,
