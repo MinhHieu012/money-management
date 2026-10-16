@@ -33,6 +33,8 @@ export interface AccountRef {
 export interface Account extends AccountRef {
   openingBalance: number
   isDefault: boolean
+  /** Savings or investment: the expense category whose budget counts the money put in */
+  categoryId: number | null
   /** May be below zero only for records from before accounts */
   balance: number
 }
@@ -43,6 +45,7 @@ export interface AccountInput {
   /** Left out for the first account, it takes over the opening balance the app had */
   openingBalance?: number
   isDefault?: boolean
+  categoryId?: number | null
 }
 
 /** Money moved between two accounts: never income, never an expense. */

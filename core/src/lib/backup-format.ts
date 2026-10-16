@@ -23,9 +23,10 @@ import { t } from './i18n';
 // - 3 -> 4: `accounts` and `transfers` were added, with `accountId` on transactions and
 //   goals and `transferId` on goal contributions; an older file has no account, so none
 //   of its records points at one.
+// - 4 -> 5: `categoryId` was added on accounts; an older file links no account to a category.
 
 export const BACKUP_FORMAT = 'money-management-backup';
-export const BACKUP_VERSION = 4;
+export const BACKUP_VERSION = 5;
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 export const MAX_BACKUP_RECORDS = 200_000;
 const MAX_ERRORS = 50;
@@ -117,6 +118,8 @@ export interface BackupAccount extends Timestamps {
   /** Integer VND, from zero up */
   openingBalance: number;
   isDefault: boolean;
+  /** The expense category whose budget counts the money put into this savings or investment account */
+  categoryId: number | null;
 }
 
 export interface BackupTransfer extends Timestamps {
@@ -279,6 +282,7 @@ const FIELDS: Record<Entity, Record<string, Check>> = {
     type: oneOf(ACCOUNT_TYPES),
     openingBalance: int(0, MAX_AMOUNT),
     isDefault: (v) => typeof v === 'boolean',
+    categoryId: nullable(id),
     ...timestamps,
   },
   transfers: {
@@ -369,6 +373,11 @@ export function parseBackup(
     without('transactions', 'accountId');
     without('goals', 'accountId');
     without('goalContributions', 'transferId');
+  }
+  if ((root.version as number) < 5 && Array.isArray(data.accounts)) {
+    for (const account of data.accounts) {
+      if (isObject(account)) account.categoryId ??= null;
+    }
   }
 
   const settings = data.settings;
@@ -484,8 +493,8 @@ function checkRelations(data: BackupData, fail: (message: string) => void) {
     }
   }
 
-  // Budgets and recurring payments are about spending, as in the rest of the API.
-  for (const entity of ['budgets', 'reminders'] as const) {
+  // Budgets, recurring payments and an account's budget category are about spending, as in the rest of the API.
+  for (const entity of ['budgets', 'reminders', 'accounts'] as const) {
     for (const record of data[entity]) {
       if (record.categoryId === null) continue;
       const category = categories.get(record.categoryId);

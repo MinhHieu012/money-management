@@ -23,7 +23,7 @@ type Api = ReturnType<typeof apiOn>
 
 const at = '2026-10-01T00:00:00.000Z'
 const stamps = { createdAt: at, updatedAt: at }
-const account = (id: number, name: string, isDefault = false, openingBalance = 0, type = 'BANK') => ({ id, name, type, openingBalance, isDefault, ...stamps })
+const account = (id: number, name: string, isDefault = false, openingBalance = 0, type = 'BANK') => ({ id, name, type, openingBalance, isDefault, categoryId: null, ...stamps })
 const transfer = (id: number, fromAccountId: number, toAccountId: number, amount: number, date = '2026-10-02', note: string | null = null) => ({
   id,
   fromAccountId,
@@ -89,7 +89,7 @@ describe('accounts in the stored data and the backup file', () => {
     expect(data.goals[0].accountId).toBeNull()
     expect(data.goalContributions[0].transferId).toBeNull()
     await api.ask('PATCH', '/settings', { body: { budgetThresholds: [50] } })
-    expect(api.saved()).toMatchObject({ schema: 4, accounts: [], transfers: [], nextId: { accounts: 1, transfers: 1 } })
+    expect(api.saved()).toMatchObject({ schema: 5, accounts: [], transfers: [], nextId: { accounts: 1, transfers: 1 } })
   })
 
   it('replace brings accounts, transfers and what points at them, with their ids', async () => {
@@ -102,7 +102,7 @@ describe('accounts in the stored data and the backup file', () => {
     expect((await restore(api, await fileWith(records), 'replace')).status).toBe(200)
 
     const backup = await exported(api)
-    expect(backup.version).toBe(4)
+    expect(backup.version).toBe(5)
     expect(backup.data).toMatchObject(records)
     expect(api.saved()?.nextId).toMatchObject({ accounts: 8, transfers: 6 })
   })
@@ -224,7 +224,7 @@ describe('accounts in the stored data and the backup file', () => {
         goals: [{ id: 1, name: 'Du lịch', targetAmount: 1000, deadline: '2027-01-01', accountId: 7, ...stamps }],
         goalContributions: [1, 2].map((id) => ({ id, goalId: 1, amount: 100, date: '2026-10-02', note: null, transferId: 5, ...stamps })),
       }),
-      await fileWith({}, (backup) => (backup.version = 5)),
+      await fileWith({}, (backup) => (backup.version = 6)),
     ]
     for (const [index, file] of refused.entries()) {
       const answer = await restore(api, file, 'replace')
@@ -283,7 +283,7 @@ describe('accounts and the default account', () => {
     const created = await api.ask('POST', '/accounts', { body: { name: ' Ngân hàng ', type: 'BANK' } })
     expect(created.status).toBe(201)
     expect((await api.ask('GET', '/accounts')).body).toEqual([
-      { id: 1, name: 'Ngân hàng', type: 'BANK', openingBalance: 1_000_000, isDefault: true, balance: 4_000_000 },
+      { id: 1, name: 'Ngân hàng', type: 'BANK', openingBalance: 1_000_000, isDefault: true, categoryId: null, balance: 4_000_000 },
     ])
     expect(await total(api)).toBe(4_000_000)
     expect((await api.ask('GET', '/settings')).body.openingBalance).toBe(0)
@@ -432,6 +432,65 @@ describe('transfers between accounts', () => {
     expect(await balances(api)).toEqual({ 'Ngân hàng': 2_900_000, Ví: 1_300_000 })
     expect([await total(api), (await api.ask('GET', '/statistics/summary', october)).body, (await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body]).toEqual(before)
     expect((await api.ask('GET', '/transactions')).body.meta.total).toBe(1)
+  })
+
+  it('counts money put into savings or an investment against the overall budget', async () => {
+    const api = await bankAndWallet()
+    await api.ask('POST', '/accounts', { body: { name: 'Tiết kiệm', type: 'SAVINGS' } })
+    await api.ask('POST', '/accounts', { body: { name: 'Đầu tư', type: 'INVESTMENT' } })
+    await api.ask('POST', '/transactions', { body: expense(100_000, 1) })
+    await api.ask('POST', '/budgets', { body: { month: '2026-10', amount: 2_000_000 } })
+    await api.ask('POST', '/budgets', { body: { month: '2026-10', categoryId: 1, amount: 500_000 } })
+    const move = (fromAccountId: number, toAccountId: number, amount: number) =>
+      api.ask('POST', '/transfers', { body: { fromAccountId, toAccountId, amount, date: '2026-10-05' } })
+    await move(1, 3, 1_000_000)
+    await move(2, 4, 200_000)
+    await move(3, 4, 300_000) // between two set-aside accounts: not spent
+    await move(4, 1, 100_000) // taken back out: no longer spent
+    await move(1, 2, 50_000) // everyday to everyday: not spent
+
+    const budgets = (await api.ask('GET', '/budgets', { params: { month: '2026-10', date: '2026-10-05' } })).body
+    expect(budgets.overall).toMatchObject({ spent: 1_200_000, remaining: 800_000 })
+    expect(budgets.categories[0]).toMatchObject({ spent: 100_000 })
+    const pace = (await api.ask('GET', '/statistics/pace', { params: { month: '2026-10', date: '2026-10-05' } })).body
+    expect(pace.points[4].spent).toBe(1_200_000)
+    expect((await api.ask('GET', '/statistics/summary', october)).body).toMatchObject({ expense: 100_000 })
+
+    // Taking out more than this month put aside never brings spending below zero.
+    await api.ask('POST', '/transfers', { body: { fromAccountId: 1, toAccountId: 3, amount: 500_000, date: '2026-09-30' } })
+    await move(3, 1, 1_200_000)
+    await move(4, 1, 400_000)
+    expect((await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body.overall).toMatchObject({ spent: 0, remaining: 2_000_000 })
+  })
+
+  it('counts money put into savings against the budget of the category the account is linked to', async () => {
+    const api = await bankAndWallet()
+    // Category 8 is the seeded expense "Tiết kiệm / đầu tư"; 10 is an income category.
+    expect((await api.ask('POST', '/accounts', { body: { name: 'Tiết kiệm', type: 'SAVINGS', categoryId: 10 } })).status).toBe(400)
+    expect((await api.ask('POST', '/accounts', { body: { name: 'Tiết kiệm', type: 'SAVINGS', categoryId: 8 } })).body).toMatchObject({ id: 3, categoryId: 8 })
+    await api.ask('POST', '/budgets', { body: { month: '2026-10', categoryId: 8, amount: 2_000_000 } })
+    const move = (fromAccountId: number, toAccountId: number, amount: number) =>
+      api.ask('POST', '/transfers', { body: { fromAccountId, toAccountId, amount, date: '2026-10-05' } })
+    const spentOf8 = async () => (await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body.categories[0].spent
+
+    await move(1, 3, 1_500_000)
+    await move(3, 1, 500_000)
+    expect(await spentOf8()).toBe(1_000_000)
+
+    expect((await api.ask('PATCH', '/accounts/3', { body: { categoryId: null } })).body.categoryId).toBeNull()
+    expect(await spentOf8()).toBe(0)
+    await api.ask('PATCH', '/accounts/3', { body: { categoryId: 8 } })
+    expect((await api.ask('PATCH', '/accounts/3', { body: { name: 'Tiết kiệm MB' } })).body.categoryId).toBe(8)
+
+    // The account loses the category with it; a backup from before the link restores with none.
+    await api.ask('DELETE', '/categories/8')
+    expect((await api.ask('GET', '/accounts')).body[2]).toMatchObject({ name: 'Tiết kiệm MB', categoryId: null })
+    const old = await fileWith({ accounts: [account(1, 'Ngân hàng', true)] }, (backup) => {
+      backup.version = 4
+      delete backup.data.accounts[0].categoryId
+    })
+    expect((await restore(api, old, 'replace')).status).toBe(200)
+    expect((await api.ask('GET', '/accounts')).body[0]).toMatchObject({ name: 'Ngân hàng', categoryId: null })
   })
 
   it('refuses a transfer the account cannot pay, or that goes nowhere', async () => {

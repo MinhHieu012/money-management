@@ -241,7 +241,11 @@ function planMerge(data: Data, file: BackupData): Plan {
   for (const account of file.accounts) {
     const existing = accounts.get(account.name)
     if (existing) plan.accountIds.set(account.id, existing.id)
-    const differs = existing !== undefined && (existing.type !== account.type || existing.openingBalance !== account.openingBalance)
+    const differs =
+      existing !== undefined &&
+      (existing.type !== account.type ||
+        existing.openingBalance !== account.openingBalance ||
+        existing.categoryId !== (account.categoryId === null ? null : categoryRef(account.categoryId)))
     if (settle('accounts', existing !== undefined, differs)) plan.accounts.push(account)
   }
   // Unlike a category, an account that is not here yet can still be told from another one that is not.
@@ -349,7 +353,7 @@ function apply(data: Data, file: BackupData, mode: RestoreMode, plan: Plan) {
   const hadAccounts = data.accounts.length > 0
   for (const account of plan.accounts) {
     const id = idFor('accounts', account.id)
-    data.accounts.push({ ...account, id, isDefault: account.isDefault && !hadAccounts })
+    data.accounts.push({ ...account, id, isDefault: account.isDefault && !hadAccounts, categoryId: categoryId(account.categoryId) })
     plan.accountIds.set(account.id, id)
   }
   // Once an account exists every transaction belongs to one: those that name none go to the default,

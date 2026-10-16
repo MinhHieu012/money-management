@@ -16586,7 +16586,7 @@
   "filename": "money-management-backup-<today>-<time>.json",
   "content": {
    "format": "money-management-backup",
-   "version": 4,
+   "version": 5,
    "data": {
     "settings": {
      "currency": "VND",
@@ -17155,7 +17155,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 4,
+   "version": 5,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -17228,7 +17228,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 4,
+   "version": 5,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -17421,7 +17421,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 4. Hãy cập nhật ứng dụng rồi thử lại."
+    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 5. Hãy cập nhật ứng dụng rồi thử lại."
    ]
   }
  },
@@ -17432,7 +17432,7 @@
    "statusCode": 400,
    "message": "The backup is not valid. Your current data was not changed.",
    "errors": [
-    "The backup is version 99; this app supports up to version 4. Update the app and try again."
+    "The backup is version 99; this app supports up to version 5. Update the app and try again."
    ]
   }
  },
@@ -17443,7 +17443,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 4. Hãy cập nhật ứng dụng rồi thử lại."
+    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 5. Hãy cập nhật ứng dụng rồi thử lại."
    ]
   }
  },
@@ -19084,7 +19084,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 4,
+   "version": 5,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -19157,7 +19157,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 4,
+   "version": 5,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -20187,7 +20187,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 4,
+   "version": 5,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -21217,7 +21217,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 4,
+   "version": 5,
    "counts": {
     "categories": {
      "inFile": 17,
@@ -21290,7 +21290,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 4,
+   "version": 5,
    "counts": {
     "categories": {
      "inFile": 17,
@@ -22389,7 +22389,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 4,
+   "version": 5,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -22462,7 +22462,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 4,
+   "version": 5,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -23465,7 +23465,7 @@
   "filename": "money-management-backup-<today>-<time>.json",
   "content": {
    "format": "money-management-backup",
-   "version": 4,
+   "version": 5,
    "data": {
     "settings": {
      "currency": "VND",

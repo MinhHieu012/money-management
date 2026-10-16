@@ -38,7 +38,7 @@ export type Collection = (typeof COLLECTIONS)[number]
 
 export interface Data {
   /** Bumped when the stored shape changes, so an older save can be upgraded on load */
-  schema: 4
+  schema: 5
   /** The id the next record of each kind gets. Ids are never reused. */
   nextId: Record<Collection, number>
   settings: {
@@ -110,7 +110,7 @@ export function seed(now = new Date().toISOString()): Data {
     ...stamps,
   }))
   return {
-    schema: 4,
+    schema: 5,
     nextId: { categories: categories.length + 1, paymentMethods: paymentMethods.length + 1, transactions: 1, budgets: 1, reminders: 2, goals: 1, goalContributions: 1, accounts: 1, transfers: 1 },
     settings: { currency: 'VND', budgetThresholds: [80, 100], openingBalance: 0 },
     categories,
@@ -128,7 +128,7 @@ export function seed(now = new Date().toISOString()): Data {
   }
 }
 
-/** Brings a save of an older schema to the current one. Schema 1 had no opening balance, schema 2 no goals, schema 3 no accounts. */
+/** Brings a save of an older schema to the current one. Schema 1 had no opening balance, schema 2 no goals, schema 3 no accounts, schema 4 no account category. */
 export function upgrade(saved: Data): Data {
   saved.settings.openingBalance ??= 0
   saved.goals ??= []
@@ -142,7 +142,8 @@ export function upgrade(saved: Data): Data {
   for (const transaction of saved.transactions) transaction.accountId ??= null
   for (const goal of saved.goals) goal.accountId ??= null
   for (const contribution of saved.goalContributions) contribution.transferId ??= null
-  saved.schema = 4
+  for (const account of saved.accounts) account.categoryId ??= null
+  saved.schema = 5
   return saved
 }
 
