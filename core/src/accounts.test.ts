@@ -434,6 +434,35 @@ describe('transfers between accounts', () => {
     expect((await api.ask('GET', '/transactions')).body.meta.total).toBe(1)
   })
 
+  it('counts money put into savings or an investment against the overall budget', async () => {
+    const api = await bankAndWallet()
+    await api.ask('POST', '/accounts', { body: { name: 'Tiết kiệm', type: 'SAVINGS' } })
+    await api.ask('POST', '/accounts', { body: { name: 'Đầu tư', type: 'INVESTMENT' } })
+    await api.ask('POST', '/transactions', { body: expense(100_000, 1) })
+    await api.ask('POST', '/budgets', { body: { month: '2026-10', amount: 2_000_000 } })
+    await api.ask('POST', '/budgets', { body: { month: '2026-10', categoryId: 1, amount: 500_000 } })
+    const move = (fromAccountId: number, toAccountId: number, amount: number) =>
+      api.ask('POST', '/transfers', { body: { fromAccountId, toAccountId, amount, date: '2026-10-05' } })
+    await move(1, 3, 1_000_000)
+    await move(2, 4, 200_000)
+    await move(3, 4, 300_000) // between two set-aside accounts: not spent
+    await move(4, 1, 100_000) // taken back out: no longer spent
+    await move(1, 2, 50_000) // everyday to everyday: not spent
+
+    const budgets = (await api.ask('GET', '/budgets', { params: { month: '2026-10', date: '2026-10-05' } })).body
+    expect(budgets.overall).toMatchObject({ spent: 1_200_000, remaining: 800_000 })
+    expect(budgets.categories[0]).toMatchObject({ spent: 100_000 })
+    const pace = (await api.ask('GET', '/statistics/pace', { params: { month: '2026-10', date: '2026-10-05' } })).body
+    expect(pace.points[4].spent).toBe(1_200_000)
+    expect((await api.ask('GET', '/statistics/summary', october)).body).toMatchObject({ expense: 100_000 })
+
+    // Taking out more than this month put aside never brings spending below zero.
+    await api.ask('POST', '/transfers', { body: { fromAccountId: 1, toAccountId: 3, amount: 500_000, date: '2026-09-30' } })
+    await move(3, 1, 1_200_000)
+    await move(4, 1, 400_000)
+    expect((await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body.overall).toMatchObject({ spent: 0, remaining: 2_000_000 })
+  })
+
   it('refuses a transfer the account cannot pay, or that goes nowhere', async () => {
     const api = await bankAndWallet()
     const transferOf = (body: object) => api.ask('POST', '/transfers', { body: { fromAccountId: 2, toAccountId: 1, amount: 100, date: '2026-10-05', ...body } })
