@@ -39,11 +39,49 @@ function useBrowserNotifications(notifications: AppNotification[] | undefined) {
   }, [notifications])
 }
 
+/** What to do about a notification: open the budgets, or record the payment or a transaction. */
+export function NotificationAction({ notification: n, onAct }: { notification: AppNotification; onAct?: () => void }) {
+  const { t } = useTranslation()
+  const dismiss = useDismissNotification()
+  const openTransaction = useTransactionDialog()
+  const dismissKey = (key: string) => dismiss.mutate(key, { onError: (error) => toast.error(errorMessage(error)) })
+
+  if (n.type === 'BUDGET_ALERT') {
+    return (
+      <Link to="/budgets" onClick={onAct} className="inline-flex min-h-11 items-center text-sm font-semibold underline md:min-h-0">
+        {t('notifications.viewBudgets')}
+      </Link>
+    )
+  }
+  const isPayment = n.type === 'RECURRING_PAYMENT'
+  return (
+    <Button
+      size="sm"
+      onClick={() => {
+        onAct?.()
+        openTransaction({
+          defaults: isPayment
+            ? {
+                type: 'EXPENSE',
+                amount: Number(n.data.amount) || undefined,
+                categoryId: Number(n.data.categoryId) || undefined,
+                note: n.title,
+              }
+            : undefined,
+          // Recording the payment is what settles the reminder for this month.
+          onSaved: isPayment ? () => dismissKey(n.key) : undefined,
+        })
+      }}
+    >
+      {isPayment ? t('notifications.recordPayment') : t('common.addTransaction')}
+    </Button>
+  )
+}
+
 export function NotificationBell() {
   const { t } = useTranslation()
   const { data, isError } = useNotifications()
   const dismiss = useDismissNotification()
-  const openTransaction = useTransactionDialog()
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -53,39 +91,6 @@ export function NotificationBell() {
 
   const count = data?.length ?? 0
   const dismissKey = (key: string) => dismiss.mutate(key, { onError: (error) => toast.error(errorMessage(error)) })
-
-  const action = (n: AppNotification) => {
-    if (n.type === 'BUDGET_ALERT') {
-      return (
-        <Link to="/budgets" onClick={() => setOpen(false)} className="text-sm font-semibold underline">
-          {t('notifications.viewBudgets')}
-        </Link>
-      )
-    }
-    const isPayment = n.type === 'RECURRING_PAYMENT'
-    return (
-      <Button
-        size="sm"
-        onClick={() => {
-          setOpen(false)
-          openTransaction({
-            defaults: isPayment
-              ? {
-                  type: 'EXPENSE',
-                  amount: Number(n.data.amount) || undefined,
-                  categoryId: Number(n.data.categoryId) || undefined,
-                  note: n.title,
-                }
-              : undefined,
-            // Recording the payment is what settles the reminder for this month.
-            onSaved: isPayment ? () => dismissKey(n.key) : undefined,
-          })
-        }}
-      >
-        {isPayment ? t('notifications.recordPayment') : t('common.addTransaction')}
-      </Button>
-    )
-  }
 
   return (
     <div ref={containerRef} className="relative">
@@ -128,7 +133,9 @@ export function NotificationBell() {
                     {n.title}
                   </p>
                   <p className="mt-0.5 text-sm text-muted">{n.message}</p>
-                  <div className="mt-2">{action(n)}</div>
+                  <div className="mt-2">
+                    <NotificationAction notification={n} onAct={() => setOpen(false)} />
+                  </div>
                 </div>
                 <IconButton label={t('notifications.dismiss', { title: n.title })} onClick={() => dismissKey(n.key)} className="-mt-1 -mr-1">
                   <X className="size-4" aria-hidden />

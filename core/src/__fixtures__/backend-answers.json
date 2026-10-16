@@ -7,104 +7,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    }
   ]
@@ -148,32 +148,32 @@
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    }
   ]
@@ -191,104 +191,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    }
   ]
@@ -454,8 +454,8 @@
    "category": {
     "id": 1,
     "name": "Ăn uống",
-    "icon": "🍜",
-    "color": "#F97316"
+    "icon": "utensils",
+    "color": "#E8590C"
    },
    "paymentMethod": {
     "id": 3,
@@ -477,8 +477,8 @@
    "category": {
     "id": 1,
     "name": "Ăn uống",
-    "icon": "🍜",
-    "color": "#F97316"
+    "icon": "utensils",
+    "color": "#E8590C"
    },
    "paymentMethod": {
     "id": 3,
@@ -500,8 +500,8 @@
    "category": {
     "id": 2,
     "name": "Đi lại",
-    "icon": "🚗",
-    "color": "#3B82F6"
+    "icon": "car",
+    "color": "#1971C2"
    },
    "paymentMethod": {
     "id": 3,
@@ -523,8 +523,8 @@
    "category": {
     "id": 4,
     "name": "Mua sắm",
-    "icon": "🛍️",
-    "color": "#EC4899"
+    "icon": "shopping-bag",
+    "color": "#D6336C"
    },
    "paymentMethod": {
     "id": 3,
@@ -546,8 +546,8 @@
    "category": {
     "id": 3,
     "name": "Nhà ở",
-    "icon": "🏠",
-    "color": "#8B5CF6"
+    "icon": "house",
+    "color": "#5F3DC4"
    },
    "paymentMethod": {
     "id": 3,
@@ -569,8 +569,8 @@
    "category": {
     "id": 1,
     "name": "Ăn uống",
-    "icon": "🍜",
-    "color": "#F97316"
+    "icon": "utensils",
+    "color": "#E8590C"
    },
    "paymentMethod": {
     "id": 3,
@@ -592,8 +592,8 @@
    "category": {
     "id": 6,
     "name": "Giải trí",
-    "icon": "🎮",
-    "color": "#14B8A6"
+    "icon": "gamepad-2",
+    "color": "#0C8599"
    },
    "paymentMethod": {
     "id": 3,
@@ -615,8 +615,8 @@
    "category": {
     "id": 10,
     "name": "Lương",
-    "icon": "💼",
-    "color": "#22C55E"
+    "icon": "briefcase",
+    "color": "#7950F2"
    },
    "paymentMethod": {
     "id": 2,
@@ -638,8 +638,8 @@
    "category": {
     "id": 10,
     "name": "Lương",
-    "icon": "💼",
-    "color": "#22C55E"
+    "icon": "briefcase",
+    "color": "#7950F2"
    },
    "paymentMethod": {
     "id": 2,
@@ -661,8 +661,8 @@
    "category": {
     "id": 10,
     "name": "Lương",
-    "icon": "💼",
-    "color": "#22C55E"
+    "icon": "briefcase",
+    "color": "#7950F2"
    },
    "paymentMethod": {
     "id": 2,
@@ -767,8 +767,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -786,8 +786,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 3,
@@ -805,8 +805,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -824,8 +824,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -843,8 +843,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -862,8 +862,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -881,8 +881,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -900,8 +900,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -919,8 +919,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -938,8 +938,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -970,8 +970,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -989,8 +989,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 3,
@@ -1008,8 +1008,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1027,8 +1027,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1046,8 +1046,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1065,8 +1065,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -1084,8 +1084,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1103,8 +1103,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -1122,8 +1122,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1141,8 +1141,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1173,8 +1173,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1192,8 +1192,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1211,8 +1211,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -1230,8 +1230,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1249,8 +1249,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -1268,8 +1268,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1287,8 +1287,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1306,8 +1306,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1325,8 +1325,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 3,
@@ -1344,8 +1344,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1376,8 +1376,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1395,8 +1395,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1414,8 +1414,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1433,8 +1433,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -1452,8 +1452,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1471,8 +1471,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -1490,8 +1490,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 3,
@@ -1509,8 +1509,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1528,8 +1528,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1547,8 +1547,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1579,8 +1579,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1598,8 +1598,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1617,8 +1617,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1636,8 +1636,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 3,
@@ -1655,8 +1655,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -1674,8 +1674,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1693,8 +1693,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -1712,8 +1712,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1731,8 +1731,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1750,8 +1750,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1782,8 +1782,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1801,8 +1801,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1820,8 +1820,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -1864,8 +1864,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -1896,8 +1896,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1915,8 +1915,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1934,8 +1934,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -1966,8 +1966,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 3,
@@ -2010,8 +2010,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -2029,8 +2029,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -2048,8 +2048,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -2080,8 +2080,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2099,8 +2099,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2118,8 +2118,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2150,8 +2150,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -2169,8 +2169,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -2188,8 +2188,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -2220,8 +2220,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2239,8 +2239,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2258,8 +2258,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -2277,8 +2277,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -2309,8 +2309,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2328,8 +2328,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 3,
@@ -2360,8 +2360,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2415,8 +2415,8 @@
    "category": {
     "id": 1,
     "name": "Ăn uống",
-    "icon": "🍜",
-    "color": "#F97316"
+    "icon": "utensils",
+    "color": "#E8590C"
    },
    "paymentMethod": {
     "id": 3,
@@ -2465,8 +2465,8 @@
    "category": {
     "id": 1,
     "name": "Ăn uống",
-    "icon": "🍜",
-    "color": "#F97316"
+    "icon": "utensils",
+    "color": "#E8590C"
    },
    "paymentMethod": {
     "id": 3,
@@ -2488,8 +2488,8 @@
    "category": {
     "id": 1,
     "name": "Ăn uống",
-    "icon": "🍜",
-    "color": "#F97316"
+    "icon": "utensils",
+    "color": "#E8590C"
    },
    "paymentMethod": {
     "id": 3,
@@ -2511,8 +2511,8 @@
    "category": {
     "id": 1,
     "name": "Ăn uống",
-    "icon": "🍜",
-    "color": "#F97316"
+    "icon": "utensils",
+    "color": "#E8590C"
    },
    "paymentMethod": {
     "id": 3,
@@ -2534,8 +2534,8 @@
    "category": {
     "id": 11,
     "name": "Thưởng",
-    "icon": "🎁",
-    "color": "#EAB308"
+    "icon": "gift",
+    "color": "#F08C00"
    },
    "paymentMethod": {
     "id": 3,
@@ -2566,8 +2566,8 @@
    "category": {
     "id": 2,
     "name": "Đi lại",
-    "icon": "🚗",
-    "color": "#3B82F6"
+    "icon": "car",
+    "color": "#1971C2"
    },
    "paymentMethod": {
     "id": 4,
@@ -2642,8 +2642,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2661,8 +2661,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -2680,8 +2680,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2699,8 +2699,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2718,8 +2718,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -2737,8 +2737,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -2756,8 +2756,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2775,8 +2775,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -2794,8 +2794,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -2824,8 +2824,8 @@
    "category": {
     "id": 6,
     "name": "Giải trí",
-    "icon": "🎮",
-    "color": "#14B8A6"
+    "icon": "gamepad-2",
+    "color": "#0C8599"
    },
    "paymentMethod": {
     "id": 3,
@@ -2863,8 +2863,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2882,8 +2882,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -2901,8 +2901,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2920,8 +2920,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -2939,8 +2939,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -2958,8 +2958,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -2977,8 +2977,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -2996,8 +2996,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -3015,8 +3015,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -3068,8 +3068,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "amount": 4500000,
      "count": 1,
@@ -3079,8 +3079,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 899000,
      "count": 1,
@@ -3090,8 +3090,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "amount": 120000,
      "count": 1,
@@ -3101,8 +3101,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 90000,
      "count": 2,
@@ -3124,8 +3124,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "amount": 15000000,
      "count": 1,
@@ -3352,8 +3352,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "amount": 4500000,
      "count": 1,
@@ -3363,8 +3363,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 899000,
      "count": 1,
@@ -3374,8 +3374,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "amount": 250000,
      "count": 1,
@@ -3385,8 +3385,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "amount": 120000,
      "count": 1,
@@ -3396,8 +3396,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 90000,
      "count": 2,
@@ -3419,8 +3419,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "amount": 29000000,
      "count": 2,
@@ -3802,8 +3802,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "amount": 120000,
      "count": 1,
@@ -3813,8 +3813,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 90000,
      "count": 2,
@@ -3836,8 +3836,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "amount": 15000000,
      "count": 1,
@@ -3944,8 +3944,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "amount": 4500000,
      "count": 1,
@@ -3955,8 +3955,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 899000,
      "count": 1,
@@ -3966,8 +3966,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "amount": 250000,
      "count": 1,
@@ -3977,8 +3977,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "amount": 120000,
      "count": 1,
@@ -3988,8 +3988,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 90000,
      "count": 2,
@@ -4011,8 +4011,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "amount": 1000028999999,
      "count": 3,
@@ -6191,8 +6191,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 55000,
      "count": 1,
@@ -6371,8 +6371,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 100000,
      "spent": 90000,
@@ -6387,8 +6387,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 899000,
@@ -6478,8 +6478,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 90000,
@@ -6494,8 +6494,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 899000,
@@ -6548,8 +6548,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 90000,
@@ -6564,8 +6564,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 899000,
@@ -6680,8 +6680,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -6696,8 +6696,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,
@@ -6757,8 +6757,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 90000,
@@ -6773,8 +6773,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -6822,8 +6822,8 @@
    "category": {
     "id": 3,
     "name": "Nhà ở",
-    "icon": "🏠",
-    "color": "#8B5CF6"
+    "icon": "house",
+    "color": "#5F3DC4"
    },
    "enabled": true
   }
@@ -6923,8 +6923,8 @@
     "category": {
      "id": 3,
      "name": "Nhà ở",
-     "icon": "🏠",
-     "color": "#8B5CF6"
+     "icon": "house",
+     "color": "#5F3DC4"
     },
     "enabled": true
    },
@@ -8554,104 +8554,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -8672,104 +8672,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -8798,104 +8798,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -8974,8 +8974,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -8990,8 +8990,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 0,
@@ -9093,104 +9093,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -9249,8 +9249,8 @@
      "category": {
       "id": 9,
       "name": "Khác",
-      "icon": "📦",
-      "color": "#64748B"
+      "icon": "package",
+      "color": "#868E96"
      },
      "paymentMethod": {
       "id": 3,
@@ -9268,8 +9268,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -9287,8 +9287,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -9306,8 +9306,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -9325,8 +9325,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -9344,8 +9344,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -9363,8 +9363,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -9382,8 +9382,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -9401,8 +9401,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -9420,8 +9420,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -9558,8 +9558,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 90000,
@@ -9574,8 +9574,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -9614,8 +9614,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -9630,8 +9630,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,
@@ -9742,8 +9742,8 @@
    "category": {
     "id": 9,
     "name": "Khác",
-    "icon": "📦",
-    "color": "#64748B"
+    "icon": "package",
+    "color": "#868E96"
    },
    "paymentMethod": {
     "id": 3,
@@ -9802,104 +9802,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -9958,8 +9958,8 @@
      "category": {
       "id": 9,
       "name": "Khác",
-      "icon": "📦",
-      "color": "#64748B"
+      "icon": "package",
+      "color": "#868E96"
      },
      "paymentMethod": {
       "id": 3,
@@ -9977,8 +9977,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -9996,8 +9996,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -10015,8 +10015,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -10034,8 +10034,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -10053,8 +10053,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -10072,8 +10072,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -10091,8 +10091,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -10110,8 +10110,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -10129,8 +10129,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -10267,8 +10267,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 90000,
@@ -10283,8 +10283,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -10323,8 +10323,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -10339,8 +10339,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,
@@ -10457,92 +10457,92 @@
      [
       "Ăn uống",
       "EXPENSE",
-      "🍜",
-      "#F97316",
+      "utensils",
+      "#E8590C",
       false
      ],
      [
       "Đi lại",
       "EXPENSE",
-      "🚗",
-      "#3B82F6",
+      "car",
+      "#1971C2",
       false
      ],
      [
       "Nhà ở",
       "EXPENSE",
-      "🏠",
-      "#8B5CF6",
+      "house",
+      "#5F3DC4",
       false
      ],
      [
       "Mua sắm",
       "EXPENSE",
-      "🛍️",
-      "#EC4899",
+      "shopping-bag",
+      "#D6336C",
       false
      ],
      [
       "Sức khỏe",
       "EXPENSE",
-      "💊",
-      "#EF4444",
+      "heart-pulse",
+      "#AE3EC9",
       false
      ],
      [
       "Giải trí",
       "EXPENSE",
-      "🎮",
-      "#14B8A6",
+      "gamepad-2",
+      "#0C8599",
       false
      ],
      [
       "Giáo dục",
       "EXPENSE",
-      "📚",
-      "#EAB308",
+      "book-open",
+      "#9C6F00",
       false
      ],
      [
       "Tiết kiệm / đầu tư",
       "EXPENSE",
-      "💰",
-      "#22C55E",
+      "piggy-bank",
+      "#364FC7",
       false
      ],
      [
       "Khác",
       "EXPENSE",
-      "📦",
-      "#64748B",
+      "package",
+      "#868E96",
       false
      ],
      [
       "Lương",
       "INCOME",
-      "💼",
-      "#22C55E",
+      "briefcase",
+      "#7950F2",
       false
      ],
      [
       "Thưởng",
       "INCOME",
-      "🎁",
-      "#EAB308",
+      "gift",
+      "#F08C00",
       false
      ],
      [
       "Đầu tư",
       "INCOME",
-      "📈",
-      "#3B82F6",
+      "trending-up",
+      "#364FC7",
       false
      ],
      [
       "Thu nhập khác",
       "INCOME",
-      "💵",
-      "#64748B",
+      "banknote",
+      "#868E96",
       false
      ],
      [
@@ -10660,92 +10660,92 @@
      [
       "Ăn uống",
       "EXPENSE",
-      "🍜",
-      "#F97316",
+      "utensils",
+      "#E8590C",
       false
      ],
      [
       "Đi lại",
       "EXPENSE",
-      "🚗",
-      "#3B82F6",
+      "car",
+      "#1971C2",
       false
      ],
      [
       "Nhà ở",
       "EXPENSE",
-      "🏠",
-      "#8B5CF6",
+      "house",
+      "#5F3DC4",
       false
      ],
      [
       "Mua sắm",
       "EXPENSE",
-      "🛍️",
-      "#EC4899",
+      "shopping-bag",
+      "#D6336C",
       false
      ],
      [
       "Sức khỏe",
       "EXPENSE",
-      "💊",
-      "#EF4444",
+      "heart-pulse",
+      "#AE3EC9",
       false
      ],
      [
       "Giải trí",
       "EXPENSE",
-      "🎮",
-      "#14B8A6",
+      "gamepad-2",
+      "#0C8599",
       false
      ],
      [
       "Giáo dục",
       "EXPENSE",
-      "📚",
-      "#EAB308",
+      "book-open",
+      "#9C6F00",
       false
      ],
      [
       "Tiết kiệm / đầu tư",
       "EXPENSE",
-      "💰",
-      "#22C55E",
+      "piggy-bank",
+      "#364FC7",
       false
      ],
      [
       "Khác",
       "EXPENSE",
-      "📦",
-      "#64748B",
+      "package",
+      "#868E96",
       false
      ],
      [
       "Lương",
       "INCOME",
-      "💼",
-      "#22C55E",
+      "briefcase",
+      "#7950F2",
       false
      ],
      [
       "Thưởng",
       "INCOME",
-      "🎁",
-      "#EAB308",
+      "gift",
+      "#F08C00",
       false
      ],
      [
       "Đầu tư",
       "INCOME",
-      "📈",
-      "#3B82F6",
+      "trending-up",
+      "#364FC7",
       false
      ],
      [
       "Thu nhập khác",
       "INCOME",
-      "💵",
-      "#64748B",
+      "banknote",
+      "#868E96",
       false
      ],
      [
@@ -11053,92 +11053,92 @@
      [
       "Ăn uống",
       "EXPENSE",
-      "🍜",
-      "#F97316",
+      "utensils",
+      "#E8590C",
       false
      ],
      [
       "Đi lại",
       "EXPENSE",
-      "🚗",
-      "#3B82F6",
+      "car",
+      "#1971C2",
       false
      ],
      [
       "Nhà ở",
       "EXPENSE",
-      "🏠",
-      "#8B5CF6",
+      "house",
+      "#5F3DC4",
       false
      ],
      [
       "Mua sắm",
       "EXPENSE",
-      "🛍️",
-      "#EC4899",
+      "shopping-bag",
+      "#D6336C",
       false
      ],
      [
       "Sức khỏe",
       "EXPENSE",
-      "💊",
-      "#EF4444",
+      "heart-pulse",
+      "#AE3EC9",
       false
      ],
      [
       "Giải trí",
       "EXPENSE",
-      "🎮",
-      "#14B8A6",
+      "gamepad-2",
+      "#0C8599",
       false
      ],
      [
       "Giáo dục",
       "EXPENSE",
-      "📚",
-      "#EAB308",
+      "book-open",
+      "#9C6F00",
       false
      ],
      [
       "Tiết kiệm / đầu tư",
       "EXPENSE",
-      "💰",
-      "#22C55E",
+      "piggy-bank",
+      "#364FC7",
       false
      ],
      [
       "Khác",
       "EXPENSE",
-      "📦",
-      "#64748B",
+      "package",
+      "#868E96",
       false
      ],
      [
       "Lương",
       "INCOME",
-      "💼",
-      "#22C55E",
+      "briefcase",
+      "#7950F2",
       false
      ],
      [
       "Thưởng",
       "INCOME",
-      "🎁",
-      "#EAB308",
+      "gift",
+      "#F08C00",
       false
      ],
      [
       "Đầu tư",
       "INCOME",
-      "📈",
-      "#3B82F6",
+      "trending-up",
+      "#364FC7",
       false
      ],
      [
       "Thu nhập khác",
       "INCOME",
-      "💵",
-      "#64748B",
+      "banknote",
+      "#868E96",
       false
      ],
      [
@@ -13343,104 +13343,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -13499,8 +13499,8 @@
      "category": {
       "id": 9,
       "name": "Khác",
-      "icon": "📦",
-      "color": "#64748B"
+      "icon": "package",
+      "color": "#868E96"
      },
      "paymentMethod": {
       "id": 3,
@@ -13518,8 +13518,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -13537,8 +13537,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -13556,8 +13556,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -13575,8 +13575,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -13594,8 +13594,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -13613,8 +13613,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -13632,8 +13632,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -13651,8 +13651,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -13670,8 +13670,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -13808,8 +13808,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 90000,
@@ -13824,8 +13824,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -13864,8 +13864,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -13880,8 +13880,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,
@@ -14151,104 +14151,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -14366,8 +14366,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -14385,8 +14385,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -14404,8 +14404,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -14442,8 +14442,8 @@
      "category": {
       "id": 9,
       "name": "Khác",
-      "icon": "📦",
-      "color": "#64748B"
+      "icon": "package",
+      "color": "#868E96"
      },
      "paymentMethod": {
       "id": 3,
@@ -14461,8 +14461,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -14480,8 +14480,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -14499,8 +14499,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -14518,8 +14518,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -14537,8 +14537,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -14556,8 +14556,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -14575,8 +14575,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -14594,8 +14594,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -14613,8 +14613,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -14751,8 +14751,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 1385000,
@@ -14767,8 +14767,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -14807,8 +14807,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -14823,8 +14823,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,
@@ -14974,8 +14974,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -15659,104 +15659,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -15912,8 +15912,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -15931,8 +15931,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -15950,8 +15950,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -15969,8 +15969,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -15988,8 +15988,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -16007,8 +16007,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -16026,8 +16026,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -16083,8 +16083,8 @@
      "category": {
       "id": 9,
       "name": "Khác",
-      "icon": "📦",
-      "color": "#64748B"
+      "icon": "package",
+      "color": "#868E96"
      },
      "paymentMethod": {
       "id": 3,
@@ -16102,8 +16102,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -16121,8 +16121,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -16140,8 +16140,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -16159,8 +16159,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -16178,8 +16178,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -16197,8 +16197,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -16216,8 +16216,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -16235,8 +16235,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -16254,8 +16254,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -16273,8 +16273,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -16411,8 +16411,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 2780000,
@@ -16427,8 +16427,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -16467,8 +16467,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -16483,8 +16483,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,
@@ -16601,104 +16601,104 @@
       "id": 1,
       "name": "Ăn uống",
       "type": "EXPENSE",
-      "icon": "🍜",
-      "color": "#F97316",
+      "icon": "utensils",
+      "color": "#E8590C",
       "archivedAt": false
      },
      {
       "id": 2,
       "name": "Đi lại",
       "type": "EXPENSE",
-      "icon": "🚗",
-      "color": "#3B82F6",
+      "icon": "car",
+      "color": "#1971C2",
       "archivedAt": false
      },
      {
       "id": 3,
       "name": "Nhà ở",
       "type": "EXPENSE",
-      "icon": "🏠",
-      "color": "#8B5CF6",
+      "icon": "house",
+      "color": "#5F3DC4",
       "archivedAt": false
      },
      {
       "id": 4,
       "name": "Mua sắm",
       "type": "EXPENSE",
-      "icon": "🛍️",
-      "color": "#EC4899",
+      "icon": "shopping-bag",
+      "color": "#D6336C",
       "archivedAt": false
      },
      {
       "id": 5,
       "name": "Sức khỏe",
       "type": "EXPENSE",
-      "icon": "💊",
-      "color": "#EF4444",
+      "icon": "heart-pulse",
+      "color": "#AE3EC9",
       "archivedAt": false
      },
      {
       "id": 6,
       "name": "Giải trí",
       "type": "EXPENSE",
-      "icon": "🎮",
-      "color": "#14B8A6",
+      "icon": "gamepad-2",
+      "color": "#0C8599",
       "archivedAt": false
      },
      {
       "id": 7,
       "name": "Giáo dục",
       "type": "EXPENSE",
-      "icon": "📚",
-      "color": "#EAB308",
+      "icon": "book-open",
+      "color": "#9C6F00",
       "archivedAt": false
      },
      {
       "id": 8,
       "name": "Tiết kiệm / đầu tư",
       "type": "EXPENSE",
-      "icon": "💰",
-      "color": "#22C55E",
+      "icon": "piggy-bank",
+      "color": "#364FC7",
       "archivedAt": false
      },
      {
       "id": 9,
       "name": "Khác",
       "type": "EXPENSE",
-      "icon": "📦",
-      "color": "#64748B",
+      "icon": "package",
+      "color": "#868E96",
       "archivedAt": false
      },
      {
       "id": 10,
       "name": "Lương",
       "type": "INCOME",
-      "icon": "💼",
-      "color": "#22C55E",
+      "icon": "briefcase",
+      "color": "#7950F2",
       "archivedAt": false
      },
      {
       "id": 11,
       "name": "Thưởng",
       "type": "INCOME",
-      "icon": "🎁",
-      "color": "#EAB308",
+      "icon": "gift",
+      "color": "#F08C00",
       "archivedAt": false
      },
      {
       "id": 12,
       "name": "Đầu tư",
       "type": "INCOME",
-      "icon": "📈",
-      "color": "#3B82F6",
+      "icon": "trending-up",
+      "color": "#364FC7",
       "archivedAt": false
      },
      {
       "id": 13,
       "name": "Thu nhập khác",
       "type": "INCOME",
-      "icon": "💵",
-      "color": "#64748B",
+      "icon": "banknote",
+      "color": "#868E96",
       "archivedAt": false
      },
      {
@@ -18088,104 +18088,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -18341,8 +18341,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -18360,8 +18360,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -18379,8 +18379,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -18398,8 +18398,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -18417,8 +18417,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -18436,8 +18436,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -18455,8 +18455,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -18512,8 +18512,8 @@
      "category": {
       "id": 9,
       "name": "Khác",
-      "icon": "📦",
-      "color": "#64748B"
+      "icon": "package",
+      "color": "#868E96"
      },
      "paymentMethod": {
       "id": 3,
@@ -18531,8 +18531,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -18550,8 +18550,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -18569,8 +18569,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -18588,8 +18588,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -18607,8 +18607,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -18626,8 +18626,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -18645,8 +18645,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -18664,8 +18664,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -18683,8 +18683,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -18702,8 +18702,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -18840,8 +18840,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 2780000,
@@ -18856,8 +18856,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -18896,8 +18896,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -18912,8 +18912,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,
@@ -19033,8 +19033,8 @@
    "category": {
     "id": 1,
     "name": "Ăn uống",
-    "icon": "🍜",
-    "color": "#F97316"
+    "icon": "utensils",
+    "color": "#E8590C"
    },
    "paymentMethod": {
     "id": 3,
@@ -19063,7 +19063,7 @@
    "name": "Ăn uống",
    "type": "EXPENSE",
    "icon": "🍚",
-   "color": "#F97316",
+   "color": "#E8590C",
    "archived": false
   }
  },
@@ -19234,103 +19234,103 @@
     "name": "Ăn uống",
     "type": "EXPENSE",
     "icon": "🍚",
-    "color": "#F97316",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -19494,8 +19494,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -19513,8 +19513,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -19533,7 +19533,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -19552,7 +19552,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -19571,7 +19571,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -19590,7 +19590,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -19609,7 +19609,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -19665,8 +19665,8 @@
      "category": {
       "id": 9,
       "name": "Khác",
-      "icon": "📦",
-      "color": "#64748B"
+      "icon": "package",
+      "color": "#868E96"
      },
      "paymentMethod": {
       "id": 3,
@@ -19684,8 +19684,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -19703,8 +19703,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -19723,7 +19723,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -19742,7 +19742,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -19761,7 +19761,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -19780,7 +19780,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -19798,8 +19798,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -19817,8 +19817,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -19836,8 +19836,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -19855,8 +19855,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -19874,8 +19874,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -20013,7 +20013,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 2780001,
@@ -20028,8 +20028,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -20069,7 +20069,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -20084,8 +20084,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,
@@ -20264,103 +20264,103 @@
     "name": "Ăn uống",
     "type": "EXPENSE",
     "icon": "🍚",
-    "color": "#F97316",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -20524,8 +20524,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -20543,8 +20543,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -20563,7 +20563,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -20582,7 +20582,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -20601,7 +20601,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -20620,7 +20620,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -20639,7 +20639,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -20695,8 +20695,8 @@
      "category": {
       "id": 9,
       "name": "Khác",
-      "icon": "📦",
-      "color": "#64748B"
+      "icon": "package",
+      "color": "#868E96"
      },
      "paymentMethod": {
       "id": 3,
@@ -20714,8 +20714,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -20733,8 +20733,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -20753,7 +20753,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -20772,7 +20772,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -20791,7 +20791,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -20810,7 +20810,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -20828,8 +20828,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -20847,8 +20847,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -20866,8 +20866,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -20885,8 +20885,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -20904,8 +20904,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -21043,7 +21043,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 2780001,
@@ -21058,8 +21058,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -21099,7 +21099,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -21114,8 +21114,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,
@@ -21367,103 +21367,103 @@
     "name": "Ăn uống",
     "type": "EXPENSE",
     "icon": "🍚",
-    "color": "#F97316",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -21502,8 +21502,8 @@
     "id": 20,
     "name": "Từ máy khác",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    }
   ]
@@ -21640,8 +21640,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -21659,8 +21659,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -21679,7 +21679,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -21698,7 +21698,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -21717,7 +21717,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -21736,7 +21736,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -21755,7 +21755,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -21811,8 +21811,8 @@
      "category": {
       "id": 9,
       "name": "Khác",
-      "icon": "📦",
-      "color": "#64748B"
+      "icon": "package",
+      "color": "#868E96"
      },
      "paymentMethod": {
       "id": 3,
@@ -21830,8 +21830,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -21849,8 +21849,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -21868,8 +21868,8 @@
      "category": {
       "id": 20,
       "name": "Từ máy khác",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 7,
@@ -21888,7 +21888,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -21907,7 +21907,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -21926,7 +21926,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -21945,7 +21945,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -21963,8 +21963,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -21982,8 +21982,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -22001,8 +22001,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -22020,8 +22020,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -22039,8 +22039,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -22151,8 +22151,8 @@
      "category": {
       "id": 20,
       "name": "Từ máy khác",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 6000000,
      "spent": 0,
@@ -22205,7 +22205,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 2780001,
@@ -22220,8 +22220,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -22261,7 +22261,7 @@
       "id": 1,
       "name": "Ăn uống",
       "icon": "🍚",
-      "color": "#F97316"
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -22276,8 +22276,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,
@@ -22538,104 +22538,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -22791,8 +22791,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -22810,8 +22810,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -22829,8 +22829,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -22848,8 +22848,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -22867,8 +22867,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -22886,8 +22886,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -22905,8 +22905,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -22962,8 +22962,8 @@
      "category": {
       "id": 9,
       "name": "Khác",
-      "icon": "📦",
-      "color": "#64748B"
+      "icon": "package",
+      "color": "#868E96"
      },
      "paymentMethod": {
       "id": 3,
@@ -22981,8 +22981,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -23000,8 +23000,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -23019,8 +23019,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -23038,8 +23038,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -23057,8 +23057,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -23076,8 +23076,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -23095,8 +23095,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -23114,8 +23114,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -23133,8 +23133,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -23152,8 +23152,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -23290,8 +23290,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 2780000,
@@ -23306,8 +23306,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -23346,8 +23346,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -23362,8 +23362,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,
@@ -23480,104 +23480,104 @@
       "id": 1,
       "name": "Ăn uống",
       "type": "EXPENSE",
-      "icon": "🍜",
-      "color": "#F97316",
+      "icon": "utensils",
+      "color": "#E8590C",
       "archivedAt": false
      },
      {
       "id": 2,
       "name": "Đi lại",
       "type": "EXPENSE",
-      "icon": "🚗",
-      "color": "#3B82F6",
+      "icon": "car",
+      "color": "#1971C2",
       "archivedAt": false
      },
      {
       "id": 3,
       "name": "Nhà ở",
       "type": "EXPENSE",
-      "icon": "🏠",
-      "color": "#8B5CF6",
+      "icon": "house",
+      "color": "#5F3DC4",
       "archivedAt": false
      },
      {
       "id": 4,
       "name": "Mua sắm",
       "type": "EXPENSE",
-      "icon": "🛍️",
-      "color": "#EC4899",
+      "icon": "shopping-bag",
+      "color": "#D6336C",
       "archivedAt": false
      },
      {
       "id": 5,
       "name": "Sức khỏe",
       "type": "EXPENSE",
-      "icon": "💊",
-      "color": "#EF4444",
+      "icon": "heart-pulse",
+      "color": "#AE3EC9",
       "archivedAt": false
      },
      {
       "id": 6,
       "name": "Giải trí",
       "type": "EXPENSE",
-      "icon": "🎮",
-      "color": "#14B8A6",
+      "icon": "gamepad-2",
+      "color": "#0C8599",
       "archivedAt": false
      },
      {
       "id": 7,
       "name": "Giáo dục",
       "type": "EXPENSE",
-      "icon": "📚",
-      "color": "#EAB308",
+      "icon": "book-open",
+      "color": "#9C6F00",
       "archivedAt": false
      },
      {
       "id": 8,
       "name": "Tiết kiệm / đầu tư",
       "type": "EXPENSE",
-      "icon": "💰",
-      "color": "#22C55E",
+      "icon": "piggy-bank",
+      "color": "#364FC7",
       "archivedAt": false
      },
      {
       "id": 9,
       "name": "Khác",
       "type": "EXPENSE",
-      "icon": "📦",
-      "color": "#64748B",
+      "icon": "package",
+      "color": "#868E96",
       "archivedAt": false
      },
      {
       "id": 10,
       "name": "Lương",
       "type": "INCOME",
-      "icon": "💼",
-      "color": "#22C55E",
+      "icon": "briefcase",
+      "color": "#7950F2",
       "archivedAt": false
      },
      {
       "id": 11,
       "name": "Thưởng",
       "type": "INCOME",
-      "icon": "🎁",
-      "color": "#EAB308",
+      "icon": "gift",
+      "color": "#F08C00",
       "archivedAt": false
      },
      {
       "id": 12,
       "name": "Đầu tư",
       "type": "INCOME",
-      "icon": "📈",
-      "color": "#3B82F6",
+      "icon": "trending-up",
+      "color": "#364FC7",
       "archivedAt": false
      },
      {
       "id": 13,
       "name": "Thu nhập khác",
       "type": "INCOME",
-      "icon": "💵",
-      "color": "#64748B",
+      "icon": "banknote",
+      "color": "#868E96",
       "archivedAt": false
      },
      {
@@ -24042,8 +24042,8 @@
    "category": {
     "id": 1,
     "name": "Ăn uống",
-    "icon": "🍜",
-    "color": "#F97316"
+    "icon": "utensils",
+    "color": "#E8590C"
    },
    "paymentMethod": {
     "id": 3,
@@ -24093,104 +24093,104 @@
     "id": 1,
     "name": "Ăn uống",
     "type": "EXPENSE",
-    "icon": "🍜",
-    "color": "#F97316",
+    "icon": "utensils",
+    "color": "#E8590C",
     "archived": false
    },
    {
     "id": 2,
     "name": "Đi lại",
     "type": "EXPENSE",
-    "icon": "🚗",
-    "color": "#3B82F6",
+    "icon": "car",
+    "color": "#1971C2",
     "archived": false
    },
    {
     "id": 3,
     "name": "Nhà ở",
     "type": "EXPENSE",
-    "icon": "🏠",
-    "color": "#8B5CF6",
+    "icon": "house",
+    "color": "#5F3DC4",
     "archived": false
    },
    {
     "id": 4,
     "name": "Mua sắm",
     "type": "EXPENSE",
-    "icon": "🛍️",
-    "color": "#EC4899",
+    "icon": "shopping-bag",
+    "color": "#D6336C",
     "archived": false
    },
    {
     "id": 5,
     "name": "Sức khỏe",
     "type": "EXPENSE",
-    "icon": "💊",
-    "color": "#EF4444",
+    "icon": "heart-pulse",
+    "color": "#AE3EC9",
     "archived": false
    },
    {
     "id": 6,
     "name": "Giải trí",
     "type": "EXPENSE",
-    "icon": "🎮",
-    "color": "#14B8A6",
+    "icon": "gamepad-2",
+    "color": "#0C8599",
     "archived": false
    },
    {
     "id": 7,
     "name": "Giáo dục",
     "type": "EXPENSE",
-    "icon": "📚",
-    "color": "#EAB308",
+    "icon": "book-open",
+    "color": "#9C6F00",
     "archived": false
    },
    {
     "id": 8,
     "name": "Tiết kiệm / đầu tư",
     "type": "EXPENSE",
-    "icon": "💰",
-    "color": "#22C55E",
+    "icon": "piggy-bank",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 9,
     "name": "Khác",
     "type": "EXPENSE",
-    "icon": "📦",
-    "color": "#64748B",
+    "icon": "package",
+    "color": "#868E96",
     "archived": false
    },
    {
     "id": 10,
     "name": "Lương",
     "type": "INCOME",
-    "icon": "💼",
-    "color": "#22C55E",
+    "icon": "briefcase",
+    "color": "#7950F2",
     "archived": false
    },
    {
     "id": 11,
     "name": "Thưởng",
     "type": "INCOME",
-    "icon": "🎁",
-    "color": "#EAB308",
+    "icon": "gift",
+    "color": "#F08C00",
     "archived": false
    },
    {
     "id": 12,
     "name": "Đầu tư",
     "type": "INCOME",
-    "icon": "📈",
-    "color": "#3B82F6",
+    "icon": "trending-up",
+    "color": "#364FC7",
     "archived": false
    },
    {
     "id": 13,
     "name": "Thu nhập khác",
     "type": "INCOME",
-    "icon": "💵",
-    "color": "#64748B",
+    "icon": "banknote",
+    "color": "#868E96",
     "archived": false
    },
    {
@@ -24278,8 +24278,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -24373,8 +24373,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -24392,8 +24392,8 @@
      "category": {
       "id": 11,
       "name": "Thưởng",
-      "icon": "🎁",
-      "color": "#EAB308"
+      "icon": "gift",
+      "color": "#F08C00"
      },
      "paymentMethod": {
       "id": 2,
@@ -24411,8 +24411,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -24430,8 +24430,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -24449,8 +24449,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -24468,8 +24468,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -24487,8 +24487,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 1,
@@ -24544,8 +24544,8 @@
      "category": {
       "id": 9,
       "name": "Khác",
-      "icon": "📦",
-      "color": "#64748B"
+      "icon": "package",
+      "color": "#868E96"
      },
      "paymentMethod": {
       "id": 3,
@@ -24563,8 +24563,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "paymentMethod": {
       "id": 3,
@@ -24582,8 +24582,8 @@
      "category": {
       "id": 2,
       "name": "Đi lại",
-      "icon": "🚗",
-      "color": "#3B82F6"
+      "icon": "car",
+      "color": "#1971C2"
      },
      "paymentMethod": {
       "id": 4,
@@ -24601,8 +24601,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -24620,8 +24620,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -24639,8 +24639,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "paymentMethod": {
       "id": 3,
@@ -24658,8 +24658,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -24677,8 +24677,8 @@
      "category": {
       "id": 3,
       "name": "Nhà ở",
-      "icon": "🏠",
-      "color": "#8B5CF6"
+      "icon": "house",
+      "color": "#5F3DC4"
      },
      "paymentMethod": {
       "id": 3,
@@ -24696,8 +24696,8 @@
      "category": {
       "id": 6,
       "name": "Giải trí",
-      "icon": "🎮",
-      "color": "#14B8A6"
+      "icon": "gamepad-2",
+      "color": "#0C8599"
      },
      "paymentMethod": {
       "id": 3,
@@ -24715,8 +24715,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -24734,8 +24734,8 @@
      "category": {
       "id": 10,
       "name": "Lương",
-      "icon": "💼",
-      "color": "#22C55E"
+      "icon": "briefcase",
+      "color": "#7950F2"
      },
      "paymentMethod": {
       "id": 2,
@@ -24882,8 +24882,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 2822000,
@@ -24898,8 +24898,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 900000,
      "spent": 899000,
@@ -24938,8 +24938,8 @@
      "category": {
       "id": 1,
       "name": "Ăn uống",
-      "icon": "🍜",
-      "color": "#F97316"
+      "icon": "utensils",
+      "color": "#E8590C"
      },
      "amount": 85000,
      "spent": 0,
@@ -24954,8 +24954,8 @@
      "category": {
       "id": 4,
       "name": "Mua sắm",
-      "icon": "🛍️",
-      "color": "#EC4899"
+      "icon": "shopping-bag",
+      "color": "#D6336C"
      },
      "amount": 800000,
      "spent": 0,

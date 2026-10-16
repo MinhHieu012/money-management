@@ -85,7 +85,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   await page.reload()
 
   const summary = () =>
-    Promise.all(['Thu nhập', 'Chi tiêu', 'Số dư'].map((name) => page.getByRole('region', { name }).innerText()))
+    Promise.all(['Thu nhập', 'Chi tiêu', 'Chênh lệch tháng'].map((name) => page.getByRole('region', { name }).innerText()))
   await expect(page.getByRole('region', { name: 'Thu nhập' })).toContainText('đ')
   const before = await summary()
   const { data: snapshot } = await backupNow<{ data: BackupData }>(page)

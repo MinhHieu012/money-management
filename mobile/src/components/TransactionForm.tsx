@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native'
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { z } from 'zod'
 import { errorMessage } from '../api/client'
@@ -16,7 +16,8 @@ import { getPref, setPref } from '../lib/storage'
 import { useTheme } from '../lib/theme'
 import { DateField } from './DateField'
 import { useToast } from './overlay'
-import { Button, Chips, ErrorState, Field, Input, ListSkeleton, MoneyInput, Segmented, T } from './ui'
+import { ChevronDown, ChevronRight } from './icons'
+import { Button, Chips, ErrorState, Field, Input, LinkText, ListSkeleton, MoneyInput, Segmented, T } from './ui'
 
 // Messages are translation keys, resolved when shown, so an open form follows a language switch.
 const message = (key: TranslationKey) => key
@@ -67,7 +68,7 @@ export interface TransactionFormProps {
 }
 
 export function TransactionForm(props: TransactionFormProps) {
-  const categories = useCategories()
+  const categories = useCategories({ sort: 'usage' })
   const methods = usePaymentMethods()
   const accounts = useAccounts()
 
@@ -119,6 +120,8 @@ function LoadedForm({
   const create = useCreateTransaction()
   const update = useUpdateTransaction()
   const [preparing, setPreparing] = useState(false)
+  const [changingMethod, setChangingMethod] = useState(false)
+  const [details, setDetails] = useState(Boolean(transaction?.note || transaction?.time || defaults?.note || beforeSave))
   const saving = preparing || create.isPending || update.isPending
 
   const lastMethodId = Number(getPref('lastPaymentMethodId')) || undefined
@@ -126,6 +129,8 @@ function LoadedForm({
     control,
     handleSubmit,
     setValue,
+    reset,
+    getValues,
     formState: { errors, isDirty },
   } = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionSchema),
@@ -154,7 +159,8 @@ function LoadedForm({
     categoryOptions.push({ ...transaction.category, type, archived: true })
   }
 
-  const submit = handleSubmit(async (values) => {
+  /** Saves; with `next`, stays open for another one instead of leaving. */
+  const save = (next: boolean) => handleSubmit(async (values) => {
     if (beforeSave) {
       setPreparing(true)
       const proceed = await beforeSave(values).finally(() => setPreparing(false))
@@ -167,12 +173,17 @@ function LoadedForm({
       // The form is clean again, so leaving it no longer asks to discard.
       onDirtyChange?.(false)
       toast.success(transaction ? t('transactions.updated') : t('transactions.created'))
-      onSaved(saved)
+      if (!next) return onSaved(saved)
+      // The type, day, method and account usually stay the same from one to the next.
+      reset({ ...getValues(), amount: undefined, categoryId: undefined as unknown as number, time: nowTime(), note: '' })
     } catch (error) {
       // Nothing was saved: the form stays open with its values.
       toast.error(errorMessage(error))
     }
   })
+
+  const submit = save(false)
+  const submitAndNew = save(true)
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: c.bg }]}>
@@ -232,14 +243,13 @@ function LoadedForm({
                 value={field.value}
                 onChange={field.onChange}
                 error={shown(errors.categoryId?.message)}
+                limit={5}
               />
             )
           }
         />
 
-        <View style={styles.row}>
-          <View style={styles.fill}>
-            <Field label={t('transactions.formDate')} error={shown(errors.date?.message)}>
+        <Field label={t('transactions.formDate')} error={shown(errors.date?.message)}>
               <Controller
                 control={control}
                 name="date"
@@ -252,20 +262,7 @@ function LoadedForm({
                   />
                 )}
               />
-            </Field>
-          </View>
-          <View style={styles.fill}>
-            <Field label={t('transactions.formTime')}>
-              <Controller
-                control={control}
-                name="time"
-                render={({ field }) => (
-                  <DateField mode="time" label={t('transactions.formTime')} value={field.value} onChange={field.onChange} clearable />
-                )}
-              />
-            </Field>
-          </View>
-        </View>
+        </Field>
 
         {accounts.length > 0 && (
           <Controller
@@ -285,17 +282,49 @@ function LoadedForm({
         <Controller
           control={control}
           name="paymentMethodId"
-          render={({ field }) => (
-            <Chips
-              label={type === 'EXPENSE' ? t('transactions.formPaymentMethod') : t('transactions.formReceiveMethod')}
-              options={methods.map((method) => ({ value: method.id, label: method.name, icon: method.icon }))}
-              value={field.value}
-              onChange={field.onChange}
-              error={shown(errors.paymentMethodId?.message)}
-            />
-          )}
+          render={({ field }) => {
+            // The method used last, alone, until asked to change it.
+            const options = methods.filter((method) => changingMethod || method.id === field.value)
+            return (
+              <View style={styles.field}>
+                <Chips
+                  label={type === 'EXPENSE' ? t('transactions.formPaymentMethod') : t('transactions.formReceiveMethod')}
+                  options={(options.length > 0 ? options : methods).map((method) => ({ value: method.id, label: method.name, icon: method.icon }))}
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={shown(errors.paymentMethodId?.message)}
+                />
+                {!changingMethod && options.length > 0 && methods.length > 1 && (
+                  <View style={styles.start}>
+                    <LinkText onPress={() => setChangingMethod(true)}>{t('transactions.changeMethod')}</LinkText>
+                  </View>
+                )}
+              </View>
+            )
+          }}
         />
 
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: details }}
+          onPress={() => setDetails(!details)}
+          style={styles.details}
+        >
+          {details ? <ChevronDown size={20} color={c.fg} /> : <ChevronRight size={20} color={c.fg} />}
+          <T weight="600">{t('transactions.formDetails')}</T>
+        </Pressable>
+
+        {details && (
+          <Field label={t('transactions.formTime')}>
+            <Controller
+              control={control}
+              name="time"
+              render={({ field }) => <DateField mode="time" label={t('transactions.formTime')} value={field.value} onChange={field.onChange} clearable />}
+            />
+          </Field>
+        )}
+
+        {details && (
         <Field label={t('transactions.formNote')} error={shown(errors.note?.message)}>
           <Controller
             control={control}
@@ -313,10 +342,17 @@ function LoadedForm({
             )}
           />
         </Field>
+        )}
       </ScrollView>
 
       {/* Pinned above the keyboard, in reach of the thumb. */}
       <View style={[styles.footer, { backgroundColor: c.surface, borderColor: c.line, paddingBottom: insets.bottom + 12 }]}>
+        {/* A new transaction can be followed by the next; a payment (from a reminder or a QR code) or an edit is one save. */}
+        {!transaction && !beforeSave && defaults?.amount === undefined && (
+          <Button disabled={saving} onPress={() => void submitAndNew()}>
+            {t('transactions.saveAndNew')}
+          </Button>
+        )}
         <Button variant="primary" loading={saving} disabled={submitDisabled} onPress={() => void submit()}>
           {submitLabel ?? (transaction ? t('common.saveChanges') : t('transactions.formSave'))}
         </Button>
@@ -329,5 +365,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { padding: 16, gap: 16 },
   row: { flexDirection: 'row', gap: 12 },
-  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1 },
+  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, gap: 8 },
+  field: { gap: 6 },
+  start: { alignSelf: 'flex-start' },
+  details: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
 })

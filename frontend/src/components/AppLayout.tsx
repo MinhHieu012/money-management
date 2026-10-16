@@ -127,7 +127,7 @@ function Sidebar() {
                   <>
                     {/* The current page is bold as well as marked, so it does not rely on colour alone. */}
                     {isActive && (
-                      <span className="absolute inset-y-2 left-0 hidden w-1 rounded-pill bg-accent xl:block" aria-hidden />
+                      <span className="absolute inset-y-2 left-0 hidden w-1 rounded-pill bg-fg xl:block" aria-hidden />
                     )}
                     <span
                       className={clsx(
@@ -325,7 +325,7 @@ export function AppLayout() {
         type="button"
         aria-label={t('common.addTransaction')}
         onClick={() => openTransaction()}
-        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 items-center justify-center rounded-pill bg-accent text-accent-fg shadow-float transition active:scale-95 md:hidden"
+        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 items-center justify-center rounded-pill border border-accent-edge bg-accent text-accent-fg shadow-float transition active:scale-95 md:hidden"
       >
         <Plus className="size-7" aria-hidden />
       </button>

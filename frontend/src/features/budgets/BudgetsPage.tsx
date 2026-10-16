@@ -10,6 +10,7 @@ import { useConfirm } from '../../components/confirm'
 import { Modal, ModalActions } from '../../components/Modal'
 import { Button, Card, CardTitle, EmptyState, Field, IconButton, Input, MoneyInput, PageHeader, QueryView, Select, Skeleton } from '../../components/ui'
 import { addMonths, formatMonth, formatMonthInline, monthOf, today } from '../../lib/date'
+import { categoryText } from '../../lib/categoryIcons'
 import { MAX_AMOUNT } from '../../lib/money'
 import { BudgetRow } from './BudgetRow'
 
@@ -56,7 +57,7 @@ function BudgetForm({ month, budget, taken, onDone }: BudgetFormProps) {
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
       {budget ? (
         <p className="text-sm text-muted">
-          {budget.category ? `${budget.category.icon} ${budget.category.name}` : t('budgets.overallName')} · {formatMonth(month)}
+          {budget.category ? categoryText(budget.category) : t('budgets.overallName')} · {formatMonth(month)}
         </p>
       ) : (
         <Field label={t('budgets.formScope')} error={submitted ? scopeError : undefined}>
@@ -68,7 +69,7 @@ function BudgetForm({ month, budget, taken, onDone }: BudgetFormProps) {
               {!taken.has(OVERALL) && <option value={OVERALL}>{t('budgets.formScopeOverall')}</option>}
               {available.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.icon} {c.name}
+                  {categoryText(c)}
                 </option>
               ))}
             </Select>

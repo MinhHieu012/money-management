@@ -9,7 +9,7 @@ import { ThemeProvider } from './ThemeProvider'
 // ---- The tokens in themes.css ------------------------------------------------
 
 const COLORS = [
-  'bg', 'surface', 'surface-2', 'pop', 'field', 'line', 'card-line', 'fg', 'muted', 'accent', 'accent-fg',
+  'bg', 'surface', 'surface-2', 'pop', 'field', 'line', 'card-line', 'fg', 'muted', 'accent', 'accent-fg', 'accent-edge',
   'income', 'expense', 'on-expense', 'warning', 'ring', 'scrim', 'shade',
 ].map((name) => `--${name}`)
 
@@ -105,6 +105,9 @@ describe('theme tokens', () => {
     // The focus ring is not text; 3:1 is the bar for interface parts.
     check('ring', 'bg', page, 3)
     check('ring', 'surface', card, 3)
+    // The edge of primary buttons and the add button: a light accent alone would vanish into the page.
+    check('accent-edge', 'bg', page, 3)
+    check('accent-edge', 'surface', card, 3)
     expect(low).toEqual([])
   })
 })

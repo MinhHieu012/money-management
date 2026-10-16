@@ -1,13 +1,14 @@
 import { ArchiveRestore, Plus } from '@/components/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { ApiError, errorMessage } from '../api/client'
 import { useArchiveCategory, useCategories, useCategoryStats, useCreateCategory, useDeleteCategory, useUpdateCategory } from '../api/hooks'
 import type { Category, TransactionType } from '../api/types'
 import { Sheet, useConfirm, useToast } from '../components/overlay'
 import { Button, Card, CategoryIcon, Chips, EmptyState, ErrorText, Field, Input, ListSkeleton, QueryView, Screen, Segmented, T } from '../components/ui'
 import { formatMonth, monthOf, monthRange, today } from '../lib/date'
+import { CATEGORY_ICON_NAMES, categoryText } from '../lib/categoryIcons'
 import { formatMoney } from '../lib/money'
 import { plain } from '../lib/text'
 import { useTheme } from '../lib/theme'
@@ -15,8 +16,7 @@ import { useTheme } from '../lib/theme'
 const NAME_MAX = 50
 
 // The same choices as the web app, so a category looks the same on both.
-const ICONS = ['🍜', '☕', '🛒', '🚗', '⛽', '🏠', '💡', '🛍️', '👕', '💊', '🏥', '🎮', '🎬', '✈️', '📚', '🎓', '💰', '📈', '💼', '🎁', '💵', '🐶', '👶', '💪', '📱', '🧾', '🎉', '📦']
-const COLORS = ['#F97316', '#EF4444', '#EC4899', '#8B5CF6', '#3B82F6', '#14B8A6', '#22C55E', '#EAB308', '#92400E', '#64748B']
+const COLORS = ['#E8590C', '#1971C2', '#5F3DC4', '#D6336C', '#0C8599', '#AE3EC9', '#9C6F00', '#364FC7', '#7950F2', '#F08C00', '#868E96']
 
 interface CategoryFormProps {
   category?: Category
@@ -35,7 +35,7 @@ function CategoryForm({ category, type, onDone, onInUse }: CategoryFormProps) {
   const update = useUpdateCategory()
   const remove = useDeleteCategory()
   const [name, setName] = useState(category?.name ?? '')
-  const [icon, setIcon] = useState(category?.icon ?? ICONS[0])
+  const [icon, setIcon] = useState(category?.icon ?? CATEGORY_ICON_NAMES[0])
   const [color, setColor] = useState(category?.color ?? COLORS[0])
   const [submitted, setSubmitted] = useState(false)
   const [failure, setFailure] = useState<string>()
@@ -63,7 +63,7 @@ function CategoryForm({ category, type, onDone, onInUse }: CategoryFormProps) {
     if (!category) return
     const confirmed = await confirm({
       title: t('categories.deleteTitle'),
-      message: plain(t('categories.deleteMessage', { name: `${category.icon} ${category.name}` })),
+      message: plain(t('categories.deleteMessage', { name: categoryText(category) })),
       confirmLabel: t('common.delete'),
       danger: true,
     })
@@ -92,7 +92,7 @@ function CategoryForm({ category, type, onDone, onInUse }: CategoryFormProps) {
 
       <Field label={t('categories.formIcon')}>
         <View accessibilityRole="radiogroup" accessibilityLabel={t('categories.formIcon')} style={styles.wrap}>
-          {ICONS.map((option) => (
+          {CATEGORY_ICON_NAMES.map((option) => (
             <Pressable
               key={option}
               accessibilityRole="radio"
@@ -101,7 +101,7 @@ function CategoryForm({ category, type, onDone, onInUse }: CategoryFormProps) {
               onPress={() => setIcon(option)}
               style={[styles.iconOption, { borderRadius: r.control, borderColor: option === icon ? c.fg : 'transparent', backgroundColor: option === icon ? c.surface2 : 'transparent' }]}
             >
-              <Text style={styles.iconText}>{option}</Text>
+              <CategoryIcon icon={option} color={color} size={32} />
             </Pressable>
           ))}
         </View>
@@ -169,7 +169,7 @@ function InUseForm({ target, others, onDone }: { target: InUseTarget; others: Ca
   return (
     <>
       <T size="sm" color="muted">
-        {plain(t('categories.inUseIntro', { count: transactionCount, name: `${category.icon} ${category.name}` }))}
+        {plain(t('categories.inUseIntro', { count: transactionCount, name: categoryText(category) }))}
       </T>
 
       <View style={box}>
@@ -335,7 +335,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   iconOption: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  iconText: { fontSize: 20 },
   colorOption: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   colorDot: { width: 30, height: 30 },
   box: { gap: 8, padding: 14, borderWidth: 1 },

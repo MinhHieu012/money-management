@@ -161,6 +161,20 @@ export interface Page<T> {
   meta: { page: number; pageSize: number; total: number }
 }
 
+/** Income and expense of one day of a transaction list, counting the matches on every page */
+export interface DayTotal {
+  date: string
+  income: number
+  expense: number
+  balance: number
+}
+
+/** A page of transactions with the totals of every match and of each day on the page. */
+export interface TransactionPage extends Page<Transaction> {
+  totals: Totals
+  days: DayTotal[]
+}
+
 export interface Totals {
   income: number
   expense: number
@@ -201,6 +215,23 @@ export interface Timeseries {
   points: SeriesPoint[]
 }
 
+export interface PacePoint {
+  date: string
+  /** Spent from the 1st to this day; null after the day asked about */
+  spent: number | null
+  /** The overall budget spent evenly; null without one */
+  budget: number | null
+  /** From the day asked about: spending the daily allowance each day */
+  projected: number | null
+}
+
+export interface SpendingPace {
+  month: string
+  budget: number | null
+  dailyAllowance: number | null
+  points: PacePoint[]
+}
+
 export type BudgetStatus = 'ok' | 'warning' | 'exceeded'
 
 export interface Budget {
@@ -214,6 +245,18 @@ export interface Budget {
   percent: number
   status: BudgetStatus
   reachedThreshold: number | null
+  /** Asked for with a day: null when that day is not in the budget's month */
+  pace?: BudgetPace | null
+}
+
+/** How a budget stands on the day asked about, for the month that day is in */
+export interface BudgetPace {
+  /** Days still to spend in, today included */
+  daysLeft: number
+  /** What can be spent each of those days to end the month on budget */
+  dailyAllowance: number
+  /** Where spending would be today at an even pace, in percent */
+  expectedPercent: number
 }
 
 export interface BudgetMonth {

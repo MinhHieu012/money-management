@@ -77,7 +77,7 @@ test('a chosen language applies at once, beats the device language and survives 
   expect(await page.evaluate(() => (window as { notReloaded?: boolean }).notReloaded)).toBe(true)
   await expect(page).toHaveURL(/\/transactions\?type=EXPENSE&q=ti/)
   await expect(page.getByRole('searchbox')).toHaveValue('tiền')
-  await expect(page.getByRole('radio', { name: 'Out', exact: true })).toBeChecked()
+  await expect(page.getByRole('button', { name: 'Remove filter Expense' })).toBeVisible()
 
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Transactions')
@@ -113,7 +113,7 @@ test('amounts, dates and text the API writes follow the language', async ({ brow
 
   await page.goto('/transactions')
   await expect(page.getByText(/^\d+ transactions$/)).toBeVisible()
-  await expect(page.getByRole('heading', { name: /^Today, [A-Z][a-z]{2} \d{1,2}, \d{4}$/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Today, [A-Z][a-z]{2} \d{1,2}, \d{4} · / })).toBeVisible()
 
   // Validation messages are translated, and follow a switch made while they are showing.
   await page.goto('/reminders')

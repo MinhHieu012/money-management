@@ -21,7 +21,6 @@ import type {
   GoalDetail,
   GoalInput,
   Granularity,
-  Page,
   PaymentMethod,
   PaymentQr,
   PaymentQrTransfer,
@@ -31,12 +30,14 @@ import type {
   RestoreMode,
   RestoreReport,
   Settings,
+  SpendingPace,
   Summary,
   Timeseries,
   Totals,
   Transaction,
   TransactionFilter,
   TransactionInput,
+  TransactionPage,
   TransactionQuery,
   TransactionType,
   Transfer,
@@ -48,7 +49,7 @@ import type {
 
 // ---- Queries ----------------------------------------------------------------
 
-export function useCategories(options: { type?: TransactionType; includeArchived?: boolean } = {}) {
+export function useCategories(options: { type?: TransactionType; includeArchived?: boolean; sort?: 'usage' } = {}) {
   return useQuery({
     queryKey: ['categories', options],
     queryFn: () => api<Category[]>('/categories', { params: options }),
@@ -66,7 +67,7 @@ export function usePaymentMethods() {
 export function useTransactions(query: TransactionQuery) {
   return useQuery({
     queryKey: ['transactions', query],
-    queryFn: () => api<Page<Transaction>>('/transactions', { params: { ...query } }),
+    queryFn: () => api<TransactionPage>('/transactions', { params: { ...query, withTotals: true } }),
     placeholderData: keepPreviousData,
   })
 }
@@ -78,7 +79,7 @@ export function useTransactionList(filter: TransactionFilter) {
   return useInfiniteQuery({
     queryKey: ['transactions', 'list', filter],
     queryFn: ({ pageParam }) =>
-      api<Page<Transaction>>('/transactions', { params: { ...filter, page: pageParam, pageSize: LIST_PAGE_SIZE } }),
+      api<TransactionPage>('/transactions', { params: { ...filter, page: pageParam, pageSize: LIST_PAGE_SIZE, withTotals: true } }),
     initialPageParam: 1,
     getNextPageParam: ({ meta }) => (meta.page * meta.pageSize < meta.total ? meta.page + 1 : undefined),
     placeholderData: keepPreviousData,
@@ -125,10 +126,19 @@ export function useTimeseries(range: DateRange, granularity: Granularity) {
   })
 }
 
+/** A month's spending day by day against its overall budget. */
+export function useSpendingPace(month: string) {
+  return useQuery({
+    queryKey: ['statistics', 'pace', month, today()],
+    queryFn: () => api<SpendingPace>('/statistics/pace', { params: { month, date: today() } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
 export function useBudgets(month: string) {
   return useQuery({
-    queryKey: ['budgets', month],
-    queryFn: () => api<BudgetMonth>('/budgets', { params: { month } }),
+    queryKey: ['budgets', month, today()],
+    queryFn: () => api<BudgetMonth>('/budgets', { params: { month, date: today() } }),
     placeholderData: keepPreviousData,
   })
 }

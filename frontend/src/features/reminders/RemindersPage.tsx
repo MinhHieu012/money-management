@@ -10,6 +10,7 @@ import { useConfirm } from '../../components/confirm'
 import { Modal, ModalActions } from '../../components/Modal'
 import { Button, Card, CardTitle, EmptyState, Field, IconButton, Input, MoneyInput, PageHeader, QueryView, Segmented, Select, Skeleton } from '../../components/ui'
 import { formatMoney } from '../../lib/money'
+import { categoryText } from '../../lib/categoryIcons'
 
 function ReminderForm({ reminder, onDone }: { reminder?: Reminder; onDone: () => void }) {
   const { t } = useTranslation()
@@ -94,7 +95,7 @@ function ReminderForm({ reminder, onDone }: { reminder?: Reminder; onDone: () =>
                 <option value="">{t('reminders.formNoCategory')}</option>
                 {categories.data?.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.icon} {c.name}
+                    {categoryText(c)}
                   </option>
                 ))}
               </Select>

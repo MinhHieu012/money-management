@@ -66,7 +66,8 @@ Before calling a change done: `npm run lint && npm run build && npm test`, and `
 **Accessibility**
 - Income and expense are distinguished by sign and icon as well as colour (`SignedAmount`). Budget status is written out as text (`BudgetRow`).
 - Icon-only buttons use `IconButton` with a `label`. Choice chips and segmented controls are real radio inputs.
-- Charts are `aria-hidden` and paired with the same data as text: a list next to the donut, a visually hidden table under the bar charts.
+- Charts are `aria-hidden` and paired with the same data as text: a list next to the donut, a visually hidden table under the bar and line charts. A wide hidden table goes inside a `sr-only` box, not on the table itself: a table cannot shrink to 1px and widens the page.
+- Category icons are lucide icons stored by name in the category's `icon`. The names are `CATEGORY_ICON_NAMES` in `core/src/lib/constants.ts`; `lib/categoryIcons.ts` maps every one of them, and `tsc` fails when one is missing. An older emoji there is still shown. Where only text fits (an `<option>`, a sentence) use `categoryText()`.
 
 **Layout**
 Three layouts, switched by Tailwind's default breakpoints. Write the phone layout first and add `md:` / `lg:` / `xl:` on top.
@@ -81,7 +82,7 @@ Three layouts, switched by Tailwind's default breakpoints. Write the phone layou
 - Touch targets on phones are at least 44px: `Button`, `IconButton`, `Input`, `Select`, chips and segmented options already are. Do not pass a smaller `size-*` to `IconButton`. The same Playwright file measures this.
 - Form controls use `text-base` below `md`; iOS Safari zooms the page when a focused field has text under 16px.
 - `Card` is a container (`@container`). When a card's inside should change with the card's own width rather than the screen's, use container variants (`@md:`), as the category donut does.
-- Prefer CSS breakpoints. Use `useIsWide()` from `lib/useMediaQuery.ts` only where the two layouts have different structure (the transaction filters and row actions).
+- Prefer CSS breakpoints. Use `useIsWide()` from `lib/useMediaQuery.ts` only where the two layouts have different structure (the row actions of the transaction list).
 - Anything fixed to the bottom adds `env(safe-area-inset-bottom)`; `main` has bottom padding on phones so the bar and the add button never cover the last row. Use `dvh`, not `vh`.
 - Grid and flex children that hold long text need `min-w-0`. Fixed widths on `Input`/`Select` go on a wrapper because the control itself is `w-full`. A visually hidden input inside a scrolling row needs a `relative` parent, or it widens the page.
 
@@ -101,7 +102,7 @@ Two independent choices, both held by `ThemeProvider` and read with `useTheme()`
 - Libraries: Recharts takes colours as `var(--token)` strings and the bar radius from `THEMES[id].chart`; sonner's CSS variables are pointed at the tokens in `App.tsx`.
 
 **Design tokens**
-- Colours (`themes.css`, each defined per theme for light and dark): `bg` page, `surface` cards and navigation, `surface-2` hover, chips and tracks, `pop` menus, dialogs and tooltips, `field` inputs and secondary buttons, `line` borders of controls and dividers, `card-line` borders of cards, `fg`, `muted`, `accent` / `accent-fg`, `income`, `expense` / `on-expense`, `warning`, `ring` focus outline, `scrim` behind dialogs, `shade` shadow colour.
+- Colours (`themes.css`, each defined per theme for light and dark): `bg` page, `surface` cards and navigation, `surface-2` hover, chips and tracks, `pop` menus, dialogs and tooltips, `field` inputs and secondary buttons, `line` borders of controls and dividers, `card-line` borders of cards, `fg`, `muted`, `accent` / `accent-fg` (the accent fills blocks under `accent-fg` text; it is never a thin line on its own), `accent-edge` (1px edge of the primary button and the add button, 3:1 against the page), `income`, `expense` / `on-expense`, `warning`, `ring` focus outline, `scrim` behind dialogs, `shade` shadow colour.
 - Surfaces: a card-like container uses the `panel` utility plus a border width (`panel rounded-2xl border`); it sets the surface, card border, card shadow and backdrop blur together. Menus and dialogs use `bg-pop shadow-pop border-line`. Controls use `bg-field border-line`.
 - Elevation: `shadow-control` (selected segment), `shadow-card` (via `panel`), `shadow-float` (floating add button), `shadow-pop` (menus, dialogs). Not Tailwind's `shadow-sm`/`-lg`/`-xl`, which ignore the theme.
 - Radius: `rounded-lg` for small inner parts, `rounded-xl` for controls and rows, `rounded-2xl` for cards, `rounded-t-3xl` for sheets, `rounded-pill` for pills, dots and progress bars. Each maps to a theme token (`--r-*`); `rounded-full` does not follow the theme.

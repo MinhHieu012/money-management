@@ -8,11 +8,11 @@ import { useAccounts, useCategories, useDeleteTransaction, usePaymentMethods, us
 import type { Transaction, TransactionFilter, TransactionSort, TransactionType } from '../../api/types'
 import { DateField } from '../../components/DateField'
 import { TransactionRow } from '../../components/finance'
-import { Sheet, useConfirm, useToast } from '../../components/overlay'
+import { Sheet, useToast } from '../../components/overlay'
 import { Button, Chips, EmptyState, ErrorState, Fab, Field, Input, ListSkeleton, Segmented, SignedAmount, T } from '../../components/ui'
 import { formatDate, formatDayHeading } from '../../lib/date'
-import { formatSigned } from '../../lib/money'
-import { plain } from '../../lib/text'
+import { categoryText } from '../../lib/categoryIcons'
+import { formatMoney, formatSigned, formatSignedBalance } from '../../lib/money'
 import { useTheme } from '../../lib/theme'
 
 const SORTS: TransactionSort[] = ['date_desc', 'date_asc', 'amount_desc', 'amount_asc']
@@ -155,7 +155,6 @@ export default function TransactionsScreen() {
   const { t } = useTranslation()
   const { c, r } = useTheme()
   const toast = useToast()
-  const confirm = useConfirm()
   const [search, setSearch] = useState('')
   const q = useDebounced(search.trim(), 300)
   const [filter, setFilter] = useState<Filter>({ sort: DEFAULT_SORT })
@@ -169,6 +168,15 @@ export default function TransactionsScreen() {
 
   const rows = list.data?.pages.flatMap((page) => page.data) ?? []
   const total = list.data?.pages[0]?.meta.total ?? 0
+  const totals = list.data?.pages[0]?.totals
+  // What each day added up to, over every match; a day split across pages has the same total on both.
+  const dayTotals = new Map(list.data?.pages.flatMap((page) => page.days.map((day) => [day.date, day] as const)))
+  /** "Hôm nay, 14/10 · − 97.000đ": the day and what it added up to, as the API counted it. */
+  const dayHeading = (date: string) => {
+    const day = dayTotals.get(date)
+    if (!day) return formatDayHeading(date)
+    return t('transactions.dayHeading', { day: formatDayHeading(date), amount: formatSignedBalance(day.balance) })
+  }
   const applied = appliedCount(filter)
   const filtered = applied > 0 || q !== ''
 
@@ -182,16 +190,9 @@ export default function TransactionsScreen() {
     else sections.push({ title, data: [transaction] })
   }
 
-  const deleteTransaction = async (transaction: Transaction) => {
+  // Deleted at once with an undo: a transaction is quick to put back.
+  const deleteTransaction = (transaction: Transaction) => {
     setDetail(null)
-    const title = transaction.note ?? transaction.category.name
-    const confirmed = await confirm({
-      title: t('transactions.deleteTitle'),
-      message: plain(t('transactions.deleteMessage', { title, amount: formatSigned(transaction.type, transaction.amount) })),
-      confirmLabel: t('common.delete'),
-      danger: true,
-    })
-    if (!confirmed) return
     remove.mutate(transaction.id, {
       // Reported only once it has been deleted; the row leaves the list with the refetch.
       onSuccess: () =>
@@ -262,12 +263,30 @@ export default function TransactionsScreen() {
                 {t('transactions.count', { count: total })}
               </T>
             )}
+            {totals && total > 0 && (
+              <View accessibilityLabel={t('transactions.summaryLabel')} style={[styles.summary, { backgroundColor: c.surface2, borderRadius: r.control }]}>
+                {[
+                  { label: t('common.income'), value: formatSigned('INCOME', totals.income), color: 'income' as const },
+                  { label: t('common.expense'), value: formatSigned('EXPENSE', totals.expense), color: 'expense' as const },
+                  { label: t('statistics.difference'), value: `${totals.balance < 0 ? '− ' : ''}${formatMoney(Math.abs(totals.balance))}`, color: 'fg' as const },
+                ].map((item) => (
+                  <View key={item.label} style={styles.grow} accessible accessibilityLabel={`${item.label}: ${item.value}`}>
+                    <T size="xs" color="muted">
+                      {item.label}
+                    </T>
+                    <T size="sm" weight="700" color={item.color} tabular adjustsFontSizeToFit numberOfLines={1}>
+                      {item.value}
+                    </T>
+                  </View>
+                ))}
+              </View>
+            )}
           </View>
         }
         renderSectionHeader={({ section }) =>
           section.title ? (
             <T size="sm" weight="600" color="muted" style={styles.dayHeading} accessibilityRole="header">
-              {formatDayHeading(section.title)}
+              {dayHeading(section.title)}
             </T>
           ) : null
         }
@@ -333,7 +352,7 @@ export default function TransactionsScreen() {
         footer={
           detail && (
             <>
-              <Button style={styles.grow} variant="danger" onPress={() => void deleteTransaction(detail)}>
+              <Button style={styles.grow} variant="danger" onPress={() => deleteTransaction(detail)}>
                 {t('common.delete')}
               </Button>
               <Button
@@ -358,7 +377,7 @@ export default function TransactionsScreen() {
               value={detail.type === 'EXPENSE' ? t('transactions.typeExpense') : t('transactions.typeIncome')}
             />
             <DetailLine label={t('transactions.detailTime')} value={[formatDate(detail.date), detail.time].filter(Boolean).join(' · ')} />
-            <DetailLine label={t('common.category')} value={`${detail.category.icon} ${detail.category.name}`} />
+            <DetailLine label={t('common.category')} value={categoryText(detail.category)} />
             <DetailLine label={t('transactions.detailMethod')} value={`${detail.paymentMethod.icon} ${detail.paymentMethod.name}`} />
             {detail.account && <DetailLine label={t('accounts.account')} value={detail.account.name} />}
             {detail.note && <DetailLine label={t('transactions.formNote')} value={detail.note} />}
@@ -379,6 +398,7 @@ const styles = StyleSheet.create({
   searchIcon: { position: 'absolute', left: 14, top: 0, bottom: 0, justifyContent: 'center' },
   filterButton: { minWidth: 48, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12, borderWidth: 1 },
   dayHeading: { marginTop: 16, marginBottom: 2 },
+  summary: { flexDirection: 'row', gap: 8, padding: 12 },
   footer: { paddingVertical: 16 },
   detail: { gap: 12 },
   detailLine: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },

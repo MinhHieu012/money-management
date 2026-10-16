@@ -21,7 +21,8 @@ test.afterAll(() => {
 
 test('a new user sees guidance instead of an empty screen', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Chào mừng bạn 👋' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Bắt đầu trong 3 bước' })).toBeVisible()
+  await expect(page.getByText('Xong 0/3')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Thu nhập' })).toContainText('+ 0đ')
   await expect(page.getByText('Chưa đặt ngân sách')).toBeVisible()
 })
@@ -43,9 +44,10 @@ test('create, search, edit, delete and restore an expense', async ({ page }) => 
   await addTransaction(page, { amount: '50000', category: 'Ăn uống', note: 'Ăn trưa' })
 
   const list = page.getByRole('main')
-  await expect(list.getByText('Ăn trưa')).toBeVisible()
-  await expect(list.getByText('− 50.000đ')).toBeVisible()
-  await expect(list.getByRole('heading', { name: /^Hôm nay/ })).toBeVisible()
+  const row = list.getByRole('listitem').filter({ hasText: 'Ăn trưa' })
+  await expect(row).toContainText('− 50.000đ')
+  // The day's heading carries what it added up to.
+  await expect(list.getByRole('heading', { name: /^Hôm nay.* · − 50\.000đ$/ })).toBeVisible()
 
   // Search ignores diacritics and reports when nothing matches.
   const search = page.getByRole('searchbox')
@@ -64,22 +66,15 @@ test('create, search, edit, delete and restore an expense', async ({ page }) => 
   await expect(edit.getByLabel('Số tiền')).toHaveValue('50.000')
   await edit.getByLabel('Số tiền').fill('75000')
   await edit.getByRole('button', { name: 'Lưu thay đổi' }).click()
-  await expect(list.getByText('− 75.000đ')).toBeVisible()
+  await expect(row).toContainText('− 75.000đ')
 
-  // Delete asks first, and can be undone.
+  // Delete goes at once and can be undone.
   await page.getByRole('button', { name: 'Xóa: Ăn trưa' }).click()
-  const confirm = page.getByRole('dialog', { name: 'Xóa giao dịch?' })
-  await confirm.getByRole('button', { name: 'Hủy' }).click()
-  await expect(list.getByText('Ăn trưa')).toBeVisible()
-
-  await page.getByRole('button', { name: 'Xóa: Ăn trưa' }).click()
-  await confirm.getByRole('button', { name: 'Xóa' }).click()
   await expect(page.getByText('Chưa có giao dịch nào')).toBeVisible()
   await page.getByRole('button', { name: 'Hoàn tác' }).click()
-  await expect(list.getByText('− 75.000đ')).toBeVisible()
+  await expect(row).toContainText('− 75.000đ')
 
   await page.getByRole('button', { name: 'Xóa: Ăn trưa' }).click()
-  await confirm.getByRole('button', { name: 'Xóa' }).click()
   await expect(page.getByText('Chưa có giao dịch nào')).toBeVisible()
 })
 
@@ -87,14 +82,14 @@ test('income and expenses update the dashboard', async ({ page }) => {
   await page.goto('/')
   await addTransaction(page, { type: 'Khoản thu', amount: '15000000', category: 'Lương', note: 'Lương tháng này' })
   await expect(page.getByRole('region', { name: 'Thu nhập' })).toContainText('+ 15.000.000đ')
-  await expect(page.getByRole('region', { name: 'Số dư' })).toContainText('15.000.000đ')
+  await expect(page.getByRole('region', { name: 'Chênh lệch tháng' })).toContainText('15.000.000đ')
 
   await addTransaction(page, { amount: '8500000', category: 'Nhà ở', note: 'Tiền nhà' })
   await expect(page.getByRole('region', { name: 'Chi tiêu' })).toContainText('− 8.500.000đ')
-  await expect(page.getByRole('region', { name: 'Số dư' })).toContainText('6.500.000đ')
+  await expect(page.getByRole('region', { name: 'Chênh lệch tháng' })).toContainText('6.500.000đ')
   await expect(page.getByText('Chi nhiều nhất:')).toContainText('Nhà ở')
   await expect(page.getByText('Chi nhiều nhất:')).toContainText('100%')
-  await expect(page.getByRole('heading', { name: 'Chào mừng bạn 👋' })).toBeHidden()
+  await expect(page.getByText('Xong 1/3')).toBeVisible()
 
   // Recent transactions link through to the full history.
   await expect(page.getByText('Lương tháng này')).toBeVisible()
@@ -138,7 +133,7 @@ test('a category in use is archived rather than deleted', async ({ page }) => {
   await page.getByRole('button', { name: 'Thêm danh mục' }).click()
   const form = page.getByRole('dialog', { name: 'Thêm danh mục chi tiêu' })
   await form.getByLabel('Tên danh mục').fill('Cà phê')
-  await form.locator('label', { hasText: '☕' }).click()
+  await form.locator('label').filter({ has: page.getByRole('radio', { name: 'Biểu tượng coffee' }) }).click()
   await form.getByRole('button', { name: 'Tạo danh mục' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'Cà phê' })).toBeVisible()
 
@@ -186,7 +181,7 @@ test('statistics, reminders and settings render with data', async ({ page }) => 
 
 test('a savings goal says what to save each month and follows its contributions', async ({ page }) => {
   await page.goto('/')
-  const balance = await page.getByRole('region', { name: 'Số dư' }).innerText()
+  const balance = await page.getByRole('region', { name: 'Chênh lệch tháng' }).innerText()
 
   await page.goto('/goals')
   await expect(page.getByText('Chưa có mục tiêu tiết kiệm')).toBeVisible()
@@ -277,7 +272,7 @@ test('a savings goal says what to save each month and follows its contributions'
 
   // Contributions are not transactions: the balance is what it was.
   await page.goto('/')
-  await expect.poll(() => page.getByRole('region', { name: 'Số dư' }).innerText()).toBe(balance)
+  await expect.poll(() => page.getByRole('region', { name: 'Chênh lệch tháng' }).innerText()).toBe(balance)
 })
 
 test('accounts hold the money: a default, a balance that cannot go below zero, a transfer and a goal', async ({ page }) => {
@@ -316,6 +311,7 @@ test('accounts hold the money: a default, a balance that cannot go below zero, a
   await transaction.getByLabel('Số tiền').fill('6000000')
   await transaction.locator('label', { hasText: 'Ăn uống' }).click()
   await transaction.getByLabel('Tài khoản').selectOption({ label: 'Ví' })
+  await transaction.getByText('Chi tiết', { exact: true }).click()
   await transaction.getByLabel('Ghi chú').fill('Tiệc cuối năm')
   await transaction.getByRole('button', { name: 'Lưu giao dịch' }).click()
   await expect(page.getByText('Số dư tài khoản "Ví" không đủ')).toBeVisible()
@@ -328,7 +324,9 @@ test('accounts hold the money: a default, a balance that cannot go below zero, a
   // The list shows the account of each transaction and narrows to one.
   await page.goto('/transactions')
   await expect(page.getByRole('main').getByText('Tiệc cuối năm')).toBeVisible()
-  await page.getByLabel('Tài khoản').selectOption({ label: 'Ví' })
+  await page.getByRole('button', { name: /^Bộ lọc/ }).click()
+  await page.getByRole('dialog', { name: 'Bộ lọc' }).getByLabel('Tài khoản').selectOption({ label: 'Ví' })
+  await page.getByRole('button', { name: 'Xem kết quả' }).click()
   await expect(page).toHaveURL(/accountId=\d+/)
   await expect(page.getByRole('main').getByText('Tiệc cuối năm')).toBeVisible()
   await expect(page.getByRole('main').getByText('Tiền nhà')).toBeHidden()
@@ -466,7 +464,7 @@ test('each screen size gets its own navigation', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await expect(sidebar.getByText('Theo dõi')).toBeVisible()
-  await expect(sidebar.getByText(/Số dư tháng/)).toBeVisible()
+  await expect(sidebar.getByText(/Chênh lệch tháng/)).toBeVisible()
   expect((await sidebar.boundingBox())?.width).toBe(240)
 
   // Tablet: the same links as a narrow rail; the content gets the room.
@@ -506,13 +504,13 @@ test('phones get bottom sheets, a filter sheet and thumb-sized targets', async (
   expect(Math.round((sheet?.y ?? 0) + (sheet?.height ?? 0))).toBe(844)
   await page.keyboard.press('Escape')
 
-  // Filters live behind one button instead of a row of fields.
+  // Filters live behind one button; what is applied shows as a chip that removes it.
   await expect(page.getByLabel('Từ ngày')).toHaveCount(0)
   await page.getByRole('button', { name: /^Bộ lọc/ }).click()
   const filters = page.getByRole('dialog', { name: 'Bộ lọc' })
   await filters.locator('label', { hasText: /^Thu$/ }).click()
   await filters.getByRole('button', { name: 'Xem kết quả' }).click()
-  await expect(page.getByRole('button', { name: /^Bộ lọc\s*1/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Bỏ lọc Khoản thu' })).toBeVisible()
   await expect(page.getByText('Lương tháng này')).toBeVisible()
   await expect(page.getByText('Tiền nhà')).toBeHidden()
 

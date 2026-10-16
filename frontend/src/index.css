@@ -25,6 +25,7 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-edge: var(--accent-edge);
   --color-income: var(--income);
   --color-expense: var(--expense);
   --color-on-expense: var(--on-expense);

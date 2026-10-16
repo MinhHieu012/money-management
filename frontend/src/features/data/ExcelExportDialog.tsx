@@ -6,6 +6,7 @@ import type { TransactionType } from '../../api/types'
 import { Modal, ModalActions } from '../../components/Modal'
 import { Button, Field, Input, Segmented, Select } from '../../components/ui'
 import { monthRange } from '../../lib/date'
+import { categoryText } from '../../lib/categoryIcons'
 import { useSaveDownload } from './files'
 
 type Scope = 'transactions' | 'all'
@@ -107,7 +108,7 @@ export function ExcelExportDialog({ open, onClose }: { open: boolean; onClose: (
                       ?.filter((c) => !filters.type || c.type === filters.type)
                       .map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.archived ? t('transactions.archivedOption', { name: `${c.icon} ${c.name}` }) : `${c.icon} ${c.name}`}
+                          {c.archived ? t('transactions.archivedOption', { name: categoryText(c) }) : categoryText(c)}
                         </option>
                       ))}
                   </Select>

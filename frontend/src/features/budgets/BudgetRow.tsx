@@ -35,7 +35,7 @@ export function BudgetRow({ budget, actions }: { budget: Budget; actions?: React
         </div>
         <span className={clsx('tabular text-sm font-bold', className)}>{formatPercent(budget.percent)}</span>
       </div>
-      <ProgressBar percent={budget.percent} status={budget.status} label={t('budgets.progressLabel', { name })} />
+      <ProgressBar percent={budget.percent} status={budget.status} label={t('budgets.progressLabel', { name })} marker={budget.pace?.expectedPercent} />
       {/* Actions share the status line, so the name keeps the full width of the first line on a phone. */}
       <div className="flex items-center justify-between gap-2">
         <p className={clsx('flex items-center gap-1.5 text-sm font-medium', className)}>
@@ -44,6 +44,12 @@ export function BudgetRow({ budget, actions }: { budget: Budget; actions?: React
         </p>
         {actions && <div className="-my-1 flex shrink-0">{actions}</div>}
       </div>
+      {budget.pace && budget.remaining > 0 && (
+        <p className="text-sm text-muted">
+          {t('budgets.paceLine', { count: budget.pace.daysLeft, amount: formatMoney(budget.pace.dailyAllowance) })}
+          <span className="sr-only">. {t('budgets.paceMarker', { percent: formatPercent(budget.pace.expectedPercent) })}</span>
+        </p>
+      )}
     </li>
   )
 }

@@ -70,7 +70,7 @@ function Shell() {
           }}
         >
           {/* The title is what a back button leading here is called. */}
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('m.nav.home') }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('nav.dashboard') }} />
           <Stack.Screen name="transaction" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="notifications" options={{ title: t('notifications.title') }} />
           <Stack.Screen name="categories" options={{ title: t('categories.title') }} />

@@ -10,7 +10,6 @@ export default {
     loadingMore: 'Loading more',
   },
   nav: {
-    home: 'Home',
     data: 'Data management',
     notifications: 'Notifications',
   },

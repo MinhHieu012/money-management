@@ -31,6 +31,11 @@ export function formatSigned(type: TransactionType, amount: number): string {
   return `${type === 'INCOME' ? '+' : '−'} ${formatMoney(amount)}`
 }
 
+/** "+ 15.000.000đ" or "− 50.000đ" for a difference that can go either way, such as a month's balance. */
+export function formatSignedBalance(balance: number): string {
+  return formatSigned(balance < 0 ? 'EXPENSE' : 'INCOME', Math.abs(balance))
+}
+
 /** 106.7 -> "106,7%" (vi), "106.7%" (en) */
 export function formatPercent(percent: number): string {
   return `${numberFormat(1).format(percent)}%`

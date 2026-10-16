@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeBudgetProgress } from './budget-progress';
+import { computeBudgetPace, computeBudgetProgress } from './budget-progress';
 
 const THRESHOLDS = [70, 80, 90, 100];
 
@@ -59,5 +59,33 @@ describe('computeBudgetProgress', () => {
       status: 'exceeded',
       reachedThreshold: null,
     });
+  });
+});
+
+describe('computeBudgetPace', () => {
+  it('spreads what is left over the days left, today included', () => {
+    // 14 October: 18 days to go (14 to 31), and 14 of 31 days gone.
+    expect(computeBudgetPace(5_000_000, 2_714_000, '2026-10', '2026-10-14')).toEqual({
+      daysLeft: 18,
+      dailyAllowance: 127_000,
+      expectedPercent: 45.2,
+    });
+  });
+
+  it('rounds the allowance down, so following it never overspends', () => {
+    expect(computeBudgetPace(100, 0, '2026-10', '2026-10-01')).toMatchObject({ daysLeft: 31, dailyAllowance: 3 });
+  });
+
+  it('allows nothing more once the budget is used up', () => {
+    expect(computeBudgetPace(1_000_000, 1_200_000, '2026-02', '2026-02-28')).toEqual({
+      daysLeft: 1,
+      dailyAllowance: 0,
+      expectedPercent: 100,
+    });
+  });
+
+  it('has no pace outside the month', () => {
+    expect(computeBudgetPace(1_000_000, 0, '2026-10', '2026-09-30')).toBeNull();
+    expect(computeBudgetPace(1_000_000, 0, '2026-10', '2026-11-01')).toBeNull();
   });
 });

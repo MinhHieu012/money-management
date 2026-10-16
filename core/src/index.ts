@@ -111,6 +111,7 @@ const ROUTES: Route[] = [
   read('/statistics/balance', (c) => json(handlers.balance(c.data))),
   read('/statistics/categories',(c) => json(handlers.statsByCategory(c.data, c.query))),
   read('/statistics/timeseries', (c) => json(handlers.timeseries(c.data, c.query))),
+  read('/statistics/pace', (c) => json(handlers.spendingPace(c.data, c.query))),
 
   read('/budgets', (c) => json(handlers.listBudgets(c.data, c.query))),
   write('POST', '/budgets', (c) => json(handlers.createBudget(c.data, c.body), 201)),

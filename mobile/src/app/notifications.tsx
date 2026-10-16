@@ -1,12 +1,11 @@
-import { router } from 'expo-router'
 import { X } from '@/components/icons'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { errorMessage } from '../api/client'
 import { useDismissNotification, useNotifications } from '../api/hooks'
-import type { AppNotification } from '../api/types'
+import { NotificationAction } from '../components/finance'
 import { useToast } from '../components/overlay'
-import { Button, Card, EmptyState, IconButton, ListSkeleton, QueryView, Screen, T } from '../components/ui'
+import { Card, EmptyState, IconButton, ListSkeleton, QueryView, Screen, T } from '../components/ui'
 import { useTheme } from '../lib/theme'
 
 const SEVERITY_COLOR = { info: 'muted', warning: 'warning', danger: 'expense' } as const
@@ -18,28 +17,6 @@ export default function NotificationsScreen() {
   const toast = useToast()
   const notifications = useNotifications()
   const dismiss = useDismissNotification()
-
-  const act = (notification: AppNotification) => {
-    if (notification.type === 'BUDGET_ALERT') return router.navigate('/budgets')
-    if (notification.type === 'DAILY_REMINDER') return router.push('/transaction')
-    // A recurring payment opens the form filled in; saving it settles the reminder for this month.
-    router.push({
-      pathname: '/transaction',
-      params: {
-        type: 'EXPENSE',
-        amount: notification.data.amount ?? undefined,
-        categoryId: notification.data.categoryId ?? undefined,
-        note: notification.title,
-        dismissKey: notification.key,
-      },
-    })
-  }
-  const actionLabel = (notification: AppNotification) =>
-    notification.type === 'BUDGET_ALERT'
-      ? t('notifications.viewBudgets')
-      : notification.type === 'RECURRING_PAYMENT'
-        ? t('notifications.recordPayment')
-        : t('common.addTransaction')
 
   return (
     <Screen refresh={[notifications]}>
@@ -58,9 +35,7 @@ export default function NotificationsScreen() {
                   <T size="sm" color="muted">
                     {notification.message}
                   </T>
-                  <Button style={styles.action} onPress={() => act(notification)}>
-                    {actionLabel(notification)}
-                  </Button>
+                  <NotificationAction notification={notification} style={styles.action} />
                 </View>
                 <IconButton
                   label={t('notifications.dismiss', { title: notification.title })}
