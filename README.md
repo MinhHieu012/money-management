@@ -350,6 +350,15 @@ Không tốn lượt build của EAS. Cần Android SDK (đặt `ANDROID_HOME`, 
    npx eas-cli@latest credentials --platform android   # chọn production → Keystore → Download, lưu file .jks trong mobile/
    ```
 
+   **Chưa từng build bằng EAS** (lần đầu cài qua cáp luôn)? Tự tạo keystore bằng `keytool` (có sẵn trong JDK):
+
+   ```bash
+   cd mobile
+   keytool -genkeypair -v -storetype JKS -keystore moni-note.jks -alias moni-note -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+   Lệnh hỏi mật khẩu và vài thông tin tên/tổ chức (điền gì cũng được). Cất file `.jks` và mật khẩu ở nơi an toàn ngoài repo: mất nó thì không cài đè được nữa, phải gỡ app (mất dữ liệu). Sau này muốn build bằng EAS mà vẫn cài đè được, đưa chính keystore này lên EAS: `npx eas-cli@latest credentials --platform android` → production → Keystore → *Set up a new keystore* → *upload*, nhập đúng alias và mật khẩu. Nếu để EAS tự tạo keystore mới thì bản EAS và bản build trên máy sẽ không cài đè lên nhau được.
+
    File `.jks` đã nằm trong `.gitignore`. Mật khẩu và alias để ngoài repo, trong `~/.gradle/gradle.properties`:
 
    ```properties
