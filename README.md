@@ -4,6 +4,24 @@
 
 Không có server. Web lưu dữ liệu ngay trong trình duyệt, app mobile lưu trong SQLite trên điện thoại, và không có gì được gửi ra ngoài. Mỗi thiết bị giữ dữ liệu riêng; chuyển qua lại bằng file sao lưu JSON.
 
+## Giao diện
+
+Ảnh chụp với dữ liệu mẫu.
+
+**Web**
+
+| Tổng quan | Giao dịch |
+|---|---|
+| ![Tổng quan trên web](docs/screenshots/web-dashboard.png) | ![Giao dịch trên web](docs/screenshots/web-transactions.png) |
+| **Thống kê** | **Ngân sách** |
+| ![Thống kê trên web](docs/screenshots/web-statistics.png) | ![Ngân sách trên web](docs/screenshots/web-budgets.png) |
+
+**Mobile (Android)**
+
+| Tổng quan | Giao dịch | Thống kê | Ngân sách |
+|---|---|---|---|
+| ![Tổng quan trên điện thoại](docs/screenshots/mobile-dashboard.png) | ![Giao dịch trên điện thoại](docs/screenshots/mobile-transactions.png) | ![Thống kê trên điện thoại](docs/screenshots/mobile-statistics.png) | ![Ngân sách trên điện thoại](docs/screenshots/mobile-budgets.png) |
+
 ## Kiến trúc
 
 ```text
