@@ -1,3 +1,4 @@
+import { fundBalanceEffects } from './lib/account-balance'
 import { computeBudgetPace, computeBudgetProgress } from './lib/budget-progress'
 import { MAX_AMOUNT, REMINDER_TYPES, TRANSACTION_TYPES } from './lib/constants'
 import type { ReminderType, TransactionType } from './lib/constants'
@@ -393,12 +394,14 @@ export function summary(data: Data, query: unknown) {
 /**
  * Income and expense of every transaction ever recorded, and the money there is now: what
  * was there to begin with (in the accounts once there are any) plus what came in, minus
- * what went out. Transfers move money between accounts and change none of this.
+ * what went out, plus what the funds added. Transfers move money between accounts and change none of this.
  */
 export function balance(data: Data) {
   const all = totals(data.transactions.filter((x) => x.deletedAt === null))
   const opening = data.accounts.reduce((sum, account) => sum + account.openingBalance, data.settings.openingBalance)
-  return { ...all, balance: opening + all.balance }
+  // Buys from before the app and realized fund gains sit in the investment accounts, outside the totals.
+  const funds = [...fundBalanceEffects(data).values()].reduce((sum, amount) => sum + amount, 0)
+  return { ...all, balance: opening + funds + all.balance }
 }
 
 /** Totals per category, largest first, with each category's share of the total. */

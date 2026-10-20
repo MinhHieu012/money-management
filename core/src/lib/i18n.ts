@@ -41,6 +41,13 @@ const vi = {
   goalHasNoAccount:
     'Mục tiêu này chưa có tài khoản, nên đóng góp không chuyển tiền từ tài khoản nào',
   contributionSourceRequired: 'Hãy chọn tài khoản nguồn của lần đóng góp',
+  fundNotFound: 'Không tìm thấy quỹ',
+  fundExists: 'Đã có quỹ với mã này',
+  fundTradeNotFound: 'Không tìm thấy lần mua bán',
+  fundNavNotFound: 'Không tìm thấy giá NAV',
+  fundAccountNotInvestment: 'Quỹ phải nằm trong một tài khoản Đầu tư',
+  fundSellAccountRequired: 'Hãy chọn tài khoản nhận tiền bán quỹ',
+  fundUnitsNegative: 'Số đơn vị quỹ đang giữ sẽ bị âm vào ngày {date}',
   transferOwnedByGoal:
     'Lần chuyển tiền này thuộc một lần đóng góp cho mục tiêu. Hãy sửa hoặc xóa lần đóng góp đó.',
   paymentQrInvalid: 'Mã QR này không phải mã chuyển khoản VietQR',
@@ -170,6 +177,13 @@ const en: Record<MessageKey, Message> = {
   goalHasNoAccount:
     'This goal has no account, so a contribution to it moves no money from one',
   contributionSourceRequired: 'Choose the account the contribution comes from',
+  fundNotFound: 'Fund not found',
+  fundExists: 'There is already a fund with this code',
+  fundTradeNotFound: 'Trade not found',
+  fundNavNotFound: 'NAV not found',
+  fundAccountNotInvestment: 'A fund must sit in an investment account',
+  fundSellAccountRequired: 'Choose the account that receives the money of the sale',
+  fundUnitsNegative: 'The units held would go below zero on {date}',
   transferOwnedByGoal:
     'This transfer belongs to a goal contribution. Change or delete that contribution instead.',
   paymentQrInvalid: 'This QR code is not a VietQR bank transfer',

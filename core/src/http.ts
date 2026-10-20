@@ -1,4 +1,5 @@
 import { DATE_RE, isRealDate, MONTH_RE, TIME_RE } from './lib/date.util'
+import { isDecimal } from './lib/money.util'
 
 // The API answers with a status code and a JSON body. This file has the error type and
 // the rules that check what a request sends.
@@ -42,6 +43,14 @@ export const int =
   (value) => {
     const n = typeof value === 'string' && /^-?\d+$/.test(value) ? Number(value) : value
     return typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max ? n : invalid()
+  }
+
+/** A number with at most `places` decimals, written with a dot. Query strings arrive as text, so digits are accepted too. */
+export const decimal =
+  (places: number, min: number, max: number): Rule<number> =>
+  (value) => {
+    const n = typeof value === 'string' && /^\d+(\.\d+)?$/.test(value) ? Number(value) : value
+    return isDecimal(n, places, min, max) ? n : invalid()
   }
 
 // Counts characters as people do: an emoji is one, not two.

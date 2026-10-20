@@ -4,6 +4,7 @@ import * as backup from './backup'
 import * as bankNotifications from './bank-notifications'
 import type { ExcelModule, FileResult } from './excel'
 import * as excel from './excel'
+import * as funds from './funds'
 import * as goals from './goals'
 import * as handlers from './handlers'
 import { paymentQrForTransfer, previewPaymentQr } from './payment-qr'
@@ -127,6 +128,17 @@ const ROUTES: Route[] = [
   write('POST', '/goals/:id/contributions', (c) => json(goals.addContribution(c.data, c.ids[0], c.body), 201)),
   write('PATCH', '/goals/:id/contributions/:id', (c) => json(goals.updateContribution(c.data, c.ids[0], c.ids[1], c.body))),
   write('DELETE', '/goals/:id/contributions/:id', (c) => (goals.removeContribution(c.data, c.ids[0], c.ids[1]), empty)),
+
+  read('/funds', (c) => json(funds.listFunds(c.data))),
+  write('POST', '/funds/navs', (c) => json(funds.saveNavs(c.data, c.body))),
+  read('/funds/:id', (c) => json(funds.findFund(c.data, c.ids[0]))),
+  write('POST', '/funds', (c) => json(funds.createFund(c.data, c.body), 201)),
+  write('PATCH', '/funds/:id', (c) => json(funds.updateFund(c.data, c.ids[0], c.body))),
+  write('DELETE', '/funds/:id', (c) => (funds.removeFund(c.data, c.ids[0]), empty)),
+  write('POST', '/funds/:id/trades', (c) => json(funds.addTrade(c.data, c.ids[0], c.body), 201)),
+  write('PATCH', '/funds/:id/trades/:id', (c) => json(funds.updateTrade(c.data, c.ids[0], c.ids[1], c.body))),
+  write('DELETE', '/funds/:id/trades/:id', (c) => (funds.removeTrade(c.data, c.ids[0], c.ids[1]), empty)),
+  write('DELETE', '/funds/:id/navs/:id', (c) => (funds.removeNav(c.data, c.ids[0], c.ids[1]), empty)),
 
   // Creating an account (the first one takes whatever balance there was) and deleting one
   // (its money goes to the default account) change no total, so they are not held to the overdraft rule.

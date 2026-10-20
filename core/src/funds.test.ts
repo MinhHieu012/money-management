@@ -172,3 +172,241 @@ describe('funds in the stored data and the backup file', () => {
     expect((await exported(api)).data.funds).toEqual([])
   })
 })
+
+// ---- The API --------------------------------------------------------------------
+
+const total = async ({ ask }: Api) => (await ask('GET', '/statistics/balance')).body.balance as number
+const october = { params: { from: '2026-10-01', to: '2026-10-31' } }
+
+/** What each account holds, by name. */
+async function balances({ ask }: Api) {
+  const accounts = (await ask('GET', '/accounts')).body as unknown as { name: string; balance: number }[]
+  return Object.fromEntries(accounts.map((a) => [a.name, a.balance]))
+}
+
+/** Ngân hàng (default, 5,000,000) and Mio (investment, empty), with VESAF in Mio. */
+async function mioWithVesaf() {
+  const api = apiOn()
+  const bank = (await api.ask('POST', '/accounts', { body: { name: 'Ngân hàng', type: 'BANK', openingBalance: 5_000_000 } })).body.id as number
+  const mio = (await api.ask('POST', '/accounts', { body: { name: 'Mio', type: 'INVESTMENT' } })).body.id as number
+  const fund = (await api.ask('POST', '/funds', { body: { code: 'VESAF', name: 'VinaCapital VESAF', accountId: mio } })).body.id as number
+  return { api, bank, mio, fund }
+}
+
+const buy = (amount: number, units: number | string, accountId: number | null, date = '2026-10-02', fee?: number) => ({
+  kind: 'BUY',
+  amount,
+  units,
+  accountId,
+  date,
+  ...(fee === undefined ? {} : { fee }),
+})
+const sell = (amount: number, units: number, accountId: number | null, date = '2026-10-10') => ({ kind: 'SELL', amount, units, accountId, date })
+
+describe('buying and selling fund units', () => {
+  it('moves the money of a buy from the source account without spending it', async () => {
+    const { api, bank, fund } = await mioWithVesaf()
+    await api.ask('POST', '/budgets', { body: { month: '2026-10', amount: 10_000_000 } })
+    const before = { total: await total(api), summary: (await api.ask('GET', '/statistics/summary', october)).body }
+
+    const answer = await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })
+    expect(answer.status).toBe(201)
+    expect(answer.body).toMatchObject({ kind: 'BUY', via: 'ACCOUNT', account: { name: 'Ngân hàng' }, matchedNav: 20_000 })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_000_000, Mio: 2_000_000 })
+    expect(await total(api)).toBe(before.total)
+    expect((await api.ask('GET', '/statistics/summary', october)).body).toEqual(before.summary)
+    expect((await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body.overall).toMatchObject({ spent: 2_000_000 })
+    expect((await api.ask('GET', `/funds/${fund}`)).body).toMatchObject({ units: 100, capital: 2_000_000, value: 2_000_000, priced: false })
+  })
+
+  it('values the units at the latest NAV and adds the gain to the total assets', async () => {
+    const { api, bank, fund } = await mioWithVesaf()
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })
+    const navs = [
+      { fundId: fund, date: '2026-10-18', nav: 21_000 },
+      { fundId: fund, date: '2026-10-19', nav: 22_000 },
+    ]
+    await api.ask('POST', '/funds/navs', { body: { navs } })
+
+    const { funds, totals } = (await api.ask('GET', '/funds')).body
+    expect(funds[0]).toMatchObject({ units: 100, capital: 2_000_000, value: 2_200_000, unrealized: 200_000, percent: 10, nav: { date: '2026-10-19', nav: 22_000 } })
+    expect(totals).toEqual({ capital: 2_000_000, value: 2_200_000, unrealized: 200_000, realized: 0, totalAssets: (await total(api)) + 200_000 })
+  })
+
+  it('takes a sale back to the receiving account and keeps its gain in the fund account', async () => {
+    const { api, bank, fund } = await mioWithVesaf()
+    await api.ask('POST', '/budgets', { body: { month: '2026-10', amount: 10_000_000 } })
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })
+    const before = await total(api)
+
+    const answer = await api.ask('POST', `/funds/${fund}/trades`, { body: sell(1_100_000, 50, bank) })
+    expect(answer.body).toMatchObject({ kind: 'SELL', realized: 100_000 })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 4_100_000, Mio: 1_000_000 })
+    expect(await total(api)).toBe(before + 100_000)
+    expect((await api.ask('GET', '/statistics/summary', october)).body).toMatchObject({ income: 0, expense: 0 })
+    expect((await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body.overall).toMatchObject({ spent: 900_000 })
+    expect((await api.ask('GET', `/funds/${fund}`)).body).toMatchObject({ units: 50, capital: 1_000_000, realized: 100_000 })
+  })
+
+  it('adds a buy from before the app to the fund account only', async () => {
+    const { api, fund } = await mioWithVesaf()
+    await api.ask('POST', '/budgets', { body: { month: '2026-10', amount: 10_000_000 } })
+    const before = await total(api)
+    const answer = await api.ask('POST', `/funds/${fund}/trades`, { body: buy(10_000_000, 600, null, '2025-06-01') })
+    expect(answer.body).toMatchObject({ via: 'OUTSIDE', account: null })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 5_000_000, Mio: 10_000_000 })
+    expect(await total(api)).toBe(before + 10_000_000)
+    expect((await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body.overall).toMatchObject({ spent: 0 })
+  })
+
+  it('pays a buy with money already in the fund account without moving any', async () => {
+    const { api, bank, mio, fund } = await mioWithVesaf()
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })
+    await api.ask('POST', `/funds/${fund}/trades`, { body: sell(1_100_000, 50, mio) })
+    const veof = (await api.ask('POST', '/funds', { body: { code: 'veof', name: 'VEOF', accountId: mio } })).body.id
+    const before = await balances(api)
+    const answer = await api.ask('POST', `/funds/${veof}/trades`, { body: buy(1_000_000, 40, mio, '2026-10-11') })
+    expect(answer.body).toMatchObject({ via: 'SELF', account: { name: 'Mio' } })
+    expect(await balances(api)).toEqual(before)
+    expect((await api.ask('GET', '/transfers')).body).toHaveLength(1)
+  })
+
+  it('refuses a change after which fewer than zero units are held', async () => {
+    const { api, bank, fund } = await mioWithVesaf()
+    const first = (await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })).body.id
+    expect((await api.ask('POST', `/funds/${fund}/trades`, { body: sell(3_000_000, 150, bank) })).status).toBe(409)
+    expect((await api.ask('POST', `/funds/${fund}/trades`, { body: sell(1_100_000, 50, bank) })).status).toBe(201)
+    expect((await api.ask('DELETE', `/funds/${fund}/trades/${first}`)).status).toBe(409)
+    expect((await api.ask('PATCH', `/funds/${fund}/trades/${first}`, { body: { date: '2026-10-20' } })).status).toBe(409)
+    expect((await api.ask('GET', `/funds/${fund}`)).body).toMatchObject({ units: 50 })
+  })
+
+  it('keeps the transfer of a trade in step with it', async () => {
+    const { api, bank, mio, fund } = await mioWithVesaf()
+    const trade = (await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })).body.id
+    const transfer = (await api.ask('GET', '/transfers')).body[0]
+    expect((await api.ask('PATCH', `/funds/${fund}/trades/${trade}`, { body: { amount: 1_500_000, units: 75 } })).status).toBe(200)
+    expect((await api.ask('GET', '/transfers')).body).toMatchObject([{ id: transfer.id, amount: 1_500_000 }])
+    expect((await api.ask('PATCH', `/funds/${fund}/trades/${trade}`, { body: { accountId: mio } })).body.via).toBe('SELF')
+    expect((await api.ask('GET', '/transfers')).body).toEqual([])
+    expect((await api.ask('PATCH', `/funds/${fund}/trades/${trade}`, { body: { accountId: bank } })).body.via).toBe('ACCOUNT')
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_500_000, Mio: 1_500_000 })
+    expect((await api.ask('DELETE', `/funds/${fund}/trades/${trade}`)).status).toBe(204)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 5_000_000, Mio: 0 })
+  })
+
+  it('refuses trades that do not add up', async () => {
+    const { api, bank, fund } = await mioWithVesaf()
+    const add = async (body: object) => (await api.ask('POST', `/funds/${fund}/trades`, { body })).status
+    expect(await add(buy(10_000, 1, bank, '2026-10-02', 20_000))).toBe(400)
+    expect(await add(buy(10_000, 0, bank))).toBe(400)
+    expect(await add(buy(10_000, 1.12345, bank))).toBe(400)
+    expect(await add(buy(10_000, '1,5', bank))).toBe(400)
+    expect(await add(buy(0, 1, bank))).toBe(400)
+    await add(buy(2_000_000, 100, null))
+    expect(await add(sell(1_000, 1, null))).toBe(400)
+    expect(await add(buy(10_000, 1.5, bank))).toBe(201)
+  })
+})
+
+describe('funds and their accounts', () => {
+  it('keeps codes unique and funds in investment accounts', async () => {
+    const { api, bank, mio } = await mioWithVesaf()
+    const create = async (code: string, accountId: number) => (await api.ask('POST', '/funds', { body: { code, name: 'Quỹ', accountId } })).status
+    expect(await create(' vesaf ', mio)).toBe(409)
+    expect(await create('VEOF', bank)).toBe(400)
+    expect(await create('VE OF', mio)).toBe(400)
+  })
+
+  it('moves a fund with its history to another investment account', async () => {
+    const { api, bank, fund } = await mioWithVesaf()
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })
+    await api.ask('POST', `/funds/${fund}/trades`, { body: sell(1_100_000, 50, bank) })
+    const other = (await api.ask('POST', '/accounts', { body: { name: 'Fmarket', type: 'INVESTMENT' } })).body.id
+
+    expect((await api.ask('PATCH', `/funds/${fund}`, { body: { accountId: other } })).status).toBe(200)
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 4_100_000, Mio: 0, Fmarket: 1_000_000 })
+    const transfers = (await api.ask('GET', '/transfers')).body as unknown as { from: { name: string }; to: { name: string } }[]
+    expect(transfers.map((x) => [x.from.name, x.to.name])).toEqual([
+      ['Fmarket', 'Ngân hàng'],
+      ['Ngân hàng', 'Fmarket'],
+    ])
+  })
+
+  it('moving a fund to the account a buy came from leaves that buy paid from money already there', async () => {
+    const { api, fund } = await mioWithVesaf()
+    const other = (await api.ask('POST', '/accounts', { body: { name: 'Fmarket', type: 'INVESTMENT', openingBalance: 3_000_000 } })).body.id
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, other) })
+    await api.ask('PATCH', `/funds/${fund}`, { body: { accountId: other } })
+    expect((await api.ask('GET', `/funds/${fund}`)).body.trades[0]).toMatchObject({ via: 'SELF' })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 5_000_000, Mio: 0, Fmarket: 3_000_000 })
+  })
+
+  it('moving a fund takes money paid from the old account out of it', async () => {
+    const { api, bank, mio, fund } = await mioWithVesaf()
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })
+    await api.ask('POST', `/funds/${fund}/trades`, { body: sell(1_100_000, 50, mio) })
+    const veof = (await api.ask('POST', '/funds', { body: { code: 'VEOF', name: 'VEOF', accountId: mio } })).body.id
+    await api.ask('POST', `/funds/${veof}/trades`, { body: buy(1_000_000, 40, mio, '2026-10-11') })
+    const other = (await api.ask('POST', '/accounts', { body: { name: 'Fmarket', type: 'INVESTMENT' } })).body.id
+
+    await api.ask('PATCH', `/funds/${veof}`, { body: { accountId: other } })
+    expect((await api.ask('GET', `/funds/${veof}`)).body.trades[0]).toMatchObject({ via: 'ACCOUNT', account: { name: 'Mio' } })
+    expect(await balances(api)).toEqual({ 'Ngân hàng': 3_000_000, Mio: 1_100_000, Fmarket: 1_000_000 })
+  })
+
+  it('refuses to move a fund when the old account would go below zero', async () => {
+    const { api, bank, mio, fund } = await mioWithVesaf()
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })
+    await api.ask('POST', `/funds/${fund}/trades`, { body: sell(1_100_000, 50, mio) })
+    await api.ask('POST', '/transfers', { body: { fromAccountId: mio, toAccountId: bank, amount: 2_000_000, date: '2026-10-12' } })
+    const other = (await api.ask('POST', '/accounts', { body: { name: 'Fmarket', type: 'INVESTMENT' } })).body.id
+    expect((await api.ask('PATCH', `/funds/${fund}`, { body: { accountId: other } })).status).toBe(409)
+    expect((await api.ask('GET', `/funds/${fund}`)).body.account).toMatchObject({ name: 'Mio' })
+  })
+
+  it('deleting a fund undoes everything it moved', async () => {
+    const { api, bank, fund } = await mioWithVesaf()
+    const before = { balances: await balances(api), total: await total(api) }
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(10_000_000, 600, null, '2025-06-01') })
+    await api.ask('POST', `/funds/${fund}/trades`, { body: sell(1_100_000, 50, bank) })
+    await api.ask('POST', '/funds/navs', { body: { navs: [{ fundId: fund, date: '2026-10-19', nav: 22_000 }] } })
+
+    expect((await api.ask('DELETE', `/funds/${fund}`)).status).toBe(204)
+    expect(await balances(api)).toEqual(before.balances)
+    expect(await total(api)).toBe(before.total)
+    expect((await api.ask('GET', '/transfers')).body).toEqual([])
+    expect(api.saved()).toMatchObject({ funds: [], fundTrades: [], fundNavs: [] })
+  })
+
+  it('refuses to delete a fund whose sale was already spent', async () => {
+    const { api, bank, fund } = await mioWithVesaf()
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(5_000_000, 100, bank) })
+    await api.ask('POST', `/funds/${fund}/trades`, { body: sell(6_000_000, 100, bank) })
+    const expense = { type: 'EXPENSE', amount: 5_500_000, categoryId: 1, paymentMethodId: 1, date: '2026-10-12' }
+    expect((await api.ask('POST', '/transactions', { body: expense })).status).toBe(201)
+    const answer = await api.ask('DELETE', `/funds/${fund}`)
+    expect(answer.status).toBe(409)
+    expect(answer.body.message).toContain('Ngân hàng')
+  })
+})
+
+describe('fund NAVs', () => {
+  it('keeps one NAV a day, a hand-entered one over a fetched one', async () => {
+    const { api, fund } = await mioWithVesaf()
+    const save = async (nav: number, source?: string) =>
+      (await api.ask('POST', '/funds/navs', { body: { navs: [{ fundId: fund, date: '2026-10-19', nav, ...(source ? { source } : {}) }] } })).body.changed
+    expect(await save(22_000.5, 'AUTO')).toBe(1)
+    expect(await save(22_000.5, 'AUTO')).toBe(0)
+    expect(await save(22_100, 'AUTO')).toBe(1)
+    expect(await save(22_200)).toBe(1)
+    expect(await save(22_300, 'AUTO')).toBe(0)
+    const { navs } = (await api.ask('GET', `/funds/${fund}`)).body
+    expect(navs).toEqual([{ id: navs[0].id, date: '2026-10-19', nav: 22_200, source: 'MANUAL' }])
+    expect((await api.ask('POST', '/funds/navs', { body: { navs: [{ fundId: fund, date: '2026-10-19', nav: 1.234 }] } })).status).toBe(400)
+    expect((await api.ask('POST', '/funds/navs', { body: { navs: [{ fundId: 99, date: '2026-10-19', nav: 1 }] } })).status).toBe(404)
+    expect((await api.ask('DELETE', `/funds/${fund}/navs/${navs[0].id}`)).status).toBe(204)
+    expect((await api.ask('GET', `/funds/${fund}`)).body).toMatchObject({ navs: [], nav: null })
+  })
+})
