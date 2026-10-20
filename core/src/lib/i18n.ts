@@ -41,6 +41,8 @@ const vi = {
   goalHasNoAccount:
     'Mục tiêu này chưa có tài khoản, nên đóng góp không chuyển tiền từ tài khoản nào',
   contributionSourceRequired: 'Hãy chọn tài khoản nguồn của lần đóng góp',
+  accountHoldsFunds: 'Tài khoản này đang chứa quỹ. Hãy chuyển hoặc xoá các quỹ đó trước.',
+  transferOwnedByFund: 'Lần chuyển tiền này thuộc một lần mua bán quỹ. Hãy sửa hoặc xoá lần mua bán đó.',
   fundNotFound: 'Không tìm thấy quỹ',
   fundExists: 'Đã có quỹ với mã này',
   fundTradeNotFound: 'Không tìm thấy lần mua bán',
@@ -177,6 +179,8 @@ const en: Record<MessageKey, Message> = {
   goalHasNoAccount:
     'This goal has no account, so a contribution to it moves no money from one',
   contributionSourceRequired: 'Choose the account the contribution comes from',
+  accountHoldsFunds: 'This account holds funds. Move or delete those funds first.',
+  transferOwnedByFund: 'This transfer belongs to a fund trade. Change or delete that trade instead.',
   fundNotFound: 'Fund not found',
   fundExists: 'There is already a fund with this code',
   fundTradeNotFound: 'Trade not found',

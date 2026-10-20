@@ -428,6 +428,7 @@ describe('transfers between accounts', () => {
       date: '2026-10-05',
       note: 'Rút tiền',
       goal: null,
+      fund: null,
     })
     expect(await balances(api)).toEqual({ 'Ngân hàng': 2_900_000, Ví: 1_300_000 })
     expect([await total(api), (await api.ask('GET', '/statistics/summary', october)).body, (await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body]).toEqual(before)

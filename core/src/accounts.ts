@@ -124,6 +124,8 @@ export function updateAccount(data: Data, accountId: number, body: unknown) {
   checkCategory(data, input.categoryId)
   // The default is given up only by handing it to another account.
   if (input.isDefault === false && account.isDefault) throw fail(400, t('accountDefaultRequired'))
+  // A fund sits in an investment account, and its trades count in the budgets as money put aside.
+  if (input.type != null && input.type !== 'INVESTMENT' && holdsFunds(data, accountId)) throw fail(409, t('accountHoldsFunds'))
   Object.assign(account, {
     name: input.name ?? account.name,
     type: input.type ?? account.type,
@@ -143,6 +145,7 @@ export function updateAccount(data: Data, accountId: number, body: unknown) {
 export function removeAccount(data: Data, accountId: number) {
   const account = accountById(data, accountId)
   const heir = account.isDefault ? undefined : defaultAccount(data)
+  if (holdsFunds(data, accountId)) throw fail(409, t('accountHoldsFunds'))
   if (account.isDefault && data.accounts.length > 1) throw fail(409, t('accountDefaultInUse'))
 
   data.accounts = data.accounts.filter((a) => a.id !== accountId)
@@ -152,6 +155,7 @@ export function removeAccount(data: Data, accountId: number) {
 
   for (const transaction of data.transactions) transaction.accountId = moved(transaction.accountId)
   for (const goal of data.goals) goal.accountId = moved(goal.accountId)
+  for (const reminder of data.reminders) reminder.accountId = moved(reminder.accountId)
   // A transfer needs two different accounts: one that would now go from the heir to itself is dropped.
   const kept: TransferRow[] = []
   for (const transfer of data.transfers) {
@@ -164,7 +168,13 @@ export function removeAccount(data: Data, accountId: number) {
   for (const contribution of data.goalContributions) {
     if (contribution.transferId !== null && !left.has(contribution.transferId)) contribution.transferId = null
   }
+  // A fund trade whose transfer went from the heir to itself was paid with money already in the fund's account.
+  for (const trade of data.fundTrades) {
+    if (trade.transferId !== null && !left.has(trade.transferId)) Object.assign(trade, { transferId: null, via: 'SELF' })
+  }
 }
+
+const holdsFunds = (data: Data, accountId: number) => data.funds.some((f) => f.accountId === accountId)
 
 // ---- Transfers ------------------------------------------------------------------
 
@@ -172,6 +182,8 @@ function transferDto(data: Data, transfer: TransferRow) {
   const account = (accountId: number) => accountRef(accountById(data, accountId))
   const contribution = data.goalContributions.find((c) => c.transferId === transfer.id)
   const goal = contribution && data.goals.find((g) => g.id === contribution.goalId)
+  const trade = data.fundTrades.find((x) => x.transferId === transfer.id)
+  const fund = trade && data.funds.find((f) => f.id === trade.fundId)
   return {
     id: transfer.id,
     from: account(transfer.fromAccountId),
@@ -181,6 +193,8 @@ function transferDto(data: Data, transfer: TransferRow) {
     note: transfer.note,
     /** The goal whose contribution made this transfer; such a transfer is changed through the contribution. */
     goal: goal ? { id: goal.id, name: goal.name } : null,
+    /** The fund whose buy or sell made this transfer; such a transfer is changed through the trade. */
+    fund: fund && trade ? { id: fund.id, code: fund.code, kind: trade.kind } : null,
   }
 }
 
@@ -190,9 +204,10 @@ function transferById(data: Data, transferId: number): TransferRow {
   return transfer
 }
 
-/** A transfer a goal contribution made is changed through that contribution, so the two never disagree. */
+/** A transfer a goal contribution or a fund trade made is changed through it, so the two never disagree. */
 function assertOwnsItself(data: Data, transferId: number) {
   if (data.goalContributions.some((c) => c.transferId === transferId)) throw fail(409, t('transferOwnedByGoal'))
+  if (data.fundTrades.some((x) => x.transferId === transferId)) throw fail(409, t('transferOwnedByFund'))
 }
 
 function checkEnds(data: Data, fromAccountId: number, toAccountId: number) {

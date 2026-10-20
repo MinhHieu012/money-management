@@ -392,6 +392,52 @@ describe('funds and their accounts', () => {
   })
 })
 
+describe('accounts that hold funds', () => {
+  it('a buy from a deleted account comes from the default instead', async () => {
+    const { api, fund } = await mioWithVesaf()
+    const wallet = (await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'E_WALLET', openingBalance: 3_000_000 } })).body.id
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, wallet) })
+    const before = await total(api)
+    expect((await api.ask('DELETE', `/accounts/${wallet}`)).status).toBe(204)
+    expect((await api.ask('GET', `/funds/${fund}`)).body.trades[0]).toMatchObject({ via: 'ACCOUNT', account: { name: 'Ngân hàng' } })
+    expect(await total(api)).toBe(before)
+  })
+
+  it('a buy from a deleted account, when the fund account is the default, was paid from money already there', async () => {
+    const { api, bank, mio, fund } = await mioWithVesaf()
+    await api.ask('PATCH', `/accounts/${mio}`, { body: { isDefault: true } })
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })
+    const before = await total(api)
+    expect((await api.ask('DELETE', `/accounts/${bank}`)).status).toBe(204)
+    expect((await api.ask('GET', `/funds/${fund}`)).body.trades[0]).toMatchObject({ via: 'SELF' })
+    expect(await total(api)).toBe(before)
+    expect(await balances(api)).toEqual({ Mio: before })
+  })
+
+  it('refuses to delete an account that holds funds, or to make it anything but an investment', async () => {
+    const { api, mio } = await mioWithVesaf()
+    expect((await api.ask('DELETE', `/accounts/${mio}`)).status).toBe(409)
+    expect((await api.ask('PATCH', `/accounts/${mio}`, { body: { type: 'SAVINGS' } })).status).toBe(409)
+    expect((await api.ask('PATCH', `/accounts/${mio}`, { body: { name: 'VinaCapital Mio' } })).status).toBe(200)
+  })
+
+  it('names the fund trade a transfer belongs to and changes it only through the trade', async () => {
+    const { api, bank, fund } = await mioWithVesaf()
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank) })
+    await api.ask('POST', '/transfers', { body: { fromAccountId: bank, toAccountId: (await mioId(api)), amount: 1_000, date: '2026-10-03' } })
+    const [own, owned] = (await api.ask('GET', '/transfers')).body as unknown as { id: number; fund: unknown }[]
+    expect(own.fund).toBeNull()
+    expect(owned.fund).toEqual({ id: fund, code: 'VESAF', kind: 'BUY' })
+    expect((await api.ask('PATCH', `/transfers/${owned.id}`, { body: { amount: 5 } })).status).toBe(409)
+    expect((await api.ask('DELETE', `/transfers/${owned.id}`)).status).toBe(409)
+  })
+})
+
+async function mioId({ ask }: Api) {
+  const accounts = (await ask('GET', '/accounts')).body as unknown as { id: number; name: string }[]
+  return accounts.find((a) => a.name === 'Mio')!.id
+}
+
 describe('fund NAVs', () => {
   it('keeps one NAV a day, a hand-entered one over a fetched one', async () => {
     const { api, fund } = await mioWithVesaf()
