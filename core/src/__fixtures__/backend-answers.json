@@ -16586,7 +16586,7 @@
   "filename": "money-management-backup-<today>-<time>.json",
   "content": {
    "format": "money-management-backup",
-   "version": 5,
+   "version": 6,
    "data": {
     "settings": {
      "currency": "VND",
@@ -17095,7 +17095,9 @@
       "amount": null,
       "dayOfMonth": null,
       "categoryId": null,
-      "enabled": true
+      "enabled": true,
+      "fundId": null,
+      "accountId": null
      },
      {
       "id": 2,
@@ -17105,7 +17107,9 @@
       "amount": null,
       "dayOfMonth": null,
       "categoryId": null,
-      "enabled": true
+      "enabled": true,
+      "fundId": null,
+      "accountId": null
      },
      {
       "id": 3,
@@ -17115,7 +17119,9 @@
       "amount": 250000,
       "dayOfMonth": 15,
       "categoryId": null,
-      "enabled": true
+      "enabled": true,
+      "fundId": null,
+      "accountId": null
      },
      {
       "id": 4,
@@ -17125,7 +17131,9 @@
       "amount": 600000,
       "dayOfMonth": 12,
       "categoryId": null,
-      "enabled": true
+      "enabled": true,
+      "fundId": null,
+      "accountId": null
      },
      {
       "id": 6,
@@ -17135,13 +17143,18 @@
       "amount": 400000,
       "dayOfMonth": 20,
       "categoryId": null,
-      "enabled": true
+      "enabled": true,
+      "fundId": null,
+      "accountId": null
      }
     ],
     "goals": [],
     "goalContributions": [],
     "accounts": [],
     "transfers": [],
+    "funds": [],
+    "fundTrades": [],
+    "fundNavs": [],
     "notificationDismissals": [
      {
       "key": "budget:1:80"
@@ -17155,7 +17168,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 5,
+   "version": 6,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -17219,6 +17232,27 @@
      "skip": 0,
      "conflicts": 0,
      "remove": 0
+    },
+    "funds": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundTrades": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundNavs": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
     }
    }
   }
@@ -17228,7 +17262,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 5,
+   "version": 6,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -17287,6 +17321,27 @@
      "remove": 0
     },
     "transfers": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "funds": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundTrades": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundNavs": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -17421,7 +17476,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 5. Hãy cập nhật ứng dụng rồi thử lại."
+    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 6. Hãy cập nhật ứng dụng rồi thử lại."
    ]
   }
  },
@@ -17432,7 +17487,7 @@
    "statusCode": 400,
    "message": "The backup is not valid. Your current data was not changed.",
    "errors": [
-    "The backup is version 99; this app supports up to version 5. Update the app and try again."
+    "The backup is version 99; this app supports up to version 6. Update the app and try again."
    ]
   }
  },
@@ -17443,7 +17498,7 @@
    "statusCode": 400,
    "message": "Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.",
    "errors": [
-    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 5. Hãy cập nhật ứng dụng rồi thử lại."
+    "Bản sao lưu thuộc phiên bản 99, ứng dụng này chỉ hỗ trợ đến phiên bản 6. Hãy cập nhật ứng dụng rồi thử lại."
    ]
   }
  },
@@ -19084,7 +19139,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 5,
+   "version": 6,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -19143,6 +19198,27 @@
      "remove": 0
     },
     "transfers": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "funds": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundTrades": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundNavs": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -19157,7 +19233,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 5,
+   "version": 6,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -19216,6 +19292,27 @@
      "remove": 0
     },
     "transfers": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "funds": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundTrades": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundNavs": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -20187,7 +20284,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 5,
+   "version": 6,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -20246,6 +20343,27 @@
      "remove": 0
     },
     "transfers": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "funds": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundTrades": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundNavs": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -21217,7 +21335,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 5,
+   "version": 6,
    "counts": {
     "categories": {
      "inFile": 17,
@@ -21276,6 +21394,27 @@
      "remove": 0
     },
     "transfers": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "funds": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundTrades": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundNavs": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -21290,7 +21429,7 @@
   "status": 200,
   "body": {
    "mode": "merge",
-   "version": 5,
+   "version": 6,
    "counts": {
     "categories": {
      "inFile": 17,
@@ -21349,6 +21488,27 @@
      "remove": 0
     },
     "transfers": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "funds": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundTrades": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundNavs": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -22389,7 +22549,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 5,
+   "version": 6,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -22448,6 +22608,27 @@
      "remove": 0
     },
     "transfers": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "funds": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundTrades": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundNavs": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -22462,7 +22643,7 @@
   "status": 200,
   "body": {
    "mode": "replace",
-   "version": 5,
+   "version": 6,
    "counts": {
     "categories": {
      "inFile": 16,
@@ -22521,6 +22702,27 @@
      "remove": 0
     },
     "transfers": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "funds": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundTrades": {
+     "inFile": 0,
+     "add": 0,
+     "skip": 0,
+     "conflicts": 0,
+     "remove": 0
+    },
+    "fundNavs": {
      "inFile": 0,
      "add": 0,
      "skip": 0,
@@ -23465,7 +23667,7 @@
   "filename": "money-management-backup-<today>-<time>.json",
   "content": {
    "format": "money-management-backup",
-   "version": 5,
+   "version": 6,
    "data": {
     "settings": {
      "currency": "VND",
@@ -23974,7 +24176,9 @@
       "amount": null,
       "dayOfMonth": null,
       "categoryId": null,
-      "enabled": true
+      "enabled": true,
+      "fundId": null,
+      "accountId": null
      },
      {
       "id": 2,
@@ -23984,7 +24188,9 @@
       "amount": null,
       "dayOfMonth": null,
       "categoryId": null,
-      "enabled": true
+      "enabled": true,
+      "fundId": null,
+      "accountId": null
      },
      {
       "id": 3,
@@ -23994,7 +24200,9 @@
       "amount": 250000,
       "dayOfMonth": 15,
       "categoryId": null,
-      "enabled": true
+      "enabled": true,
+      "fundId": null,
+      "accountId": null
      },
      {
       "id": 4,
@@ -24004,7 +24212,9 @@
       "amount": 600000,
       "dayOfMonth": 12,
       "categoryId": null,
-      "enabled": true
+      "enabled": true,
+      "fundId": null,
+      "accountId": null
      },
      {
       "id": 6,
@@ -24014,13 +24224,18 @@
       "amount": 400000,
       "dayOfMonth": 20,
       "categoryId": null,
-      "enabled": true
+      "enabled": true,
+      "fundId": null,
+      "accountId": null
      }
     ],
     "goals": [],
     "goalContributions": [],
     "accounts": [],
     "transfers": [],
+    "funds": [],
+    "fundTrades": [],
+    "fundNavs": [],
     "notificationDismissals": [
      {
       "key": "budget:1:80"

@@ -14,7 +14,7 @@ import { formatNumber } from '../lib/money'
 import { plain } from '../lib/text'
 import { useTheme } from '../lib/theme'
 
-const RESTORE_ENTITIES: readonly RestoreEntity[] = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders', 'goals', 'goalContributions', 'accounts', 'transfers']
+const RESTORE_ENTITIES: readonly RestoreEntity[] = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders', 'goals', 'goalContributions', 'accounts', 'transfers', 'funds', 'fundTrades', 'fundNavs']
 /** How many refused rows the preview lists; the error file has all of them. */
 const ISSUES_SHOWN = 5
 

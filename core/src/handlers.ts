@@ -597,13 +597,13 @@ interface ReminderValues {
 function normalizeReminder(data: Data, type: ReminderType, fields: ReminderValues) {
   if (type === 'DAILY') {
     if (!fields.time) throw fail(400, t('reminderDailyNeedsTime'))
-    return { time: fields.time, amount: null, dayOfMonth: null, categoryId: null }
+    return { time: fields.time, amount: null, dayOfMonth: null, categoryId: null, fundId: null, accountId: null }
   }
   if (!fields.amount || !fields.dayOfMonth) throw fail(400, t('reminderRecurringNeedsFields'))
   if (fields.categoryId != null && !data.categories.some((c) => c.id === fields.categoryId && c.type === 'EXPENSE')) {
     throw fail(400, t('expenseCategoryMissing'))
   }
-  return { time: null, amount: fields.amount, dayOfMonth: fields.dayOfMonth, categoryId: fields.categoryId ?? null }
+  return { time: null, amount: fields.amount, dayOfMonth: fields.dayOfMonth, categoryId: fields.categoryId ?? null, fundId: null, accountId: null }
 }
 
 export const listReminders = (data: Data) => data.reminders.map((reminder) => reminderDto(data, reminder))

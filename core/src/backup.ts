@@ -6,6 +6,9 @@ import type {
   BackupBudget,
   BackupCategory,
   BackupData,
+  BackupFund,
+  BackupFundNav,
+  BackupFundTrade,
   BackupGoal,
   BackupGoalContribution,
   BackupPaymentMethod,
@@ -51,12 +54,16 @@ interface Plan {
   goalContributions: BackupGoalContribution[]
   accounts: BackupAccount[]
   transfers: BackupTransfer[]
+  funds: BackupFund[]
+  fundTrades: BackupFundTrade[]
+  fundNavs: BackupFundNav[]
   /** Backup id -> id here. Filled for existing records, then for created ones. */
   categoryIds: Map<number, number>
   methodIds: Map<number, number>
   goalIds: Map<number, number>
   accountIds: Map<number, number>
   transferIds: Map<number, number>
+  fundIds: Map<number, number>
 }
 
 const live = (data: Data) => data.transactions.filter((x) => x.deletedAt === null)
@@ -81,6 +88,9 @@ export function exportBackup(data: Data): Backup {
       goalContributions: data.goalContributions,
       accounts: data.accounts,
       transfers: data.transfers,
+      funds: data.funds,
+      fundTrades: data.fundTrades,
+      fundNavs: data.fundNavs,
       notificationDismissals: data.dismissals,
     },
   }
@@ -130,20 +140,13 @@ function planReplace(data: Data, file: BackupData): Plan {
     goalContributions: data.goalContributions.length,
     accounts: data.accounts.length,
     transfers: data.transfers.length,
+    funds: data.funds.length,
+    fundTrades: data.fundTrades.length,
+    fundNavs: data.fundNavs.length,
   }
   const count = (entity: Collection): Count => ({ inFile: file[entity].length, add: file[entity].length, skip: 0, conflicts: 0, remove: current[entity] })
   return {
-    counts: {
-      categories: count('categories'),
-      paymentMethods: count('paymentMethods'),
-      transactions: count('transactions'),
-      budgets: count('budgets'),
-      reminders: count('reminders'),
-      goals: count('goals'),
-      goalContributions: count('goalContributions'),
-      accounts: count('accounts'),
-      transfers: count('transfers'),
-    },
+    counts: Object.fromEntries(COLLECTIONS.map((entity) => [entity, count(entity)])) as Record<Collection, Count>,
     categories: file.categories,
     paymentMethods: file.paymentMethods,
     transactions: file.transactions,
@@ -153,11 +156,15 @@ function planReplace(data: Data, file: BackupData): Plan {
     goalContributions: file.goalContributions,
     accounts: file.accounts,
     transfers: file.transfers,
+    funds: file.funds,
+    fundTrades: file.fundTrades,
+    fundNavs: file.fundNavs,
     categoryIds: new Map(),
     methodIds: new Map(),
     goalIds: new Map(),
     accountIds: new Map(),
     transferIds: new Map(),
+    fundIds: new Map(),
   }
 }
 
@@ -190,8 +197,10 @@ function tallyOf(keys: string[]): Map<string, number> {
  *   (the one here is kept, and counted as a conflict when its details differ);
  * - transaction, reminder, goal contribution and transfer: every field equal. Equal records are matched one to one, so
  *   two identical purchases in the file stay two, and merging the same file again adds nothing.
+ * A file with funds is refused: no screen merges, so funds were never given a "same" rule.
  */
 function planMerge(data: Data, file: BackupData): Plan {
+  if (file.funds.length > 0) throw fail(400, t('backupMergeFunds'))
   const plan: Plan = {
     counts: Object.fromEntries(COLLECTIONS.map((entity) => [entity, { inFile: file[entity].length, add: 0, skip: 0, conflicts: 0, remove: 0 }])) as Record<Collection, Count>,
     categories: [],
@@ -203,11 +212,15 @@ function planMerge(data: Data, file: BackupData): Plan {
     goalContributions: [],
     accounts: [],
     transfers: [],
+    funds: [],
+    fundTrades: [],
+    fundNavs: [],
     categoryIds: new Map(),
     methodIds: new Map(),
     goalIds: new Map(),
     accountIds: new Map(),
     transferIds: new Map(),
+    fundIds: new Map(),
   }
   const settle = (entity: Collection, exists: boolean, differs = false) => {
     plan.counts[entity][exists ? 'skip' : 'add'] += 1
@@ -323,6 +336,9 @@ function apply(data: Data, file: BackupData, mode: RestoreMode, plan: Plan) {
     data.goalContributions = []
     data.accounts = []
     data.transfers = []
+    data.funds = []
+    data.fundTrades = []
+    data.fundNavs = []
     data.dismissals = file.notificationDismissals.map((d) => ({ key: d.key, createdAt: d.createdAt }))
     data.settings = {
       currency: file.settings.currency,
@@ -375,13 +391,35 @@ function apply(data: Data, file: BackupData, mode: RestoreMode, plan: Plan) {
   for (const budget of plan.budgets) {
     data.budgets.push({ ...budget, id: idFor('budgets', budget.id), categoryId: categoryId(budget.categoryId) })
   }
-  for (const reminder of plan.reminders) {
-    data.reminders.push({ ...reminder, id: idFor('reminders', reminder.id), categoryId: categoryId(reminder.categoryId) })
-  }
   for (const transfer of plan.transfers) {
     const id = idFor('transfers', transfer.id)
     data.transfers.push({ ...transfer, id, fromAccountId: mapped(plan.accountIds, transfer.fromAccountId), toAccountId: mapped(plan.accountIds, transfer.toAccountId) })
     plan.transferIds.set(transfer.id, id)
+  }
+  for (const fund of plan.funds) {
+    const id = idFor('funds', fund.id)
+    data.funds.push({ ...fund, id, accountId: mapped(plan.accountIds, fund.accountId) })
+    plan.fundIds.set(fund.id, id)
+  }
+  for (const trade of plan.fundTrades) {
+    data.fundTrades.push({
+      ...trade,
+      id: idFor('fundTrades', trade.id),
+      fundId: mapped(plan.fundIds, trade.fundId),
+      transferId: trade.transferId === null ? null : mapped(plan.transferIds, trade.transferId),
+    })
+  }
+  for (const nav of plan.fundNavs) {
+    data.fundNavs.push({ ...nav, id: idFor('fundNavs', nav.id), fundId: mapped(plan.fundIds, nav.fundId) })
+  }
+  for (const reminder of plan.reminders) {
+    data.reminders.push({
+      ...reminder,
+      id: idFor('reminders', reminder.id),
+      categoryId: categoryId(reminder.categoryId),
+      fundId: reminder.fundId === null ? null : mapped(plan.fundIds, reminder.fundId),
+      accountId: reminder.accountId === null ? null : mapped(plan.accountIds, reminder.accountId),
+    })
   }
   for (const goal of plan.goals) {
     const id = idFor('goals', goal.id)
@@ -424,7 +462,8 @@ export function restore(data: Data, query: unknown, file: Uint8Array | undefined
     const plan = planOf(data, backup.data, mode)
     apply(data, backup.data, mode, plan)
     return report(backup, mode, plan)
-  } catch {
+  } catch (error) {
+    if (error instanceof HttpError) throw error
     throw fail(500, t('restoreFailed'))
   }
 }

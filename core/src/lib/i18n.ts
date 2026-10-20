@@ -120,6 +120,11 @@ const vi = {
   backupAccountRequired: 'transactions id {id}: thiếu tài khoản',
   backupTransferSameAccount:
     'transfers id {id}: tài khoản nguồn và tài khoản đích trùng nhau',
+  backupFundAccount: 'funds id {id}: tài khoản chứa quỹ phải là tài khoản Đầu tư',
+  backupFundTrade:
+    'fundTrades id {id}: cách trả tiền không khớp với lần chuyển tiền đi kèm',
+  backupFundUnits: 'funds id {id}: số đơn vị bị âm vào ngày {date}',
+  backupMergeFunds: 'Không gộp được bản sao lưu có quỹ. Hãy khôi phục thay thế.',
   backupTooManyRecords: 'Bản sao lưu có quá nhiều bản ghi (tối đa {max})',
   backupMoreErrors: '… và {count} lỗi khác',
   backupInvalid:
@@ -243,6 +248,11 @@ const en: Record<MessageKey, Message> = {
   backupAccountRequired: 'transactions id {id}: the account is missing',
   backupTransferSameAccount:
     'transfers id {id}: the two accounts are the same',
+  backupFundAccount: 'funds id {id}: the fund must sit in an investment account',
+  backupFundTrade:
+    'fundTrades id {id}: how the money moved does not match its transfer',
+  backupFundUnits: 'funds id {id}: the units held go below zero on {date}',
+  backupMergeFunds: 'A backup with funds cannot be merged. Restore it in place instead.',
   backupTooManyRecords: 'The backup has too many records (at most {max})',
   backupMoreErrors: '… and {count} more errors',
   backupInvalid: 'The backup is not valid. Your current data was not changed.',

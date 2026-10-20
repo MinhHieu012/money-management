@@ -1,8 +1,31 @@
 export const TRANSACTION_TYPES = ['EXPENSE', 'INCOME'] as const;
 export type TransactionType = (typeof TRANSACTION_TYPES)[number];
 
-export const REMINDER_TYPES = ['DAILY', 'RECURRING_PAYMENT'] as const;
+export const REMINDER_TYPES = [
+  'DAILY',
+  'RECURRING_PAYMENT',
+  'FUND_PURCHASE',
+] as const;
 export type ReminderType = (typeof REMINDER_TYPES)[number];
+
+export const FUND_TRADE_KINDS = ['BUY', 'SELL'] as const;
+export type FundTradeKind = (typeof FUND_TRADE_KINDS)[number];
+
+/**
+ * Where the money of a fund trade comes from or goes to: another account (through
+ * a transfer the trade owns), the fund's own investment account, or, for a buy
+ * from before the app was used, outside the app.
+ */
+export const FUND_TRADE_VIA = ['ACCOUNT', 'SELF', 'OUTSIDE'] as const;
+export type FundTradeVia = (typeof FUND_TRADE_VIA)[number];
+
+export const NAV_SOURCES = ['AUTO', 'MANUAL'] as const;
+export type NavSource = (typeof NAV_SOURCES)[number];
+
+/** Fund units carry up to this many decimals, a NAV up to two. */
+export const UNIT_DECIMALS = 4;
+export const NAV_DECIMALS = 2;
+export const MAX_UNITS = 999_999_999;
 
 export const ACCOUNT_TYPES = [
   'CASH',

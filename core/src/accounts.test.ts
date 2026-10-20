@@ -89,7 +89,7 @@ describe('accounts in the stored data and the backup file', () => {
     expect(data.goals[0].accountId).toBeNull()
     expect(data.goalContributions[0].transferId).toBeNull()
     await api.ask('PATCH', '/settings', { body: { budgetThresholds: [50] } })
-    expect(api.saved()).toMatchObject({ schema: 5, accounts: [], transfers: [], nextId: { accounts: 1, transfers: 1 } })
+    expect(api.saved()).toMatchObject({ schema: 6, accounts: [], transfers: [], nextId: { accounts: 1, transfers: 1 } })
   })
 
   it('replace brings accounts, transfers and what points at them, with their ids', async () => {
@@ -102,7 +102,7 @@ describe('accounts in the stored data and the backup file', () => {
     expect((await restore(api, await fileWith(records), 'replace')).status).toBe(200)
 
     const backup = await exported(api)
-    expect(backup.version).toBe(5)
+    expect(backup.version).toBe(6)
     expect(backup.data).toMatchObject(records)
     expect(api.saved()?.nextId).toMatchObject({ accounts: 8, transfers: 6 })
   })
@@ -224,7 +224,7 @@ describe('accounts in the stored data and the backup file', () => {
         goals: [{ id: 1, name: 'Du lịch', targetAmount: 1000, deadline: '2027-01-01', accountId: 7, ...stamps }],
         goalContributions: [1, 2].map((id) => ({ id, goalId: 1, amount: 100, date: '2026-10-02', note: null, transferId: 5, ...stamps })),
       }),
-      await fileWith({}, (backup) => (backup.version = 6)),
+      await fileWith({}, (backup) => (backup.version = 7)),
     ]
     for (const [index, file] of refused.entries()) {
       const answer = await restore(api, file, 'replace')
