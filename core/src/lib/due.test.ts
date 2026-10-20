@@ -80,6 +80,47 @@ describe('reminderNotifications', () => {
       severity: 'warning',
     });
   });
+
+  it('raises a fund buy until a buy is recorded once it started showing', () => {
+    const vesaf: ReminderInput = {
+      id: 4,
+      type: 'FUND_PURCHASE',
+      title: 'Mua VESAF',
+      time: null,
+      amount: 2_000_000,
+      dayOfMonth: 5,
+      categoryId: null,
+      fundId: 7,
+      accountId: 3,
+    };
+    const on = (date: string, lastBuy: string | null) => ({
+      ...at(date),
+      lastBuyOf: (fundId: number) => (fundId === 7 ? lastBuy : null),
+    });
+    expect(reminderNotifications([vesaf], on('2026-10-03', null))).toEqual([
+      {
+        key: 'fundbuy:4:2026-10',
+        type: 'FUND_PURCHASE',
+        severity: 'info',
+        title: 'Mua VESAF',
+        message: '2.000.000đ đến hạn sau 2 ngày.',
+        data: {
+          reminderId: 4,
+          fundId: 7,
+          amount: 2_000_000,
+          accountId: 3,
+          dueDate: '2026-10-05',
+        },
+      },
+    ]);
+    expect(reminderNotifications([vesaf], on('2026-10-01', null))).toEqual([]);
+    expect(
+      reminderNotifications([vesaf], on('2026-10-06', '2026-10-01')),
+    ).toHaveLength(1);
+    expect(
+      reminderNotifications([vesaf], on('2026-10-06', '2026-10-02')),
+    ).toEqual([]);
+  });
 });
 
 describe('budgetNotifications', () => {

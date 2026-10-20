@@ -577,6 +577,8 @@ function reminderDto(data: Data, reminder: ReminderRow) {
     dayOfMonth: reminder.dayOfMonth,
     category: category ? categoryRef(category) : null,
     enabled: reminder.enabled,
+    // Only a fund buy names a fund, so the other reminders answer as they did before funds.
+    ...(reminder.type === 'FUND_PURCHASE' ? { fundId: reminder.fundId, accountId: reminder.accountId } : {}),
   }
 }
 
@@ -587,6 +589,8 @@ const reminderFields = {
   dayOfMonth: optional(int(1, 31)),
   categoryId: optional(id),
   enabled: optional(bool),
+  fundId: optional(id),
+  accountId: optional(id),
 }
 
 interface ReminderValues {
@@ -594,10 +598,21 @@ interface ReminderValues {
   amount?: number | null
   dayOfMonth?: number | null
   categoryId?: number | null
+  fundId?: number | null
+  accountId?: number | null
 }
 
 /** Checks the fields each reminder type requires and drops the ones it does not use. */
-function normalizeReminder(data: Data, type: ReminderType, fields: ReminderValues) {
+function normalizeReminder(data: Data, type: ReminderType, fields: ReminderValues, reminderId?: number) {
+  if (type === 'FUND_PURCHASE') {
+    if (!fields.amount || !fields.dayOfMonth || fields.fundId == null || fields.categoryId != null) throw fail(400, t('reminderRecurringNeedsFields'))
+    if (!data.funds.some((f) => f.id === fields.fundId)) throw fail(404, t('fundNotFound'))
+    // One monthly buy per fund: it is what the fund page shows and edits.
+    if (data.reminders.some((r) => r.fundId === fields.fundId && r.id !== reminderId)) throw fail(409, t('fundReminderExists'))
+    const accountId = fields.accountId == null ? null : accountFor(data, fields.accountId)
+    return { time: null, amount: fields.amount, dayOfMonth: fields.dayOfMonth, categoryId: null, fundId: fields.fundId, accountId }
+  }
+  if (fields.fundId != null || fields.accountId != null) throw fail(400, t('reminderRecurringNeedsFields'))
   if (type === 'DAILY') {
     if (!fields.time) throw fail(400, t('reminderDailyNeedsTime'))
     return { time: fields.time, amount: null, dayOfMonth: null, categoryId: null, fundId: null, accountId: null }
@@ -637,7 +652,9 @@ export function updateReminder(data: Data, reminderId: number, body: unknown) {
     amount: kept('amount'),
     dayOfMonth: kept('dayOfMonth'),
     categoryId: kept('categoryId'),
-  })
+    fundId: kept('fundId'),
+    accountId: kept('accountId'),
+  }, reminderId)
   Object.assign(current, values, { title: input.title ?? current.title, enabled: input.enabled ?? current.enabled, updatedAt: now() })
   return reminderDto(data, current)
 }
@@ -660,7 +677,15 @@ export function listNotifications(data: Data, query: unknown) {
     ...budgetNotifications([...(budgets.overall ? [budgets.overall] : []), ...budgets.categories]),
     ...reminderNotifications(
       data.reminders.filter((r) => r.enabled),
-      { date, time: input.time ?? localTime(), hasTransactionToday: data.transactions.some((x) => x.deletedAt === null && x.date === date) },
+      {
+        date,
+        time: input.time ?? localTime(),
+        hasTransactionToday: data.transactions.some((x) => x.deletedAt === null && x.date === date),
+        lastBuyOf: (fundId) =>
+          data.fundTrades
+            .filter((x) => x.fundId === fundId && x.kind === 'BUY')
+            .reduce<string | null>((last, x) => (last === null || x.date > last ? x.date : last), null),
+      },
     ),
   ].filter((notification) => !dismissed.has(notification.key))
 }

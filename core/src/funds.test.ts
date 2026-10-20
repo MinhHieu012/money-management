@@ -433,6 +433,65 @@ describe('accounts that hold funds', () => {
   })
 })
 
+describe('fund buy reminders', () => {
+  const reminder = (fundId: number, accountId: number | null, extra: object = {}) => ({
+    type: 'FUND_PURCHASE',
+    title: 'Mua VESAF',
+    fundId,
+    accountId,
+    amount: 2_000_000,
+    dayOfMonth: 5,
+    ...extra,
+  })
+  const notifications = async ({ ask }: Api, date: string) =>
+    ((await ask('GET', '/notifications', { params: { date, time: '12:00' } })).body as unknown as { type: string; data: object }[]).filter(
+      (n) => n.type === 'FUND_PURCHASE',
+    )
+
+  it('shows a monthly buy with what the buy form needs, until the buy is recorded', async () => {
+    const { api, bank, fund } = await mioWithVesaf()
+    const created = await api.ask('POST', '/reminders', { body: reminder(fund, bank) })
+    expect(created.status).toBe(201)
+    expect(created.body).toMatchObject({ type: 'FUND_PURCHASE', fundId: fund, accountId: bank, amount: 2_000_000, dayOfMonth: 5 })
+
+    expect(await notifications(api, '2026-10-03')).toEqual([
+      expect.objectContaining({ data: { reminderId: created.body.id, fundId: fund, amount: 2_000_000, accountId: bank, dueDate: '2026-10-05' } }),
+    ])
+    await api.ask('POST', `/funds/${fund}/trades`, { body: buy(2_000_000, 100, bank, '2026-10-03') })
+    expect(await notifications(api, '2026-10-03')).toEqual([])
+  })
+
+  it('keeps the other reminders as they were', async () => {
+    const { api } = await mioWithVesaf()
+    const [daily] = (await api.ask('GET', '/reminders')).body as unknown as object[]
+    expect(daily).not.toHaveProperty('fundId')
+    expect(daily).not.toHaveProperty('accountId')
+  })
+
+  it('refuses a buy reminder without its fund, with a category, or a second one for the same fund', async () => {
+    const { api, bank, fund } = await mioWithVesaf()
+    const create = async (body: object) => (await api.ask('POST', '/reminders', { body })).status
+    expect(await create(reminder(99, bank))).toBe(404)
+    expect(await create({ ...reminder(fund, bank), fundId: undefined })).toBe(400)
+    expect(await create(reminder(fund, bank, { categoryId: 1 }))).toBe(400)
+    expect(await create(reminder(fund, 99))).toBe(400)
+    expect(await create({ type: 'RECURRING_PAYMENT', title: 'Tiền nhà', amount: 1, dayOfMonth: 1, fundId: fund })).toBe(400)
+    expect(await create(reminder(fund, bank))).toBe(201)
+    expect(await create(reminder(fund, null))).toBe(409)
+  })
+
+  it('goes with its fund, and pays from the default once its account is gone', async () => {
+    const { api, fund } = await mioWithVesaf()
+    const wallet = (await api.ask('POST', '/accounts', { body: { name: 'Ví', type: 'E_WALLET' } })).body.id
+    await api.ask('POST', '/reminders', { body: reminder(fund, wallet) })
+    await api.ask('DELETE', `/accounts/${wallet}`)
+    const bank = (await api.ask('GET', '/accounts')).body[0].id
+    expect(((await api.ask('GET', '/reminders')).body as unknown as object[])[1]).toMatchObject({ accountId: bank })
+    await api.ask('DELETE', `/funds/${fund}`)
+    expect((await api.ask('GET', '/reminders')).body).toHaveLength(1)
+  })
+})
+
 async function mioId({ ask }: Api) {
   const accounts = (await ask('GET', '/accounts')).body as unknown as { id: number; name: string }[]
   return accounts.find((a) => a.name === 'Mio')!.id

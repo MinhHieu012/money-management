@@ -59,6 +59,8 @@ export interface Transfer {
   note: string | null
   /** The goal whose contribution made this transfer; it is then changed through that contribution */
   goal: { id: number; name: string } | null
+  /** The fund whose buy or sell made this transfer; it is then changed through that trade */
+  fund: { id: number; code: string; kind: FundTradeKind } | null
 }
 
 export interface TransferInput {
@@ -310,7 +312,7 @@ export interface GoalDetail extends Goal {
 export type GoalInput = Pick<Goal, 'name' | 'targetAmount' | 'deadline'> & { accountId?: number }
 export type GoalContributionInput = Omit<GoalContribution, 'id' | 'fromAccount'> & { fromAccountId?: number }
 
-export type ReminderType = 'DAILY' | 'RECURRING_PAYMENT'
+export type ReminderType = 'DAILY' | 'RECURRING_PAYMENT' | 'FUND_PURCHASE'
 
 export interface Reminder {
   id: number
@@ -321,6 +323,9 @@ export interface Reminder {
   dayOfMonth: number | null
   category: CategoryRef | null
   enabled: boolean
+  /** FUND_PURCHASE only: the fund to buy and the account it is paid from */
+  fundId?: number
+  accountId?: number | null
 }
 
 export interface ReminderInput {
@@ -331,15 +336,109 @@ export interface ReminderInput {
   dayOfMonth?: number | null
   categoryId?: number | null
   enabled?: boolean
+  fundId?: number
+  accountId?: number | null
 }
 
 export interface AppNotification {
   key: string
-  type: 'DAILY_REMINDER' | 'RECURRING_PAYMENT' | 'BUDGET_ALERT'
+  type: 'DAILY_REMINDER' | 'RECURRING_PAYMENT' | 'FUND_PURCHASE' | 'BUDGET_ALERT'
   severity: 'info' | 'warning' | 'danger'
   title: string
   message: string
   data: Record<string, string | number | null>
+}
+
+export type FundTradeKind = 'BUY' | 'SELL'
+/** Where the money went: another account, the fund's own account, or (a buy) from before the app */
+export type FundTradeVia = 'ACCOUNT' | 'SELF' | 'OUTSIDE'
+export type NavSource = 'AUTO' | 'MANUAL'
+
+/** An open-ended fund held in an investment account, valued at its latest NAV. */
+export interface Fund {
+  id: number
+  code: string
+  name: string
+  account: AccountRef
+  /** Up to four decimals */
+  units: number
+  /** What the units held cost */
+  capital: number
+  realized: number
+  nav: { date: string; nav: number; source: NavSource } | null
+  value: number
+  unrealized: number
+  /** Unrealized gain as a percent of the capital */
+  percent: number
+  /** False while the fund has no NAV: it is then valued at cost */
+  priced: boolean
+}
+
+export interface FundTotals {
+  capital: number
+  value: number
+  unrealized: number
+  realized: number
+  /** The balance plus the unrealized gain */
+  totalAssets: number
+}
+
+export interface FundList {
+  funds: Fund[]
+  totals: FundTotals
+}
+
+export interface FundTrade {
+  id: number
+  kind: FundTradeKind
+  /** YYYY-MM-DD */
+  date: string
+  units: number
+  amount: number
+  fee: number
+  via: FundTradeVia
+  /** The account at the other end; the fund's own account for SELF, null for OUTSIDE */
+  account: AccountRef | null
+  note: string | null
+  matchedNav: number
+  /** Sells only */
+  realized: number | null
+}
+
+export interface FundNav {
+  id: number
+  date: string
+  nav: number
+  source: NavSource
+}
+
+export interface FundDetail extends Fund {
+  trades: FundTrade[]
+  navs: FundNav[]
+}
+
+export interface FundInput {
+  code: string
+  name: string
+  accountId: number
+}
+
+export interface FundTradeInput {
+  kind: FundTradeKind
+  date: string
+  units: number
+  amount: number
+  fee?: number
+  /** The other account; the fund's own account for money already there; null for a buy from before the app */
+  accountId: number | null
+  note?: string | null
+}
+
+export interface NavInput {
+  fundId: number
+  date: string
+  nav: number
+  source?: NavSource
 }
 
 export interface Settings {
