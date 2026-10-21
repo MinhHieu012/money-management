@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { StyleSheet, Switch, View } from 'react-native'
 import { errorMessage } from '../api/client'
 import type { Download } from '../api/hooks'
@@ -238,7 +239,7 @@ function ExcelImport({ onDone }: { onDone: () => void }) {
   )
 }
 
-function countsLine(t: ReturnType<typeof useTranslation>['t'], report: RestoreReport, entity: RestoreEntity, done: boolean): string {
+function countsLine(t: TFunction, report: RestoreReport, entity: RestoreEntity, done: boolean): string {
   const count = report.counts[entity]
   const parts = done
     ? [t('data.countAdded', { count: count.add }), count.skip ? t('data.countSkipped', { count: count.skip }) : null, count.remove ? t('data.countRemoved', { count: count.remove }) : null]

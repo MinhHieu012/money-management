@@ -77,6 +77,8 @@ function Shell() {
           <Stack.Screen name="accounts" options={{ title: t('accounts.title') }} />
           <Stack.Screen name="goals" options={{ title: t('goals.title') }} />
           <Stack.Screen name="goal" options={{ title: t('goals.title') }} />
+          <Stack.Screen name="funds" options={{ title: t('m.funds.title') }} />
+          <Stack.Screen name="fund" options={{ title: t('m.funds.title') }} />
           <Stack.Screen name="reminders" options={{ title: t('reminders.title') }} />
           <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
           <Stack.Screen name="data" options={{ title: t('m.nav.data') }} />

@@ -1,5 +1,6 @@
 import { File as LocalFile } from 'expo-file-system'
 import type { LocalRequest, LocalResponse } from '../../../core/src'
+import { fetchFmarketNavs } from '../../../core/src/lib/fmarket'
 import i18n, { currentLanguage } from '../i18n'
 import type { PickedFile } from './types'
 
@@ -102,3 +103,10 @@ export function errorMessage(error: unknown): string {
   }
   return error instanceof Error && error.message ? error.message : i18n.t('errors.unknown')
 }
+
+/**
+ * The latest NAV of each fund code, read from Fmarket with the phone's `fetch`: the one request
+ * the app makes, and it carries only the codes and a range of days. Never throws; a failed read
+ * comes back as `error`.
+ */
+export const fetchFundNavs = (codes: string[], today: string) => fetchFmarketNavs(fetch, codes, today)

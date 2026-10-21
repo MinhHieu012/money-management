@@ -8,6 +8,7 @@ import { errorMessage } from '../../api/client'
 import {
   useAccounts,
   useBalance,
+  useFunds,
   useBudgets,
   useCategoryStats,
   useGoals,
@@ -19,6 +20,7 @@ import {
   useUpdateSettings,
 } from '../../api/hooks'
 import { balanceText } from '../../components/Accounts'
+import { FundAssets } from '../../components/Funds'
 import { CategoryDonut, PaceLines } from '../../components/charts'
 import { BudgetRow, CategoryStatList, NotificationAction, TransactionRow } from '../../components/finance'
 import { GoalProgress } from '../../components/Goals'
@@ -290,10 +292,11 @@ export default function DashboardScreen() {
   const pace = useSpendingPace(month)
   const recent = useTransactions({ pageSize: 5 })
   const budgets = useBudgets(month)
+  const funds = useFunds()
 
   return (
     <View style={styles.fill}>
-      <Screen fab refresh={[total, accounts, summary, categories, pace, recent, budgets]}>
+      <Screen fab refresh={[total, accounts, summary, categories, pace, recent, budgets, funds]}>
         <MonthSwitcher month={month} onChange={setMonth} />
 
         <SetupGuide transactionCount={recent.data?.meta.total} />
@@ -327,6 +330,8 @@ export default function DashboardScreen() {
             )
           }}
         </QueryView>
+
+        <FundAssets />
 
         <Attention />
 
