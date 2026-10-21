@@ -6,6 +6,7 @@ import { addDays, isRealDate } from './date.util';
 const FILTER_URL = 'https://api.fmarket.vn/res/products/filter';
 const HISTORY_URL = 'https://api.fmarket.vn/res/product/get-nav-history';
 const HISTORY_DAYS = 14;
+const TIMEOUT_MS = 15_000;
 
 export interface FmarketNav {
   /** The code as the caller passed it. */
@@ -37,11 +38,15 @@ async function post(
   url: string,
   body: unknown,
 ): Promise<unknown> {
+  // A stalled request would leave the NAVs loading for good.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-  });
+    signal: abort.signal,
+  }).finally(() => clearTimeout(timer));
   if (!response.ok) throw new Error(`Fmarket answered HTTP ${response.status}`);
   const json: unknown = await response.json();
   if (!isObject(json)) throw new ShapeError('not an object');
