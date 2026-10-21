@@ -408,6 +408,52 @@ test('accounts hold the money: a default, a balance that cannot go below zero, a
   await api(page, `/transactions/${party.id}`, { method: 'DELETE' })
 })
 
+test('a fund in an investment account: a buy from an account, its NAV from Fmarket and the total assets', async ({ page }) => {
+  // Fmarket is faked: VESAF is listed and its NAV today is 22,000.
+  const today = new Date().toLocaleDateString('sv-SE')
+  await page.route('https://api.fmarket.vn/**', (route) =>
+    route.fulfill({
+      json: { data: route.request().url().endsWith('/filter') ? { rows: [{ id: 23, code: 'VESAF', shortName: 'VESAF' }] } : [{ nav: 22_000, navDate: today }] },
+    }),
+  )
+  const total = async () => (await api<{ balance: number }>(page, '/statistics/balance')).balance
+  const balances = async () => Object.fromEntries((await api<{ name: string; balance: number }[]>(page, '/accounts')).map((a) => [a.name, a.balance]))
+
+  // Without an investment account the page says where to make one.
+  await page.goto('/funds')
+  await expect(page.getByRole('link', { name: 'Đến trang Tài khoản' })).toBeVisible()
+  const mio = await api<{ id: number }>(page, '/accounts', { method: 'POST', body: { name: 'Mio', type: 'INVESTMENT' } })
+  await api(page, '/funds', { method: 'POST', body: { code: 'VESAF', name: 'VinaCapital VESAF', accountId: mio.id } })
+  const before = { total: await total(), accounts: await balances() }
+
+  // Opening the page reads the NAV; a buy from Ví moves the money into Mio and spends nothing.
+  await page.goto('/funds')
+  await expect(page.getByText(/22\.000đ ngày/)).toBeVisible()
+  await page.getByRole('button', { name: /Chi tiết và mua bán/ }).click()
+  const detail = page.getByRole('dialog')
+  const ids = Object.fromEntries((await api<{ id: number; name: string }[]>(page, '/accounts')).map((a) => [a.name, String(a.id)]))
+  await detail.getByLabel('Số đơn vị').fill('50')
+  await detail.getByLabel('Số tiền đã trả (gồm phí)').fill('1000000')
+  await detail.getByLabel('Tiền lấy từ').selectOption(ids['Ví'])
+  await detail.getByRole('button', { name: 'Lưu lần mua' }).click()
+  await expect(detail.getByText(/Mua 50 đơn vị/)).toBeVisible()
+  await expect(detail.getByText(/NAV khớp 20\.000đ/)).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  expect(await balances()).toEqual({ ...before.accounts, Ví: before.accounts['Ví'] - 1_000_000, Mio: 1_000_000 })
+  expect(await total()).toBe(before.total)
+  const { totals } = await api<{ totals: { value: number; unrealized: number; totalAssets: number } }>(page, '/funds')
+  expect(totals).toMatchObject({ value: 1_100_000, unrealized: 100_000, totalAssets: before.total + 100_000 })
+
+  // The dashboard shows the total assets, and the transfer is named after the buy.
+  await page.goto('/')
+  await expect(page.getByText(`Tổng tài sản ${(before.total + 100_000).toLocaleString('vi-VN')}đ`)).toBeVisible()
+  await page.goto('/accounts')
+  const ofFund = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Mua VESAF' })
+  await expect(ofFund).toContainText('1.000.000đ')
+  await expect(ofFund.getByRole('button')).toHaveCount(0)
+})
+
 test('the theme switches and is remembered', async ({ page }) => {
   await page.goto('/')
   const html = page.locator('html')
@@ -431,7 +477,7 @@ test('data that cannot be read shows an error with a retry, not a blank page', a
 
 // ---- Responsive layout ------------------------------------------------------
 
-const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/accounts', '/goals', '/categories', '/reminders', '/settings']
+const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/accounts', '/goals', '/funds', '/categories', '/reminders', '/settings']
 const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 430, height: 932 },

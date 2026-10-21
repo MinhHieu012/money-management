@@ -687,7 +687,7 @@ export function FundsPage() {
                       title={t('funds.noAccountTitle')}
                       description={t('funds.noAccountDescription')}
                       action={
-                        <Link to="/accounts" className="font-semibold underline underline-offset-4">
+                        <Link to="/accounts" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 md:min-h-0">
                           {t('funds.noAccountAction')}
                         </Link>
                       }

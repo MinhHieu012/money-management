@@ -82,6 +82,11 @@ test('a backup brings everything back on every page, without a reload', async ({
     body: { name: 'Xe máy', targetAmount: 40_000_000, deadline: `${now.getFullYear() + 1}-12-31`, accountId: main.id },
   })
   await api(page, `/goals/${goal.id}/contributions`, { method: 'POST', body: { amount: 1_000_000, date: `${month}-01`, fromAccountId: wallet.id } })
+  // A fund in an investment account, bought before the app was used, with a NAV.
+  const mio = await api<{ id: number }>(page, '/accounts', { method: 'POST', body: { name: 'Mio', type: 'INVESTMENT' } })
+  const fund = await api<{ id: number }>(page, '/funds', { method: 'POST', body: { code: 'VESAF', name: 'VinaCapital VESAF', accountId: mio.id } })
+  await api(page, `/funds/${fund.id}/trades`, { method: 'POST', body: { kind: 'BUY', date: `${month}-01`, units: 100.25, amount: 2_000_000, accountId: null } })
+  await api(page, '/funds/navs', { method: 'POST', body: { navs: [{ fundId: fund.id, date: `${month}-01`, nav: 21_500.5 }] } })
   await page.reload()
 
   const summary = () =>
@@ -96,7 +101,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   expect(backup.name).toMatch(/^money-management-backup-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
   await expect(page.getByText(`Đã lưu ${backup.name}`)).toBeVisible()
   const exported = JSON.parse(readFileSync(backup.path, 'utf8'))
-  expect(exported).toMatchObject({ format: 'money-management-backup', version: 5 })
+  expect(exported).toMatchObject({ format: 'money-management-backup', version: 6 })
   expect(exported.data).toEqual(snapshot)
 
   // Delete, rename and add things.
@@ -118,7 +123,7 @@ test('a backup brings everything back on every page, without a reload', async ({
   await dialog.locator('input[type=file]').setInputFiles(backup.path)
 
   await expect(dialog).toContainText('Bản sao lưu lúc')
-  await expect(dialog).toContainText('phiên bản định dạng 4')
+  await expect(dialog).toContainText('phiên bản định dạng 6')
   const count = snapshot.transactions.length
   const transactions = dialog.getByRole('listitem').filter({ hasText: 'Giao dịch' })
   await expect(transactions).toContainText(`${count} trong bản sao lưu`)
@@ -172,8 +177,8 @@ test('a file that is not a valid backup is refused with the reason; a valid one 
   await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu không hợp lệ. Dữ liệu hiện tại không bị thay đổi.')
   await expect(dialog.getByRole('alert')).toContainText('File không phải là JSON hợp lệ')
 
-  await input.setInputFiles(jsonFile('newer.json', { ...current, version: 6 }))
-  await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu thuộc phiên bản 6')
+  await input.setInputFiles(jsonFile('newer.json', { ...current, version: 7 }))
+  await expect(dialog.getByRole('alert')).toContainText('Bản sao lưu thuộc phiên bản 7')
 
   const orphan = structuredClone(current)
   orphan.data.transactions[0] = { ...orphan.data.transactions[0], categoryId: 424242 } as BackupData['transactions'][number]

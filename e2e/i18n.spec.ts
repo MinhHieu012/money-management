@@ -143,7 +143,7 @@ test('data that cannot be read is reported in the current language', async ({ br
 
 // ---- Layout in both languages -----------------------------------------------
 
-const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/accounts', '/goals', '/categories', '/reminders', '/settings', '/missing']
+const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/accounts', '/goals', '/funds', '/categories', '/reminders', '/settings', '/missing']
 const VIEWPORTS = [
   { width: 375, height: 812 },
   { width: 390, height: 844 },
