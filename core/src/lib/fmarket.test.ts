@@ -172,3 +172,15 @@ describe('fetchFmarketNavs', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe('fetchFmarketNavs, history order', () => {
+  it('takes the newest NAV when the history is listed newest first', async () => {
+    const { fetch } = fakeFetch({
+      history: { 23: [...(HISTORY[23] as unknown[])].reverse() },
+    });
+    const result = await fetchFmarketNavs(fetch, ['VESAF'], TODAY);
+    expect(result.navs).toEqual([
+      { code: 'VESAF', date: '2026-10-19', nav: 21234.56 },
+    ]);
+  });
+});

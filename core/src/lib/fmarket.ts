@@ -91,7 +91,10 @@ async function lastNav(
   });
   if (!Array.isArray(data)) throw new ShapeError('history is not a list');
   if (data.length === 0) return null;
-  const last: unknown = data[data.length - 1];
+  // The newest date, whatever order Fmarket lists them in.
+  const last: unknown = data.reduce((a: unknown, b: unknown) =>
+    isObject(a) && isObject(b) && String(b.navDate) > String(a.navDate) ? b : a,
+  );
   if (!isObject(last)) throw new ShapeError('history entry');
   const { nav, navDate } = last;
   if (typeof nav !== 'number' || !Number.isFinite(nav) || nav <= 0) {

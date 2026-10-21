@@ -244,7 +244,7 @@ describe('buying and selling fund units', () => {
     expect(await balances(api)).toEqual({ 'Ngân hàng': 4_100_000, Mio: 1_000_000 })
     expect(await total(api)).toBe(before + 100_000)
     expect((await api.ask('GET', '/statistics/summary', october)).body).toMatchObject({ income: 0, expense: 0 })
-    expect((await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body.overall).toMatchObject({ spent: 900_000 })
+    expect((await api.ask('GET', '/budgets', { params: { month: '2026-10' } })).body.overall).toMatchObject({ spent: 1_000_000 })
     expect((await api.ask('GET', `/funds/${fund}`)).body).toMatchObject({ units: 50, capital: 1_000_000, realized: 100_000 })
   })
 

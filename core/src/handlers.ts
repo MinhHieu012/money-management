@@ -1,4 +1,5 @@
 import { fundBalanceEffects } from './lib/account-balance'
+import { fundPosition } from './lib/fund-ledger'
 import { computeBudgetPace, computeBudgetProgress } from './lib/budget-progress'
 import { MAX_AMOUNT, REMINDER_TYPES, TRANSACTION_TYPES } from './lib/constants'
 import type { ReminderType, TransactionType } from './lib/constants'
@@ -347,12 +348,28 @@ const SET_ASIDE_TYPES: readonly string[] = ['SAVINGS', 'INVESTMENT']
  */
 function setAsideInRange(data: Data, from: string, to: string) {
   const setAside = new Map(data.accounts.filter((a) => SET_ASIDE_TYPES.includes(a.type)).map((a) => [a.id, a]))
+  const capitalBack = saleCapitalByTransfer(data)
   return data.transfers
     .filter((x) => x.date >= from && x.date <= to && setAside.has(x.toAccountId) !== setAside.has(x.fromAccountId))
     .map((x) => {
       const into = setAside.get(x.toAccountId)
-      return { date: x.date, amount: into ? x.amount : -x.amount, categoryId: (into ?? setAside.get(x.fromAccountId)!).categoryId }
+      const out = capitalBack.get(x.id) ?? x.amount
+      return { date: x.date, amount: into ? x.amount : -out, categoryId: (into ?? setAside.get(x.fromAccountId)!).categoryId }
     })
+}
+
+/** A fund sale gives back only the capital it took out: its gain or loss never reaches a budget. */
+function saleCapitalByTransfer(data: Data) {
+  const capital = new Map<number, number>()
+  for (const fund of data.funds) {
+    const trades = data.fundTrades.filter((x) => x.fundId === fund.id)
+    const { sales } = fundPosition(trades)
+    for (const trade of trades) {
+      const sale = sales.get(trade.id)
+      if (trade.transferId !== null && sale) capital.set(trade.transferId, sale.capitalOut)
+    }
+  }
+  return capital
 }
 
 function totals(transactions: Data['transactions']) {

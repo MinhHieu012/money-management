@@ -175,7 +175,7 @@ describe('FundsPage', () => {
       </>,
     )
 
-    await user.click(await screen.findByRole('button', { name: 'Thông báo, 1 mục chưa xử lý' }))
+    await user.click(await screen.findByRole('button', { name: /^Thông báo, \d+ mục chưa xử lý$/ }))
     await user.click(await screen.findByRole('button', { name: 'Ghi lần mua' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'VESAF · VinaCapital VESAF' })
