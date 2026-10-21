@@ -28,7 +28,9 @@ class ShapeError extends Error {}
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-const normalize = (code: string): string => code.trim().toUpperCase();
+/** A fund code as it is stored and matched: trimmed, upper case. */
+export const normalizeFundCode = (code: string): string =>
+  code.trim().toUpperCase();
 
 async function post(
   fetch: typeof globalThis.fetch,
@@ -62,7 +64,7 @@ async function productIds(
       throw new ShapeError('a fund without an id');
     }
     for (const name of [row.code, row.shortName]) {
-      if (typeof name === 'string') ids.set(normalize(name), row.id as number);
+      if (typeof name === 'string') ids.set(normalizeFundCode(name), row.id as number);
     }
   }
   return ids;
@@ -115,11 +117,11 @@ export async function fetchFmarketNavs(
   const from = addDays(today, -(HISTORY_DAYS - 1));
   try {
     const ids = await productIds(fetch);
-    const unavailable = codes.filter((code) => !ids.has(normalize(code)));
-    const listed = codes.filter((code) => ids.has(normalize(code)));
+    const unavailable = codes.filter((code) => !ids.has(normalizeFundCode(code)));
+    const listed = codes.filter((code) => ids.has(normalizeFundCode(code)));
     const found = await Promise.all(
       listed.map(async (code) => {
-        const id = ids.get(normalize(code)) as number;
+        const id = ids.get(normalizeFundCode(code)) as number;
         const last = await lastNav(fetch, id, from, today);
         return last && { code, ...last };
       }),

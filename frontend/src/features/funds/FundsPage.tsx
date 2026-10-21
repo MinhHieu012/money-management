@@ -43,6 +43,7 @@ import {
   Select,
   Skeleton,
 } from '../../components/ui'
+import { NAV_DECIMALS, UNIT_DECIMALS } from '../../../../core/src/lib/constants'
 import { formatDate, today } from '../../lib/date'
 import { formatMoney, formatNav, formatPercent, formatSignedBalance, formatUnits } from '../../lib/money'
 
@@ -246,7 +247,7 @@ function TradeForm({
           {(control) => <Input type="date" {...control} value={date} onChange={(e) => setDate(e.target.value)} />}
         </Field>
         <Field label={t('funds.tradeUnits')} error={shown(errors.units)}>
-          {(control) => <DecimalInput {...control} initial={units} places={4} onChange={setUnits} placeholder="0" />}
+          {(control) => <DecimalInput {...control} initial={units} places={UNIT_DECIMALS} onChange={setUnits} placeholder="0" />}
         </Field>
         <Field label={kind === 'BUY' ? t('funds.tradeAmountBuy') : t('funds.tradeAmountSell')} error={shown(errors.amount)}>
           {(control) => <MoneyInput {...control} value={amount} onChange={setAmount} placeholder="0" />}
@@ -400,7 +401,7 @@ function NavSection({ fund }: { fund: FundDetailData }) {
           {(control) => <Input type="date" {...control} value={date} onChange={(e) => setDate(e.target.value)} />}
         </Field>
         <Field label={t('funds.navValue')} error={shown(errors.nav)}>
-          {(control) => <DecimalInput key={round} {...control} places={2} onChange={setNav} placeholder="0" />}
+          {(control) => <DecimalInput key={round} {...control} places={NAV_DECIMALS} onChange={setNav} placeholder="0" />}
         </Field>
         <Button type="submit" variant="primary" loading={save.isPending} className="sm:mt-7">
           {t('funds.navSave')}

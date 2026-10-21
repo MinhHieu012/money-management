@@ -1,6 +1,7 @@
 import { accountFor, accountRef, insertTransfer } from './accounts'
 import { balance } from './handlers'
-import { MAX_AMOUNT, MAX_UNITS, NAV_DECIMALS, NAV_SOURCES, UNIT_DECIMALS } from './lib/constants'
+import { MAX_AMOUNT, MAX_UNITS, MIN_NAV, MIN_UNITS, NAV_DECIMALS, NAV_SOURCES, UNIT_DECIMALS } from './lib/constants'
+import { normalizeFundCode } from './lib/fmarket'
 import type { FundTradeVia, NavSource } from './lib/constants'
 import { fundPosition, matchedNav, valuation } from './lib/fund-ledger'
 import { t } from './lib/i18n'
@@ -21,8 +22,10 @@ import { nextId } from './store'
 
 const now = () => new Date().toISOString()
 const id = int()
-const units = decimal(UNIT_DECIMALS, 0.0001, MAX_UNITS)
-const nav = decimal(NAV_DECIMALS, 0.01, MAX_AMOUNT)
+const units = decimal(UNIT_DECIMALS, MIN_UNITS, MAX_UNITS)
+const nav = decimal(NAV_DECIMALS, MIN_NAV, MAX_AMOUNT)
+/** A buy that cost nothing, or a sale that returned nothing to another account, is not valid. */
+const AMOUNT_INVALID = ['amount is not valid']
 const money = int(0, MAX_AMOUNT)
 
 const fundFields = {
@@ -40,7 +43,9 @@ const tradeFields = {
   note: blankToNull(text(1, 255)),
 }
 
-const codeOf = (code: string) => code.trim().toUpperCase()
+const codeOf = normalizeFundCode
+
+const newestFirst = <T extends { date: string; id: number }>(a: T, b: T) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id)
 
 function fundById(data: Data, fundId: number): FundRow {
   const fund = data.funds.find((f) => f.id === fundId)
@@ -70,7 +75,7 @@ const tradesOf = (data: Data, fundId: number) => data.fundTrades.filter((x) => x
 
 /** The NAV with the latest date. */
 function latestNav(data: Data, fundId: number): FundNavRow | undefined {
-  return data.fundNavs.filter((n) => n.fundId === fundId).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0]
+  return data.fundNavs.filter((n) => n.fundId === fundId).sort(newestFirst)[0]
 }
 
 function fundDto(data: Data, fund: FundRow) {
@@ -124,7 +129,7 @@ function settleMoney(data: Data, fund: FundRow, trade: FundTradeRow, other: numb
   const via: FundTradeVia = other === null ? 'OUTSIDE' : other === fund.accountId ? 'SELF' : 'ACCOUNT'
   if (via === 'OUTSIDE' && trade.kind === 'SELL') throw fail(400, t('fundSellAccountRequired'))
   // A transfer moves something: a sale that returned nothing went nowhere.
-  if (via === 'ACCOUNT' && trade.amount === 0) throw fail(400, ['amount is not valid'])
+  if (via === 'ACCOUNT' && trade.amount === 0) throw fail(400, AMOUNT_INVALID)
   const existing = data.transfers.find((x) => x.id === trade.transferId)
   if (via === 'ACCOUNT') {
     accountFor(data, other)
@@ -145,7 +150,7 @@ function assertUnitsHeld(data: Data, fundId: number) {
 }
 
 function checkTrade(trade: { kind: string; amount: number; fee: number }) {
-  if (trade.kind === 'BUY' && (trade.amount === 0 || trade.fee > trade.amount)) throw fail(400, ['amount is not valid'])
+  if (trade.kind === 'BUY' && (trade.amount === 0 || trade.fee > trade.amount)) throw fail(400, AMOUNT_INVALID)
 }
 
 // ---- Funds ----------------------------------------------------------------------
@@ -170,7 +175,6 @@ export function findFund(data: Data, fundId: number) {
   const fund = fundById(data, fundId)
   const trades = tradesOf(data, fundId)
   const { sales } = fundPosition(trades)
-  const newestFirst = <T extends { date: string; id: number }>(a: T, b: T) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id)
   return {
     ...fundDto(data, fund),
     trades: [...trades].sort(newestFirst).map((trade) => tradeDto(data, fund, trade, sales)),

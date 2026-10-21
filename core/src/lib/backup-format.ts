@@ -4,6 +4,8 @@ import {
   FUND_TRADE_VIA,
   MAX_AMOUNT,
   MAX_UNITS,
+  MIN_NAV,
+  MIN_UNITS,
   NAV_DECIMALS,
   NAV_SOURCES,
   REMINDER_TYPES,
@@ -247,8 +249,8 @@ const matches =
 
 const id = int(1, 2_147_483_647);
 const amount = int(1, MAX_AMOUNT);
-const units: Check = (v) => isDecimal(v, UNIT_DECIMALS, 0.0001, MAX_UNITS);
-const nav: Check = (v) => isDecimal(v, NAV_DECIMALS, 0.01, MAX_AMOUNT);
+const units: Check = (v) => isDecimal(v, UNIT_DECIMALS, MIN_UNITS, MAX_UNITS);
+const nav: Check = (v) => isDecimal(v, NAV_DECIMALS, MIN_NAV, MAX_AMOUNT);
 const time = matches(TIME_RE);
 const date: Check = (v) => typeof v === 'string' && isRealDate(v);
 const timestamp: Check = (v) =>

@@ -25,7 +25,9 @@ export type NavSource = (typeof NAV_SOURCES)[number];
 /** Fund units carry up to this many decimals, a NAV up to two. */
 export const UNIT_DECIMALS = 4;
 export const NAV_DECIMALS = 2;
+export const MIN_UNITS = 0.0001;
 export const MAX_UNITS = 999_999_999;
+export const MIN_NAV = 0.01;
 
 export const ACCOUNT_TYPES = [
   'CASH',

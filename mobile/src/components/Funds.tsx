@@ -30,6 +30,7 @@ import { useTheme } from '../lib/theme'
 import { DateField } from './DateField'
 import { Sheet, useConfirm, useToast } from './overlay'
 import { Button, Card, CardTitle, Chips, DecimalInput, EmptyState, ErrorText, Field, Input, ListSkeleton, MoneyInput, QueryView, T } from './ui'
+import { NAV_DECIMALS, UNIT_DECIMALS } from '../../../core/src/lib/constants'
 
 // Open-ended funds: the list with the portfolio totals, one fund with its trades, NAVs and buy
 // reminder, and their forms. Every figure is the API's; this file formats and collects only.
@@ -37,8 +38,6 @@ import { Button, Card, CardTitle, Chips, DecimalInput, EmptyState, ErrorText, Fi
 
 /** The source chip of a buy from before the app (account ids start at 1). */
 const OUTSIDE = 0
-const UNIT_PLACES = 4
-const NAV_PLACES = 2
 
 /** A buy opened from its monthly reminder: what to fill in, and the notification to settle once saved. */
 export interface BuyPrefill {
@@ -243,7 +242,7 @@ function TradeForm({ fund, kind, trade, prefill, onDone }: TradeFormProps) {
   const [note, setNote] = useState(trade?.note ?? '')
   const [submitted, setSubmitted] = useState(false)
   const [failure, setFailure] = useState<string>()
-  const units = parseDecimalInput(unitsText, UNIT_PLACES)
+  const units = parseDecimalInput(unitsText, UNIT_DECIMALS)
 
   const errors = {
     date: !date ? t('m.funds.errorDate') : undefined,
@@ -335,7 +334,7 @@ function NavForm({ fundId, onDone }: { fundId: number; onDone: () => void }) {
   const [text, setText] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [failure, setFailure] = useState<string>()
-  const nav = parseDecimalInput(text, NAV_PLACES)
+  const nav = parseDecimalInput(text, NAV_DECIMALS)
   const errors = { date: !date ? t('m.funds.errorDate') : undefined, nav: !nav ? t('m.funds.errorNav') : undefined }
   const shown = (error: string | undefined) => (submitted ? error : undefined)
 
