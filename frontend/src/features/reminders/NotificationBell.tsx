@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { Bell, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
 import { useDismissNotification, useNotifications } from '../../api/hooks'
@@ -44,6 +44,7 @@ export function NotificationAction({ notification: n, onAct }: { notification: A
   const { t } = useTranslation()
   const dismiss = useDismissNotification()
   const openTransaction = useTransactionDialog()
+  const navigate = useNavigate()
   const dismissKey = (key: string) => dismiss.mutate(key, { onError: (error) => toast.error(errorMessage(error)) })
 
   if (n.type === 'BUDGET_ALERT') {
@@ -51,6 +52,21 @@ export function NotificationAction({ notification: n, onAct }: { notification: A
       <Link to="/budgets" onClick={onAct} className="inline-flex min-h-11 items-center text-sm font-semibold underline md:min-h-0">
         {t('notifications.viewBudgets')}
       </Link>
+    )
+  }
+  if (n.type === 'FUND_PURCHASE') {
+    // The funds page opens the buy filled in, and dismisses this notification once it is saved.
+    const params = new URLSearchParams({ fund: String(n.data.fundId), amount: String(n.data.amount ?? ''), account: String(n.data.accountId ?? ''), notification: n.key })
+    return (
+      <Button
+        size="sm"
+        onClick={() => {
+          onAct?.()
+          void navigate(`/funds?${params}`)
+        }}
+      >
+        {t('notifications.recordFundBuy')}
+      </Button>
     )
   }
   const isPayment = n.type === 'RECURRING_PAYMENT'

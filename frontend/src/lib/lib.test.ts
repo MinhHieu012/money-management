@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addMonths, diffDays, formatDate, formatDayHeading, formatMonth, monthRange, presetRange } from './date'
-import { formatCompact, formatMoney, formatPercent, formatSigned, parseMoneyInput } from './money'
+import { formatCompact, formatMoney, formatNav, formatPercent, formatSigned, formatUnits, parseDecimalInput, parseMoneyInput } from './money'
 
 describe('money', () => {
   it('formats amounts the Vietnamese way', () => {
@@ -31,6 +31,23 @@ describe('money', () => {
     expect(parseMoneyInput('50000đ')).toBe(50_000)
     expect(parseMoneyInput('')).toBeUndefined()
     expect(parseMoneyInput('abc')).toBeUndefined()
+  })
+
+  it('reads decimals written with a comma or a dot, up to the places allowed', () => {
+    expect(parseDecimalInput('100,25', 4)).toBe(100.25)
+    expect(parseDecimalInput('100.25', 4)).toBe(100.25)
+    expect(parseDecimalInput(' 100 ', 4)).toBe(100)
+    expect(parseDecimalInput('100,', 4)).toBe(100)
+    expect(parseDecimalInput('', 4)).toBeUndefined()
+    expect(parseDecimalInput('1,23456', 4)).toBeNaN()
+    expect(parseDecimalInput('22.345,67', 2)).toBeNaN()
+    expect(parseDecimalInput('abc', 2)).toBeNaN()
+  })
+
+  it('shows units with up to four decimals and a NAV with up to two', () => {
+    expect(formatUnits(100.2567)).toBe('100,2567')
+    expect(formatUnits(1234)).toBe('1.234')
+    expect(formatNav(22345.678)).toBe('22.345,68đ')
   })
 })
 
