@@ -1,5 +1,4 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef } from 'react'
 import type { HoldingsCache } from '../../../core/src/lib/digiwealth'
 import type { DateRange } from '../lib/date'
 import { nowTime, today } from '../lib/date'
@@ -52,6 +51,8 @@ import type {
 
 const NAV_FETCH = 'fundNavFetch'
 const FUND_REPORTS = 'fundReports'
+/** Set by `refresh()` for the next read of the reports; module-wide because every view of them shares one query. */
+let forceReports = false
 
 export function useCategories(options: { type?: TransactionType; includeArchived?: boolean; sort?: 'usage' } = {}) {
   return useQuery({
@@ -185,21 +186,20 @@ export function useFundNavFetch(funds: Pick<Fund, 'id' | 'code'>[]) {
  * copy kept yet, a failed read is an error to retry; with one, that copy is shown.
  */
 export function useFundReports(enabled: boolean) {
-  const force = useRef(false)
   const query = useQuery({
     queryKey: [FUND_REPORTS],
     staleTime: 0,
     enabled,
     queryFn: async () => {
-      const forced = force.current
-      force.current = false
+      const forced = forceReports
+      forceReports = false
       const result = await refreshFundReports(today(), forced)
       if (!result.cache) throw new Error(result.error ?? '')
       return { cache: result.cache, error: result.error }
     },
   })
   const refresh = () => {
-    force.current = true
+    forceReports = true
     return query.refetch()
   }
   return { query, refresh }
