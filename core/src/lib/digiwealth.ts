@@ -4,7 +4,7 @@
 // about the user: the manifest and one snapshot file are the same for everyone.
 
 import { MONTH_RE } from './date.util';
-import { normalizeFundCode } from './fmarket';
+import { isObject, normalizeFundCode, ShapeError } from './fmarket';
 
 const ORIGIN = 'https://congcu.digiwealth.vn';
 const MANIFEST_URL = `${ORIGIN}/data/manifest.json`;
@@ -57,11 +57,6 @@ export interface HoldingsRefresh {
   cache: HoldingsCache | null;
   error: string | null;
 }
-
-class ShapeError extends Error {}
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 async function get(
   fetch: typeof globalThis.fetch,

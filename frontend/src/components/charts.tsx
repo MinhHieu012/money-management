@@ -39,12 +39,12 @@ export function CategoryDonut({ stats }: { stats: CategoryStats }) {
 }
 
 /** Donut of amounts with a label and the total in the middle. Pair it with a text list of the same data. */
-export function Donut({ slices: data, label, total }: { slices: DonutSlice[]; label: string; total: number }) {
+export function Donut({ slices, label, total }: { slices: DonutSlice[]; label: string; total: number }) {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-44 @md:max-w-56" aria-hidden>
       <ResponsiveContainer>
         <PieChart>
-          <Pie data={data} dataKey="value" nameKey="name" innerRadius="68%" outerRadius="100%" paddingAngle={2} stroke="none" isAnimationActive={false} />
+          <Pie data={slices} dataKey="value" nameKey="name" innerRadius="68%" outerRadius="100%" paddingAngle={2} stroke="none" isAnimationActive={false} />
           <Tooltip formatter={(value) => formatMoney(Number(value))} contentStyle={TOOLTIP_STYLE} itemStyle={{ color: 'var(--fg)' }} />
         </PieChart>
       </ResponsiveContainer>
