@@ -17,7 +17,7 @@ Core has no tooling of its own. Its tests run with the web app's Vitest: `npm te
 - `src/payment-qr.ts`: `POST /payment-qr/preview` reads a scanned VietQR code with `lib/vietqr.ts` (TLV, CRC, NAPAS transfer, the BIN table); `POST /payment-qr/transfer` rebuilds it for an amount (and the note, when the code has no content) so a bank app's scanner fills in the transfer. Neither writes anything.
 - `src/excel.ts`, `src/backup.ts`: the `/data/*` endpoints.
 - `src/http.ts`: `HttpError`, and the rules that check a request's body and query.
-- `src/lib/`: pure logic with its unit tests. `i18n.ts` (every message the API writes, in Vietnamese and English), `date.util.ts`, `money.util.ts`, `text.util.ts`, `constants.ts`, `budget-progress.ts`, `goal-progress.ts`, `account-balance.ts`, `fund-ledger.ts` (units, capital and realized gain replayed from a fund's trades), `fmarket.ts` (reads NAVs from Fmarket with a `fetch` the app hands in), `due.ts` (which notifications are due), `backup-format.ts` (the backup file and its checks), `excel-cells.ts` (reading cells, building sheets), `transaction-key.ts`, `vietqr.ts` (payment codes).
+- `src/lib/`: pure logic with its unit tests. `i18n.ts` (every message the API writes, in Vietnamese and English), `date.util.ts`, `money.util.ts`, `text.util.ts`, `constants.ts`, `budget-progress.ts`, `goal-progress.ts`, `account-balance.ts`, `fund-ledger.ts` (units, capital and realized gain replayed from a fund's trades), `fmarket.ts` (reads NAVs from Fmarket with a `fetch` the app hands in), `digiwealth.ts` (reads each fund's latest portfolio report from the public files digiinvest uses, the same way), `fund-allocation.ts` (what the money in funds is invested in, merged across funds), `due.ts` (which notifications are due), `backup-format.ts` (the backup file and its checks), `excel-cells.ts` (reading cells, building sheets), `transaction-key.ts`, `vietqr.ts` (payment codes).
 - `src/api.test.ts` and `src/__fixtures__/backend-answers.json`: the reference suite, see Tests.
 
 The files in `src/lib/` came from the NestJS backend this project used to have and keep its formatting (semicolons, 80 columns). The rest of core follows the web app's style.
@@ -26,7 +26,7 @@ The files in `src/lib/` came from the NestJS backend this project used to have a
 
 **Money**
 - Amounts are integers in VND. `MAX_AMOUNT` caps each one, which keeps every total inside the safe integer range.
-- Percentages come from `percentOf()`. Compare thresholds on the integer amounts, not on a rounded percent (see `lib/budget-progress.ts`).
+- Percentages come from `percentOf()`, one decimal by default; fund figures (the gain percent, the allocation) use two. Compare thresholds on the integer amounts, not on a rounded percent (see `lib/budget-progress.ts`).
 
 **Dates**
 - Transaction dates are local calendar strings: `date` is `YYYY-MM-DD`, `time` is `HH:mm`, months are `YYYY-MM`. They are compared as strings.
@@ -47,6 +47,7 @@ The files in `src/lib/` came from the NestJS backend this project used to have a
 - Units, capital and realized gain are replayed from the trades on every read (`lib/fund-ledger.ts`, average cost), never stored. `OUTSIDE` buys and realized gains add to the fund's account through `fundBalanceEffects` in `lib/account-balance.ts`, which both `accountBalances` and `balance()` read; they are never income and no budget counts them.
 - Units have up to four decimals and NAVs two (`decimal()` in `http.ts`, `isDecimal()` in the backup checks); amounts stay whole VND.
 - `core` makes no request itself: the apps fetch NAVs with `lib/fmarket.ts` and their own `fetch`, then send them to `POST /funds/navs`.
+- Fund portfolio reports are not part of `Data` or the backup: each app keeps the copy `lib/digiwealth.ts` returns next to its data and sends the reports of the funds held to `POST /funds/allocation`, which reads only.
 
 **Requests**
 - Every body and query is checked with `parse()` from `http.ts`: a value that breaks its rule, or a field the endpoint does not know, is a 400. Path ids go through the route table.
