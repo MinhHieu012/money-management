@@ -1,4 +1,3 @@
-import { percentOf } from './money.util';
 
 // A fund's position, worked out from its buys and sells on every read and never
 // stored. Units carry up to four decimals and are counted here in ten-thousandths,
@@ -33,7 +32,7 @@ export interface FundPosition {
 export interface Valuation {
   value: number;
   unrealized: number;
-  /** Unrealized gain as a percent of the capital, one decimal */
+  /** Unrealized gain as a percent of the capital, two decimals */
   percent: number;
   /** False while the fund has no NAV: it is then valued at cost */
   priced: boolean;
@@ -94,7 +93,10 @@ export function valuation(
   return {
     value,
     unrealized,
-    percent: percentOf(unrealized, position.capital),
+    percent:
+      position.capital === 0
+        ? 0
+        : Math.round((unrealized * 10_000) / position.capital) / 100,
     priced: nav !== null,
   };
 }

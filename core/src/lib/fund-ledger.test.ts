@@ -122,6 +122,11 @@ describe('valuation', () => {
     });
   });
 
+  it('keeps two decimals of the gain percent', () => {
+    const position = fundPosition([buy('2026-10-01', 3_000_000, 100)]);
+    expect(valuation(position, 30_201).percent).toBe(0.67);
+  });
+
   it('values at cost while there is no NAV', () => {
     const position = fundPosition([buy('2026-10-01', 2_000_000, 100)]);
     expect(valuation(position, null)).toEqual({

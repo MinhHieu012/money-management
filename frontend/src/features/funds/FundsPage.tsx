@@ -54,7 +54,7 @@ function Gain({ amount, percent }: { amount: number; percent?: number }) {
   return (
     <span className={clsx('tabular font-semibold', amount > 0 && 'text-income', amount < 0 && 'text-expense')}>
       {formatSignedBalance(amount)}
-      {percent !== undefined && ` (${formatPercent(Math.abs(percent))})`}
+      {percent !== undefined && ` (${formatPercent(Math.abs(percent), 2)})`}
     </span>
   )
 }

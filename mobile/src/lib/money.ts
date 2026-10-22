@@ -37,8 +37,8 @@ export function formatSignedBalance(balance: number): string {
 }
 
 /** 106.7 -> "106,7%" (vi), "106.7%" (en) */
-export function formatPercent(percent: number): string {
-  return `${numberFormat(1).format(percent)}%`
+export function formatPercent(percent: number, places = 1): string {
+  return `${numberFormat(places).format(percent)}%`
 }
 
 /** Short form for chart axes: 8500000 -> "8,5tr" (vi), "8.5M" (en) */

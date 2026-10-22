@@ -67,7 +67,7 @@ function FundSummary({ fund, manual }: { fund: Fund; manual?: boolean }) {
           {formatMoney(fund.value)}
         </T>
         <T size="sm" weight="600" color={fund.unrealized < 0 ? 'expense' : 'income'} tabular>
-          {t('m.funds.gainLine', { amount: formatSignedBalance(fund.unrealized), percent: formatPercent(fund.percent) })}
+          {t('m.funds.gainLine', { amount: formatSignedBalance(fund.unrealized), percent: formatPercent(fund.percent, 2) })}
         </T>
       </View>
       {fund.realized !== 0 && (
