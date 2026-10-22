@@ -1,6 +1,8 @@
 import type { LocalRequest, LocalResponse } from '../../../core/src'
 import type { FmarketResult } from '../../../core/src/lib/fmarket'
 import { fetchFmarketNavs } from '../../../core/src/lib/fmarket'
+import type { HoldingsRefresh } from '../../../core/src/lib/digiwealth'
+import { refreshFundHoldings } from '../../../core/src/lib/digiwealth'
 import i18n, { currentLanguage } from '../i18n'
 
 // There is no server. The app's API (core/src) runs in the browser and keeps the data on
@@ -100,4 +102,17 @@ export function errorMessage(error: unknown): string {
  */
 export function fetchFundNavs(codes: string[], today: string): Promise<FmarketResult> {
   return fetchFmarketNavs((input, init) => window.fetch(input, init), codes, today)
+}
+
+/**
+ * The fund portfolio reports kept on this device, checked against their public source at most once
+ * a day unless `force`. The request carries nothing about the user. Never throws for a failed read:
+ * the copy already kept comes back with the reason in `error`.
+ */
+export async function refreshFundReports(today: string, force: boolean): Promise<HoldingsRefresh> {
+  const { holdingsStore } = await import('./local')
+  const cached = await holdingsStore.load()
+  const result = await refreshFundHoldings((input, init) => window.fetch(input, init), cached, today, force)
+  if (result.cache && result.cache !== cached) await holdingsStore.save(result.cache)
+  return result
 }

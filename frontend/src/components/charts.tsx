@@ -23,14 +23,23 @@ const SERIES = {
 const shortLabel = (granularity: Granularity) => (granularity === 'day' ? formatDayShort : formatMonthShort)
 const longLabel = (granularity: Granularity) => (granularity === 'day' ? formatDate : formatMonth)
 
+export interface DonutSlice {
+  name: string
+  /** An amount in VND */
+  value: number
+  /** A colour, or a `var(--token)` */
+  fill: string
+}
+
 /** Donut of spending per category with the total in the middle. Pair it with a text list of the same data. */
 export function CategoryDonut({ stats }: { stats: CategoryStats }) {
   const { t } = useTranslation()
-  const data = stats.items.map((item) => ({
-    name: item.category.name,
-    value: item.amount,
-    fill: item.category.color,
-  }))
+  const slices = stats.items.map((item) => ({ name: item.category.name, value: item.amount, fill: item.category.color }))
+  return <Donut slices={slices} label={t('statistics.chartTotal')} total={stats.total} />
+}
+
+/** Donut of amounts with a label and the total in the middle. Pair it with a text list of the same data. */
+export function Donut({ slices: data, label, total }: { slices: DonutSlice[]; label: string; total: number }) {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-44 @md:max-w-56" aria-hidden>
       <ResponsiveContainer>
@@ -40,8 +49,8 @@ export function CategoryDonut({ stats }: { stats: CategoryStats }) {
         </PieChart>
       </ResponsiveContainer>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-xs text-muted">{t('statistics.chartTotal')}</span>
-        <span className="tabular text-lg font-bold">{formatCompact(stats.total)}</span>
+        <span className="text-xs text-muted">{label}</span>
+        <span className="tabular text-lg font-bold">{formatCompact(total)}</span>
       </div>
     </div>
   )
