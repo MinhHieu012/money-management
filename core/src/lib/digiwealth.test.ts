@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_HOLDINGS,
+  MAX_REPORTS,
   refreshFundHoldings,
   type HoldingsCache,
 } from './digiwealth';
@@ -165,6 +166,16 @@ describe('refreshFundHoldings', () => {
     const { fetch } = fakeFetch({
       reports: [report('VESAF', '2026-09', rows)],
     });
+    const result = await refreshFundHoldings(fetch, CACHED, TODAY);
+    expect(result.cache).toBe(CACHED);
+    expect(result.error).toEqual(expect.any(String));
+  });
+
+  it('is an error, keeping the old copy, when the source lists too many funds', async () => {
+    const reports = Array.from({ length: MAX_REPORTS + 1 }, (_, i) =>
+      report(`F${i}`, '2026-09', [row('Cổ phiếu', 'ACB', 1, 1, 1, 1)]),
+    );
+    const { fetch } = fakeFetch({ reports });
     const result = await refreshFundHoldings(fetch, CACHED, TODAY);
     expect(result.cache).toBe(CACHED);
     expect(result.error).toEqual(expect.any(String));

@@ -40,6 +40,15 @@ export interface FundAllocation {
 }
 
 const PLACES = 2;
+
+/**
+ * How a fund code meets a report's: upper case, letters and digits only. The
+ * source names a few funds with a hyphen (VCBF-BCF), which a fund code in the
+ * app cannot hold.
+ */
+export const fundMatchKey = (code: string): string =>
+  normalizeFundCode(code).replace(/[^A-Z0-9]/g, '');
+
 const KINDS: AllocationKind[] = [...ASSET_CLASSES, 'MISSING'];
 const round = (value: number) =>
   Math.round(value * 10 ** PLACES) / 10 ** PLACES;
@@ -55,7 +64,7 @@ export function fundAllocation(
   reports: FundReport[],
 ): FundAllocation {
   const reportOf = new Map(
-    reports.map((r) => [normalizeFundCode(r.code), r]),
+    reports.map((r) => [fundMatchKey(r.code), r]),
   );
   const held = funds.filter((f) => f.units > 0);
   const total = held.reduce((sum, f) => sum + f.value, 0);
@@ -76,7 +85,7 @@ export function fundAllocation(
   };
   const periods: FundAllocation['periods'] = [];
   for (const fund of held) {
-    const report = reportOf.get(normalizeFundCode(fund.code));
+    const report = reportOf.get(fundMatchKey(fund.code));
     const reported =
       report?.holdings.reduce((sum, h) => sum + h.percent, 0) ?? 0;
     if (!report || reported <= 0) {
@@ -110,7 +119,7 @@ export function fundAllocation(
     rows,
     periods,
     funds: funds.map((fund) => {
-      const report = reportOf.get(normalizeFundCode(fund.code));
+      const report = reportOf.get(fundMatchKey(fund.code));
       return {
         fundId: fund.fundId,
         code: fund.code,

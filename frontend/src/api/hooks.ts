@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { HoldingsCache } from '../../../core/src/lib/digiwealth'
+import { fundMatchKey } from '../../../core/src/lib/fund-allocation'
 import type { DateRange } from '../lib/date'
 import { nowTime, today } from '../lib/date'
 import type { DownloadedFile } from './client'
@@ -198,9 +199,11 @@ export function useFundReports(enabled: boolean) {
       return { cache: result.cache, error: result.error }
     },
   })
-  const refresh = () => {
+  // refetch() runs even while the query is disabled, so a pull with nothing to show asks nothing.
+  const refresh = async () => {
+    if (!enabled) return
     forceReports = true
-    return query.refetch()
+    await query.refetch()
   }
   return { query, refresh }
 }
@@ -211,6 +214,7 @@ export function useFundReports(enabled: boolean) {
  */
 export function useFundAllocation(funds: Pick<Fund, 'code'>[], cache: HoldingsCache | undefined) {
   const codes = funds.map((fund) => fund.code)
+  const keys = new Set(codes.map(fundMatchKey))
   return useQuery({
     queryKey: ['funds', 'allocation', cache?.revision, codes],
     enabled: cache !== undefined,
@@ -219,7 +223,7 @@ export function useFundAllocation(funds: Pick<Fund, 'code'>[], cache: HoldingsCa
     queryFn: () =>
       api<FundAllocation>('/funds/allocation', {
         method: 'POST',
-        body: { reports: cache!.reports.filter((report) => codes.includes(report.code)) },
+        body: { reports: cache!.reports.filter((report) => keys.has(fundMatchKey(report.code))) },
       }),
   })
 }

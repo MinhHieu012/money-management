@@ -13,11 +13,14 @@ import { OverlayHost } from './overlay'
 
 // The fund screens' content against the real API on a store kept in memory. Only the network is
 // replaced: `fetch` answers like Fmarket and the portfolio source, or fails.
-const mockDisk: { saved: string | null; api?: LocalApi; holdings: HoldingsCache | null } = { saved: null, holdings: null }
+const mockDisk: { saved: string | null; api?: LocalApi; holdings: HoldingsCache | null; holdingsFull?: boolean } = { saved: null, holdings: null }
 jest.mock('../api/local', () => ({
   holdingsStore: {
     load: async () => mockDisk.holdings,
-    save: async (cache: HoldingsCache) => void (mockDisk.holdings = cache),
+    save: async (cache: HoldingsCache) => {
+      if (mockDisk.holdingsFull) throw new Error('database or disk is full')
+      mockDisk.holdings = cache
+    },
   },
   get localApi() {
     const { createLocalApi } = jest.requireActual<typeof import('../../../core/src')>('../../../core/src')
@@ -101,6 +104,7 @@ beforeEach(() => {
   mockDisk.saved = null
   mockDisk.api = undefined
   mockDisk.holdings = null
+  mockDisk.holdingsFull = false
   onOpen.mockClear()
   onGone.mockClear()
   fmarket.mockReset()
@@ -395,14 +399,27 @@ describe('the portfolio allocation', () => {
     await waitFor(() => expect(digiwealthCalls()).toBe(3))
   })
 
-  it('asks nothing while no fund holds units', async () => {
+  it('asks nothing while no fund holds units, not even on pull-to-refresh', async () => {
     await setUp()
     fmarketKnowsVesaf(22_000)
     await show(<FundsScreen />)
     expect(await screen.findByText(/^NAV 22,000đ on /)).toBeTruthy()
+    const pull = screen.container.queryAll((node) => node.props.refreshControl !== undefined)[0]
+    await act(() => pull.props.refreshControl.props.onRefresh())
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByText('Portfolio allocation')).toBeNull()
     expect(digiwealthCalls()).toBe(0)
+  })
+
+  it('still shows a download it could not keep on the phone', async () => {
+    mockDisk.holdingsFull = true
+    const { fundId } = await setUp()
+    await buyOutside(fundId)
+    fmarketKnowsVesaf(22_000)
+    await show(<FundList onOpen={onOpen} />)
+
+    expect(await screen.findByText('440,000đ')).toBeTruthy()
+    expect(screen.queryByText('Could not load the data')).toBeNull()
   })
 })
 

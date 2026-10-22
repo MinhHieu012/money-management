@@ -113,6 +113,13 @@ export async function refreshFundReports(today: string, force: boolean): Promise
   const { holdingsStore } = await import('./local')
   const cached = await holdingsStore.load()
   const result = await refreshFundHoldings((input, init) => window.fetch(input, init), cached, today, force)
-  if (result.cache && result.cache !== cached) await holdingsStore.save(result.cache)
+  if (result.cache && result.cache !== cached) {
+    // A copy that could not be kept is still shown; the next open downloads it again.
+    try {
+      await holdingsStore.save(result.cache)
+    } catch (error) {
+      return { cache: result.cache, error: error instanceof Error ? error.message : String(error) }
+    }
+  }
   return result
 }

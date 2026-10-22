@@ -164,6 +164,15 @@ describe('fundAllocation', () => {
     ]);
   });
 
+  it('matches a report whose code has a hyphen to the fund code without it', () => {
+    // The source names VCBF-BCF with a hyphen; a fund code in the app is letters and digits.
+    const report: FundReport = { ...VEOF, code: 'VCBF-BCF' };
+    const vcbf = fund('VCBFBCF', 1_000_000);
+    const allocation = fundAllocation([vcbf], [report]);
+    expect(rowOf(allocation, 'MISSING')).toBeUndefined();
+    expect(allocation.funds[0].period).toBe('2026-08');
+  });
+
   it('is empty, without dividing by zero, when nothing is held', () => {
     const allocation = fundAllocation([fund('VESAF', 0, 0)], [VESAF]);
     expect(allocation).toMatchObject({
