@@ -209,28 +209,41 @@ export function PaceLines({ pace, label }: { pace: SpendingPace; label: string }
 const DONUT_SIZE = 148
 const DONUT_STROKE = 22
 
+export interface DonutSlice {
+  key: string
+  /** Share of the whole, 0 to 100 */
+  percent: number
+  color: string
+}
+
 /** Share of each category as a ring. The same figures are listed as text next to it by the caller. */
 export function CategoryDonut({ stats }: { stats: CategoryStats }) {
   const { t } = useTranslation()
+  const slices = stats.items.map((item) => ({ key: String(item.category.id), percent: item.percent, color: item.category.color }))
+  return <Donut slices={slices} label={t('statistics.chartTotal')} total={stats.total} />
+}
+
+/** Shares as a ring with a label and the total in the middle. The caller lists the same figures as text. */
+export function Donut({ slices, label, total }: { slices: DonutSlice[]; label: string; total: number }) {
   const { c } = useTheme()
   const radius = (DONUT_SIZE - DONUT_STROKE) / 2
   const circumference = 2 * Math.PI * radius
   // Each segment starts where the ones before it end.
-  const starts = stats.items.map((_, index) => stats.items.slice(0, index).reduce((sum, item) => sum + item.percent, 0))
+  const starts = slices.map((_, index) => slices.slice(0, index).reduce((sum, item) => sum + item.percent, 0))
   return (
     <View style={styles.donut} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={DONUT_SIZE} height={DONUT_SIZE} style={styles.donutSvg}>
         <Circle cx={DONUT_SIZE / 2} cy={DONUT_SIZE / 2} r={radius} stroke={c.surface2} strokeWidth={DONUT_STROKE} fill="none" />
-        {stats.items.map((item, index) => {
+        {slices.map((item, index) => {
           const length = (item.percent / 100) * circumference
           const dashOffset = -(starts[index] / 100) * circumference
           return (
             <Circle
-              key={item.category.id}
+              key={item.key}
               cx={DONUT_SIZE / 2}
               cy={DONUT_SIZE / 2}
               r={radius}
-              stroke={item.category.color}
+              stroke={item.color}
               strokeWidth={DONUT_STROKE}
               strokeDasharray={`${length} ${circumference - length}`}
               strokeDashoffset={dashOffset}
@@ -241,10 +254,10 @@ export function CategoryDonut({ stats }: { stats: CategoryStats }) {
       </Svg>
       <View style={styles.donutCenter}>
         <T size="xs" color="muted">
-          {t('statistics.chartTotal')}
+          {label}
         </T>
         <T weight="700" tabular>
-          {formatCompact(stats.total)}
+          {formatCompact(total)}
         </T>
       </View>
     </View>

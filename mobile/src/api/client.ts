@@ -1,5 +1,7 @@
 import { File as LocalFile } from 'expo-file-system'
 import type { LocalRequest, LocalResponse } from '../../../core/src'
+import type { HoldingsRefresh } from '../../../core/src/lib/digiwealth'
+import { refreshFundHoldings } from '../../../core/src/lib/digiwealth'
 import { fetchFmarketNavs } from '../../../core/src/lib/fmarket'
 import i18n, { currentLanguage } from '../i18n'
 import type { PickedFile } from './types'
@@ -110,3 +112,18 @@ export function errorMessage(error: unknown): string {
  * comes back as `error`.
  */
 export const fetchFundNavs = (codes: string[], today: string) => fetchFmarketNavs(fetch, codes, today)
+
+/**
+ * The fund portfolio reports kept on the phone, checked against their public source at most once
+ * a day unless `force`. The request carries nothing about the user. Never throws for a failed read:
+ * the copy already kept comes back with the reason in `error`.
+ */
+export async function refreshFundReports(today: string, force: boolean): Promise<HoldingsRefresh> {
+  // Deferred like the data layer in api().
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { holdingsStore } = require('./local') as typeof import('./local')
+  const cached = await holdingsStore.load()
+  const result = await refreshFundHoldings(fetch, cached, today, force)
+  if (result.cache && result.cache !== cached) await holdingsStore.save(result.cache)
+  return result
+}
