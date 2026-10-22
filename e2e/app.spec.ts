@@ -416,6 +416,23 @@ test('a fund in an investment account: a buy from an account, its NAV from Fmark
       json: { data: route.request().url().endsWith('/filter') ? { rows: [{ id: 23, code: 'VESAF', shortName: 'VESAF' }] } : [{ nav: 22_000, navDate: today }] },
     }),
   )
+  // The portfolio source is faked too: VESAF's September report holds 20% ACB and 80% cash.
+  await page.route('https://congcu.digiwealth.vn/**', (route) =>
+    route.fulfill({
+      json: route.request().url().endsWith('/manifest.json')
+        ? { revision: 'e2e', base: '/data/snapshots/e2e/' }
+        : [
+            {
+              id: 'VESAF_2026-09',
+              data: {
+                kyBaoCao: '2026-09',
+                quyName: 'VESAF',
+                danhSachCoPhieu: [JSON.stringify(['Cổ phiếu', 'ACB', 1, 1, 1, 20]), JSON.stringify(['Tiền và tương đương tiền', 'CASH', 1, 1, 1, 80])],
+              },
+            },
+          ],
+    }),
+  )
   const total = async () => (await api<{ balance: number }>(page, '/statistics/balance')).balance
   const balances = async () => Object.fromEntries((await api<{ name: string; balance: number }[]>(page, '/accounts')).map((a) => [a.name, a.balance]))
 
@@ -444,6 +461,13 @@ test('a fund in an investment account: a buy from an account, its NAV from Fmark
   expect(await total()).toBe(before.total)
   const { totals } = await api<{ totals: { value: number; unrealized: number; totalAssets: number } }>(page, '/funds')
   expect(totals).toMatchObject({ value: 1_100_000, unrealized: 100_000, totalAssets: before.total + 100_000 })
+
+  // The allocation weighs the report by what VESAF is worth: 20% of 1,100,000 is in ACB.
+  const allocation = page.getByRole('region', { name: 'Phân bổ danh mục' })
+  const acb = allocation.getByRole('row').filter({ hasText: 'ACB' })
+  await expect(acb).toContainText('220.000đ')
+  await expect(acb).toContainText('20%')
+  await expect(allocation.getByText('Báo cáo tháng 9/2026')).toBeVisible()
 
   // The dashboard shows the total assets, and the transfer is named after the buy.
   await page.goto('/')
