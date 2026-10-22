@@ -109,7 +109,7 @@ export function FundAllocationCard({ funds }: { funds: Fund[] }) {
           <QueryView query={allocation} loading={<Skeleton className="h-48" />}>
             {(data) => (
               <div className="flex flex-col gap-4">
-                <div className="grid items-center gap-4 @md:grid-cols-[auto_1fr]">
+                <div className="grid items-center gap-4 @md:grid-cols-[11rem_1fr]">
                   {data.classes.length > 1 && (
                     <Donut
                       slices={data.classes.map((c) => ({ name: name(c.assetClass, null), value: c.amount, fill: COLORS[c.assetClass] }))}
