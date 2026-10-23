@@ -3041,12 +3041,14 @@
    "income": 15000000,
    "expense": 5609000,
    "balance": 9391000,
+   "savingsRate": 62.6,
    "previous": {
     "from": "2026-09-01",
     "to": "2026-09-30",
     "income": 14000000,
     "expense": 250000,
-    "balance": 13750000
+    "balance": 13750000,
+    "savingsRate": 98.2
    },
    "change": {
     "income": 7.1,
@@ -3325,12 +3327,14 @@
    "income": 29000000,
    "expense": 5859000,
    "balance": 23141000,
+   "savingsRate": 79.8,
    "previous": {
     "from": "2026-07-01",
     "to": "2026-08-31",
     "income": 999999999999,
     "expense": 0,
-    "balance": 999999999999
+    "balance": 999999999999,
+    "savingsRate": 100
    },
    "change": {
     "income": -100,
@@ -3775,12 +3779,14 @@
    "income": 15000000,
    "expense": 210000,
    "balance": 14790000,
+   "savingsRate": 98.6,
    "previous": {
     "from": "2026-09-28",
     "to": "2026-10-04",
     "income": 0,
     "expense": 4500000,
-    "balance": -4500000
+    "balance": -4500000,
+    "savingsRate": null
    },
    "change": {
     "income": null,
@@ -3917,12 +3923,14 @@
    "income": 1000028999999,
    "expense": 5859000,
    "balance": 1000023140999,
+   "savingsRate": 100,
    "previous": {
     "from": "2025-01-01",
     "to": "2025-12-31",
     "income": 0,
     "expense": 0,
-    "balance": 0
+    "balance": 0,
+    "savingsRate": null
    },
    "change": {
     "income": null,
@@ -5937,12 +5945,14 @@
    "income": 0,
    "expense": 0,
    "balance": 0,
+   "savingsRate": null,
    "previous": {
     "from": "2024-12-01",
     "to": "2024-12-31",
     "income": 0,
     "expense": 0,
-    "balance": 0
+    "balance": 0,
+    "savingsRate": null
    },
    "change": {
     "income": null,
@@ -6164,12 +6174,14 @@
    "income": 0,
    "expense": 55000,
    "balance": -55000,
+   "savingsRate": null,
    "previous": {
     "from": "2026-10-09",
     "to": "2026-10-09",
     "income": 0,
     "expense": 35000,
-    "balance": -35000
+    "balance": -35000,
+    "savingsRate": null
    },
    "change": {
     "income": null,

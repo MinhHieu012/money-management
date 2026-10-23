@@ -137,3 +137,14 @@ describe('categories compared with the period before', () => {
     expect((await ask('GET', '/statistics/categories/compare', { params: { from: '2026-10-31', to: '2026-10-01' } })).status).toBe(400)
   })
 })
+
+describe('the share of the income kept', () => {
+  it('is the balance over the income, negative when spending passed it, null without income', async () => {
+    const ask = apiOn()
+    for (const body of [earn(1_000_000, '2026-09-05'), spend(1, 1_200_000, '2026-09-10'), spend(1, 50_000, '2026-10-10')]) {
+      await ask('POST', '/transactions', { body })
+    }
+    const october = await ask('GET', '/statistics/summary', { params: { from: '2026-10-01', to: '2026-10-31' } })
+    expect(october.body).toMatchObject({ savingsRate: null, previous: { savingsRate: -20 } })
+  })
+})

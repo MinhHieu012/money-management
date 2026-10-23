@@ -189,7 +189,9 @@ export interface Totals {
 export interface Summary extends Totals {
   from: string
   to: string
-  previous: Totals & { from: string; to: string }
+  /** The share of the income kept, in percent (negative when spending passed it); null without income */
+  savingsRate: number | null
+  previous: Totals & { from: string; to: string; savingsRate: number | null }
   /** Percent change versus the previous period; null when that period was empty */
   change: { income: number | null; expense: number | null; balance: number | null }
 }

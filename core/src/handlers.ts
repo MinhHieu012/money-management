@@ -388,6 +388,11 @@ function changePercent(current: number, previous: number): number | null {
   return Math.round(((current - previous) * 1000) / Math.abs(previous)) / 10
 }
 
+/** The share of the income kept (the balance), in percent; null without income. */
+function savingsRate({ income, balance }: { income: number; balance: number }): number | null {
+  return income > 0 ? percentOf(balance, income) : null
+}
+
 /** Income, expense and balance of a period, compared with the period before it. */
 export function summary(data: Data, query: unknown) {
   const { from, to } = parse(query, rangeFields)
@@ -399,7 +404,8 @@ export function summary(data: Data, query: unknown) {
     from,
     to,
     ...current,
-    previous: { ...previousRange, ...previous },
+    savingsRate: savingsRate(current),
+    previous: { ...previousRange, ...previous, savingsRate: savingsRate(previous) },
     change: {
       income: changePercent(current.income, previous.income),
       expense: changePercent(current.expense, previous.expense),
