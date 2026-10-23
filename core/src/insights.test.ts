@@ -148,3 +148,84 @@ describe('the share of the income kept', () => {
     expect(october.body).toMatchObject({ savingsRate: null, previous: { savingsRate: -20 } })
   })
 })
+
+describe('spending habits', () => {
+  it('splits the expenses by weekday, keeps the five largest and ranks how they were paid', async () => {
+    const ask = apiOn()
+    // 2026-10-05 is a Monday, 2026-10-10 a Saturday.
+    for (const body of [
+      spend(1, 100_000, '2026-10-05'),
+      { ...spend(2, 300_000, '2026-10-10'), paymentMethodId: 2 },
+      spend(1, 50_000, '2026-10-10'),
+      spend(1, 10_000, '2026-10-06'),
+      spend(1, 20_000, '2026-10-07'),
+      spend(1, 30_000, '2026-10-08'),
+      earn(9_000_000, '2026-10-10'), // income is not spending
+      spend(1, 999_000, '2026-11-01'), // outside the range
+    ]) {
+      await ask('POST', '/transactions', { body })
+    }
+    const { status, body } = await ask('GET', '/statistics/habits', { params: { from: '2026-10-01', to: '2026-10-10' } })
+    expect(status).toBe(200)
+    const habits = body as {
+      days: number
+      total: number
+      dailyAverage: number
+      busiestWeekday: number | null
+      weekdays: { weekday: number; amount: number; count: number; percent: number }[]
+      largest: { amount: number }[]
+      paymentMethods: { paymentMethod: { id: number }; count: number; amount: number }[]
+    }
+    expect(habits).toMatchObject({ days: 10, total: 510_000, dailyAverage: 51_000, busiestWeekday: 6 })
+    expect(habits.weekdays[0]).toEqual({ weekday: 1, amount: 100_000, count: 1, percent: 19.6 })
+    expect(habits.weekdays[5]).toEqual({ weekday: 6, amount: 350_000, count: 2, percent: 68.6 })
+    expect(habits.largest.map((x) => x.amount)).toEqual([300_000, 100_000, 50_000, 30_000, 20_000])
+    expect(habits.paymentMethods.map((m) => [m.paymentMethod.id, m.count, m.amount])).toEqual([
+      [1, 5, 210_000],
+      [2, 1, 300_000],
+    ])
+  })
+
+  it('has no busiest day without expenses', async () => {
+    const { body } = await apiOn()('GET', '/statistics/habits', { params: { from: '2026-10-01', to: '2026-10-07' } })
+    expect(body).toMatchObject({ total: 0, dailyAverage: 0, busiestWeekday: null, largest: [], paymentMethods: [] })
+  })
+})
+
+describe('where the money is', () => {
+  it('is one part without accounts', async () => {
+    const ask = apiOn()
+    await ask('POST', '/transactions', { body: earn(1_000_000, '2026-10-01') })
+    const { body } = await ask('GET', '/statistics/assets')
+    expect(body).toEqual({ total: 1_000_000, types: [{ type: null, amount: 1_000_000, percent: 100 }], funds: null, goals: null })
+  })
+
+  it('splits the total assets by account type, the investments at what their funds are worth', async () => {
+    const ask = apiOn()
+    const id = async (path: string, body: object) => ((await ask('POST', path, { body })).body as { id: number }).id
+    const bank = await id('/accounts', { name: 'Bank', type: 'BANK' })
+    const save = await id('/accounts', { name: 'Save', type: 'SAVINGS' })
+    const mio = await id('/accounts', { name: 'Mio', type: 'INVESTMENT' })
+    await ask('POST', '/transactions', { body: { ...earn(10_000_000, '2026-10-01'), accountId: bank } })
+    await ask('POST', '/transfers', { body: { fromAccountId: bank, toAccountId: save, amount: 4_000_000, date: '2026-10-02' } })
+    const fund = await id('/funds', { code: 'VESAF', name: 'VESAF', accountId: mio })
+    await ask('POST', `/funds/${fund}/trades`, { body: { kind: 'BUY', date: '2026-10-03', units: 100, amount: 2_000_000, accountId: null } })
+    await ask('POST', '/funds/navs', { body: { navs: [{ fundId: fund, date: '2026-10-19', nav: 22_000 }] } })
+    await ask('POST', '/goals', { body: { name: 'Xe', targetAmount: 10_000_000, deadline: '2027-10-01', accountId: save } })
+    await ask('POST', '/goals/1/contributions', { body: { amount: 1_000_000, date: '2026-10-04', fromAccountId: bank } })
+
+    const { status, body } = await ask('GET', '/statistics/assets', { params: { date: '2026-10-20' } })
+    expect(status).toBe(200)
+    expect(body).toEqual({
+      total: 12_200_000,
+      types: [
+        // The goal's contribution moved 1,000,000 from the bank into savings.
+        { type: 'BANK', amount: 5_000_000, percent: 41 },
+        { type: 'SAVINGS', amount: 5_000_000, percent: 41 },
+        { type: 'INVESTMENT', amount: 2_200_000, percent: 18 },
+      ],
+      funds: { capital: 2_000_000, value: 2_200_000, unrealized: 200_000, realized: 0, percent: 10 },
+      goals: { count: 1, completed: 0, saved: 1_000_000, target: 10_000_000, percent: 10 },
+    })
+  })
+})

@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { HoldingsCache } from '../../../core/src/lib/digiwealth'
 import { fundMatchKey } from '../../../core/src/lib/fund-allocation'
-import { capturedBetween, removeCaptured } from '../lib/bankNotifications'
+import { BANK_NOTIFICATIONS_SUPPORTED, capturedBetween, removeCaptured } from '../lib/bankNotifications'
 import type { DateRange } from '../lib/date'
 import { nowTime, today } from '../lib/date'
 import type { DownloadedFile } from './client'
@@ -10,11 +10,13 @@ import type {
   Account,
   AccountInput,
   AppNotification,
+  AssetMix,
   BankDraft,
   BudgetMonth,
   Category,
   CategoryComparison,
   CategoryStats,
+  SpendingHabits,
   ExcelExportQuery,
   ExcelImportOptions,
   ExcelReport,
@@ -119,6 +121,18 @@ export function useBalance() {
     queryKey: ['statistics', 'balance'],
     queryFn: () => api<Totals>('/statistics/balance'),
   })
+}
+
+export function useSpendingHabits(range: DateRange) {
+  return useQuery({
+    queryKey: ['statistics', 'habits', range],
+    queryFn: () => api<SpendingHabits>('/statistics/habits', { params: { ...range } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAssetMix() {
+  return useQuery({ queryKey: ['statistics', 'assets', today()], queryFn: () => api<AssetMix>('/statistics/assets', { params: { date: today() } }) })
 }
 
 /** Each category's spending next to the period before it, the largest change first. */
@@ -452,6 +466,14 @@ export function useBankDrafts(range: DateRange) {
       if (items.length === 0) return []
       return (await api<{ items: BankDraft[] }>('/bank-notifications/preview', { method: 'POST', body: { items } })).items
     },
+  })
+}
+
+/** How many bank notifications wait in the phone's inbox, for a badge; 0 where there is no inbox. */
+export function useBankInboxCount() {
+  return useQuery({
+    queryKey: ['bank-notifications', 'count'],
+    queryFn: async () => (BANK_NOTIFICATIONS_SUPPORTED ? (await capturedBetween('2000-01-01', today())).length : 0),
   })
 }
 
