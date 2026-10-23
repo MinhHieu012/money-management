@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   ArrowLeftRight,
   BellRing,
+  ChartLine,
   ChartPie,
   Check,
   ChevronRight,
@@ -33,33 +34,33 @@ import { useDismiss } from '../lib/useDismiss'
 import { Modal } from './Modal'
 import { Button, IconButton, Skeleton } from './ui'
 
+// Sidebar grouping: looking at money, planning it, setting the app up.
+const GROUPS = ['nav.groupTrack', 'nav.groupPlan', 'nav.groupSetup'] as const
+
 interface NavItem {
   to: string
   label: TranslationKey
   icon: LucideIcon
+  group: (typeof GROUPS)[number]
 }
 
 // The four destinations used every day. On phones they are the bottom bar; the rest sit behind "more".
 const PRIMARY: NavItem[] = [
-  { to: '/', label: 'nav.dashboard', icon: LayoutDashboard },
-  { to: '/transactions', label: 'nav.transactions', icon: ArrowLeftRight },
-  { to: '/statistics', label: 'nav.statistics', icon: ChartPie },
-  { to: '/budgets', label: 'nav.budgets', icon: Wallet },
+  { to: '/', label: 'nav.dashboard', icon: LayoutDashboard, group: 'nav.groupTrack' },
+  { to: '/transactions', label: 'nav.transactions', icon: ArrowLeftRight, group: 'nav.groupTrack' },
+  { to: '/statistics', label: 'nav.statistics', icon: ChartPie, group: 'nav.groupTrack' },
+  { to: '/budgets', label: 'nav.budgets', icon: Wallet, group: 'nav.groupPlan' },
 ]
 const SECONDARY: NavItem[] = [
-  { to: '/accounts', label: 'nav.accounts', icon: Landmark },
-  { to: '/goals', label: 'nav.goals', icon: Target },
-  { to: '/reminders', label: 'nav.reminders', icon: BellRing },
-  { to: '/categories', label: 'nav.categories', icon: Tags },
-  { to: '/settings', label: 'nav.settings', icon: Settings },
+  { to: '/accounts', label: 'nav.accounts', icon: Landmark, group: 'nav.groupPlan' },
+  { to: '/goals', label: 'nav.goals', icon: Target, group: 'nav.groupPlan' },
+  { to: '/funds', label: 'nav.funds', icon: ChartLine, group: 'nav.groupPlan' },
+  { to: '/reminders', label: 'nav.reminders', icon: BellRing, group: 'nav.groupPlan' },
+  { to: '/categories', label: 'nav.categories', icon: Tags, group: 'nav.groupSetup' },
+  { to: '/settings', label: 'nav.settings', icon: Settings, group: 'nav.groupSetup' },
 ]
 
-// Sidebar grouping: looking at money, planning it, setting the app up.
-const NAV_GROUPS: { label: TranslationKey; items: NavItem[] }[] = [
-  { label: 'nav.groupTrack', items: PRIMARY.slice(0, 3) },
-  { label: 'nav.groupPlan', items: [PRIMARY[3], ...SECONDARY.slice(0, 3)] },
-  { label: 'nav.groupSetup', items: SECONDARY.slice(3) },
-]
+const NAV_GROUPS = GROUPS.map((label) => ({ label, items: [...PRIMARY, ...SECONDARY].filter((item) => item.group === label) }))
 
 /** This month's balance, always in view at the bottom of the full sidebar. */
 function MonthBalance() {

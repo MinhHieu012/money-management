@@ -1,3 +1,5 @@
+import { fundBalanceEffects } from './lib/account-balance'
+import { fundPosition } from './lib/fund-ledger'
 import { computeBudgetPace, computeBudgetProgress } from './lib/budget-progress'
 import { MAX_AMOUNT, REMINDER_TYPES, TRANSACTION_TYPES } from './lib/constants'
 import type { ReminderType, TransactionType } from './lib/constants'
@@ -346,12 +348,28 @@ const SET_ASIDE_TYPES: readonly string[] = ['SAVINGS', 'INVESTMENT']
  */
 function setAsideInRange(data: Data, from: string, to: string) {
   const setAside = new Map(data.accounts.filter((a) => SET_ASIDE_TYPES.includes(a.type)).map((a) => [a.id, a]))
+  const capitalBack = saleCapitalByTransfer(data)
   return data.transfers
     .filter((x) => x.date >= from && x.date <= to && setAside.has(x.toAccountId) !== setAside.has(x.fromAccountId))
     .map((x) => {
       const into = setAside.get(x.toAccountId)
-      return { date: x.date, amount: into ? x.amount : -x.amount, categoryId: (into ?? setAside.get(x.fromAccountId)!).categoryId }
+      const out = capitalBack.get(x.id) ?? x.amount
+      return { date: x.date, amount: into ? x.amount : -out, categoryId: (into ?? setAside.get(x.fromAccountId)!).categoryId }
     })
+}
+
+/** A fund sale gives back only the capital it took out: its gain or loss never reaches a budget. */
+function saleCapitalByTransfer(data: Data) {
+  const capital = new Map<number, number>()
+  for (const fund of data.funds) {
+    const trades = data.fundTrades.filter((x) => x.fundId === fund.id)
+    const { sales } = fundPosition(trades)
+    for (const trade of trades) {
+      const sale = sales.get(trade.id)
+      if (trade.transferId !== null && sale) capital.set(trade.transferId, sale.capitalOut)
+    }
+  }
+  return capital
 }
 
 function totals(transactions: Data['transactions']) {
@@ -393,12 +411,14 @@ export function summary(data: Data, query: unknown) {
 /**
  * Income and expense of every transaction ever recorded, and the money there is now: what
  * was there to begin with (in the accounts once there are any) plus what came in, minus
- * what went out. Transfers move money between accounts and change none of this.
+ * what went out, plus what the funds added. Transfers move money between accounts and change none of this.
  */
 export function balance(data: Data) {
   const all = totals(data.transactions.filter((x) => x.deletedAt === null))
   const opening = data.accounts.reduce((sum, account) => sum + account.openingBalance, data.settings.openingBalance)
-  return { ...all, balance: opening + all.balance }
+  // Buys from before the app and realized fund gains sit in the investment accounts, outside the totals.
+  const funds = [...fundBalanceEffects(data).values()].reduce((sum, amount) => sum + amount, 0)
+  return { ...all, balance: opening + funds + all.balance }
 }
 
 /** Totals per category, largest first, with each category's share of the total. */
@@ -574,6 +594,8 @@ function reminderDto(data: Data, reminder: ReminderRow) {
     dayOfMonth: reminder.dayOfMonth,
     category: category ? categoryRef(category) : null,
     enabled: reminder.enabled,
+    // Only a fund buy names a fund, so the other reminders answer as they did before funds.
+    ...(reminder.type === 'FUND_PURCHASE' ? { fundId: reminder.fundId, accountId: reminder.accountId } : {}),
   }
 }
 
@@ -584,6 +606,8 @@ const reminderFields = {
   dayOfMonth: optional(int(1, 31)),
   categoryId: optional(id),
   enabled: optional(bool),
+  fundId: optional(id),
+  accountId: optional(id),
 }
 
 interface ReminderValues {
@@ -591,19 +615,30 @@ interface ReminderValues {
   amount?: number | null
   dayOfMonth?: number | null
   categoryId?: number | null
+  fundId?: number | null
+  accountId?: number | null
 }
 
 /** Checks the fields each reminder type requires and drops the ones it does not use. */
-function normalizeReminder(data: Data, type: ReminderType, fields: ReminderValues) {
+function normalizeReminder(data: Data, type: ReminderType, fields: ReminderValues, reminderId?: number) {
+  if (type === 'FUND_PURCHASE') {
+    if (!fields.amount || !fields.dayOfMonth || fields.fundId == null || fields.categoryId != null) throw fail(400, t('reminderRecurringNeedsFields'))
+    if (!data.funds.some((f) => f.id === fields.fundId)) throw fail(404, t('fundNotFound'))
+    // One monthly buy per fund: it is what the fund page shows and edits.
+    if (data.reminders.some((r) => r.fundId === fields.fundId && r.id !== reminderId)) throw fail(409, t('fundReminderExists'))
+    const accountId = fields.accountId == null ? null : accountFor(data, fields.accountId)
+    return { time: null, amount: fields.amount, dayOfMonth: fields.dayOfMonth, categoryId: null, fundId: fields.fundId, accountId }
+  }
+  if (fields.fundId != null || fields.accountId != null) throw fail(400, t('reminderRecurringNeedsFields'))
   if (type === 'DAILY') {
     if (!fields.time) throw fail(400, t('reminderDailyNeedsTime'))
-    return { time: fields.time, amount: null, dayOfMonth: null, categoryId: null }
+    return { time: fields.time, amount: null, dayOfMonth: null, categoryId: null, fundId: null, accountId: null }
   }
   if (!fields.amount || !fields.dayOfMonth) throw fail(400, t('reminderRecurringNeedsFields'))
   if (fields.categoryId != null && !data.categories.some((c) => c.id === fields.categoryId && c.type === 'EXPENSE')) {
     throw fail(400, t('expenseCategoryMissing'))
   }
-  return { time: null, amount: fields.amount, dayOfMonth: fields.dayOfMonth, categoryId: fields.categoryId ?? null }
+  return { time: null, amount: fields.amount, dayOfMonth: fields.dayOfMonth, categoryId: fields.categoryId ?? null, fundId: null, accountId: null }
 }
 
 export const listReminders = (data: Data) => data.reminders.map((reminder) => reminderDto(data, reminder))
@@ -634,7 +669,9 @@ export function updateReminder(data: Data, reminderId: number, body: unknown) {
     amount: kept('amount'),
     dayOfMonth: kept('dayOfMonth'),
     categoryId: kept('categoryId'),
-  })
+    fundId: kept('fundId'),
+    accountId: kept('accountId'),
+  }, reminderId)
   Object.assign(current, values, { title: input.title ?? current.title, enabled: input.enabled ?? current.enabled, updatedAt: now() })
   return reminderDto(data, current)
 }
@@ -657,7 +694,15 @@ export function listNotifications(data: Data, query: unknown) {
     ...budgetNotifications([...(budgets.overall ? [budgets.overall] : []), ...budgets.categories]),
     ...reminderNotifications(
       data.reminders.filter((r) => r.enabled),
-      { date, time: input.time ?? localTime(), hasTransactionToday: data.transactions.some((x) => x.deletedAt === null && x.date === date) },
+      {
+        date,
+        time: input.time ?? localTime(),
+        hasTransactionToday: data.transactions.some((x) => x.deletedAt === null && x.date === date),
+        lastBuyOf: (fundId) =>
+          data.fundTrades
+            .filter((x) => x.fundId === fundId && x.kind === 'BUY')
+            .reduce<string | null>((last, x) => (last === null || x.date > last ? x.date : last), null),
+      },
     ),
   ].filter((notification) => !dismissed.has(notification.key))
 }

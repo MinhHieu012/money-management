@@ -41,6 +41,16 @@ const vi = {
   goalHasNoAccount:
     'Mục tiêu này chưa có tài khoản, nên đóng góp không chuyển tiền từ tài khoản nào',
   contributionSourceRequired: 'Hãy chọn tài khoản nguồn của lần đóng góp',
+  accountHoldsFunds: 'Tài khoản này đang chứa quỹ. Hãy chuyển hoặc xoá các quỹ đó trước.',
+  transferOwnedByFund: 'Lần chuyển tiền này thuộc một lần mua bán quỹ. Hãy sửa hoặc xoá lần mua bán đó.',
+  fundNotFound: 'Không tìm thấy quỹ',
+  fundReminderExists: 'Quỹ này đã có lời nhắc mua',
+  fundExists: 'Đã có quỹ với mã này',
+  fundTradeNotFound: 'Không tìm thấy lần mua bán',
+  fundNavNotFound: 'Không tìm thấy giá NAV',
+  fundAccountNotInvestment: 'Quỹ phải nằm trong một tài khoản Đầu tư',
+  fundSellAccountRequired: 'Hãy chọn tài khoản nhận tiền bán quỹ',
+  fundUnitsNegative: 'Số đơn vị quỹ đang giữ sẽ bị âm vào ngày {date}',
   transferOwnedByGoal:
     'Lần chuyển tiền này thuộc một lần đóng góp cho mục tiêu. Hãy sửa hoặc xóa lần đóng góp đó.',
   paymentQrInvalid: 'Mã QR này không phải mã chuyển khoản VietQR',
@@ -120,6 +130,11 @@ const vi = {
   backupAccountRequired: 'transactions id {id}: thiếu tài khoản',
   backupTransferSameAccount:
     'transfers id {id}: tài khoản nguồn và tài khoản đích trùng nhau',
+  backupFundAccount: 'funds id {id}: tài khoản chứa quỹ phải là tài khoản Đầu tư',
+  backupFundTrade:
+    'fundTrades id {id}: cách trả tiền không khớp với lần chuyển tiền đi kèm',
+  backupFundUnits: 'funds id {id}: số đơn vị bị âm vào ngày {date}',
+  backupMergeFunds: 'Không gộp được bản sao lưu có quỹ. Hãy khôi phục thay thế.',
   backupTooManyRecords: 'Bản sao lưu có quá nhiều bản ghi (tối đa {max})',
   backupMoreErrors: '… và {count} lỗi khác',
   backupInvalid:
@@ -165,6 +180,16 @@ const en: Record<MessageKey, Message> = {
   goalHasNoAccount:
     'This goal has no account, so a contribution to it moves no money from one',
   contributionSourceRequired: 'Choose the account the contribution comes from',
+  accountHoldsFunds: 'This account holds funds. Move or delete those funds first.',
+  transferOwnedByFund: 'This transfer belongs to a fund trade. Change or delete that trade instead.',
+  fundNotFound: 'Fund not found',
+  fundReminderExists: 'This fund already has a buy reminder',
+  fundExists: 'There is already a fund with this code',
+  fundTradeNotFound: 'Trade not found',
+  fundNavNotFound: 'NAV not found',
+  fundAccountNotInvestment: 'A fund must sit in an investment account',
+  fundSellAccountRequired: 'Choose the account that receives the money of the sale',
+  fundUnitsNegative: 'The units held would go below zero on {date}',
   transferOwnedByGoal:
     'This transfer belongs to a goal contribution. Change or delete that contribution instead.',
   paymentQrInvalid: 'This QR code is not a VietQR bank transfer',
@@ -243,6 +268,11 @@ const en: Record<MessageKey, Message> = {
   backupAccountRequired: 'transactions id {id}: the account is missing',
   backupTransferSameAccount:
     'transfers id {id}: the two accounts are the same',
+  backupFundAccount: 'funds id {id}: the fund must sit in an investment account',
+  backupFundTrade:
+    'fundTrades id {id}: how the money moved does not match its transfer',
+  backupFundUnits: 'funds id {id}: the units held go below zero on {date}',
+  backupMergeFunds: 'A backup with funds cannot be merged. Restore it in place instead.',
   backupTooManyRecords: 'The backup has too many records (at most {max})',
   backupMoreErrors: '… and {count} more errors',
   backupInvalid: 'The backup is not valid. Your current data was not changed.',

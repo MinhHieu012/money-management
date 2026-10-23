@@ -1,4 +1,6 @@
 import type { LocalRequest, LocalResponse } from '../../../core/src'
+import type { FmarketResult } from '../../../core/src/lib/fmarket'
+import { fetchFmarketNavs } from '../../../core/src/lib/fmarket'
 import i18n, { currentLanguage } from '../i18n'
 
 // There is no server. The app's API (core/src) runs in the browser and keeps the data on
@@ -90,4 +92,12 @@ export async function apiDownload(path: string, options: RequestOptions = {}): P
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message || i18n.t(error.status === STORAGE_FAILED ? 'errors.storage' : 'errors.unknown')
   return error instanceof Error ? error.message : i18n.t('errors.unknown')
+}
+
+/**
+ * The latest NAV of each fund code from Fmarket, the one request that leaves this device. It
+ * carries only the codes and the dates asked for. Never throws: a failure comes back in `error`.
+ */
+export function fetchFundNavs(codes: string[], today: string): Promise<FmarketResult> {
+  return fetchFmarketNavs((input, init) => window.fetch(input, init), codes, today)
 }

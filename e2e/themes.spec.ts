@@ -318,7 +318,7 @@ for (const theme of NEW_THEMES) {
 
 // ---- Layout in every theme ---------------------------------------------------
 
-const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/accounts', '/goals', '/categories', '/reminders', '/settings', '/missing']
+const PAGES = ['/', '/transactions', '/statistics', '/budgets', '/accounts', '/goals', '/funds', '/categories', '/reminders', '/settings', '/missing']
 const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 430, height: 932 },

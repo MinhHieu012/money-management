@@ -1,4 +1,4 @@
-import { BellRing, CalendarClock, Clock, Pencil, Plus, Trash2 } from 'lucide-react'
+import { BellRing, CalendarClock, ChartLine, Clock, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -193,7 +193,8 @@ export function RemindersPage() {
             ) : (
               <ul className="flex flex-col divide-y divide-line">
                 {data.map((reminder) => {
-                  const Icon = reminder.type === 'DAILY' ? Clock : CalendarClock
+                  const Icon = reminder.type === 'DAILY' ? Clock : reminder.type === 'FUND_PURCHASE' ? ChartLine : CalendarClock
+                  const isFundBuy = reminder.type === 'FUND_PURCHASE'
                   return (
                     <li key={reminder.id} className="flex flex-wrap items-center gap-x-3 py-3">
                       <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-muted" aria-hidden>
@@ -204,7 +205,9 @@ export function RemindersPage() {
                         <p className="text-sm break-words text-muted">
                           {reminder.type === 'DAILY'
                             ? t('reminders.summaryDaily', { time: reminder.time ?? '' })
-                            : `${t('reminders.summaryRecurring', { amount: formatMoney(reminder.amount ?? 0), day: reminder.dayOfMonth ?? 1 })}${reminder.category ? ` · ${reminder.category.name}` : ''}`}
+                            : isFundBuy
+                              ? t('reminders.summaryFundPurchase', { amount: formatMoney(reminder.amount ?? 0), day: reminder.dayOfMonth ?? 1 })
+                              : `${t('reminders.summaryRecurring', { amount: formatMoney(reminder.amount ?? 0), day: reminder.dayOfMonth ?? 1 })}${reminder.category ? ` · ${reminder.category.name}` : ''}`}
                         </p>
                       </div>
                       {/* On phones the controls take their own line, so the text keeps the full width. */}
@@ -219,9 +222,12 @@ export function RemindersPage() {
                         <span>{t('reminders.enabled')}</span>
                         <span className="sr-only">: {reminder.title}</span>
                       </label>
-                      <IconButton label={t('reminders.editItem', { title: reminder.title })} onClick={() => setForm({ reminder })}>
-                        <Pencil className="size-4" aria-hidden />
-                      </IconButton>
+                      {/* A fund's buy reminder is changed on the funds page. */}
+                      {!isFundBuy && (
+                        <IconButton label={t('reminders.editItem', { title: reminder.title })} onClick={() => setForm({ reminder })}>
+                          <Pencil className="size-4" aria-hidden />
+                        </IconButton>
+                      )}
                       <IconButton label={t('reminders.deleteItem', { title: reminder.title })} onClick={() => void deleteReminder(reminder)}>
                         <Trash2 className="size-4" aria-hidden />
                       </IconButton>

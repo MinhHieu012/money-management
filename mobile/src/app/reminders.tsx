@@ -80,6 +80,21 @@ function ReminderForm({ reminder, onDone }: { reminder?: Reminder; onDone: () =>
     }
   }
 
+  // A fund buy is set on its fund's page; here it is only switched off (the list) or deleted.
+  if (reminder?.type === 'FUND_PURCHASE') {
+    return (
+      <>
+        <T size="sm" color="muted">
+          {t('m.reminders.fundHint')}
+        </T>
+        {failure && <ErrorText>{failure}</ErrorText>}
+        <Button variant="danger" loading={remove.isPending} onPress={() => void deleteReminder()}>
+          {t('common.delete')}
+        </Button>
+      </>
+    )
+  }
+
   return (
     <>
       {!reminder && (
@@ -227,7 +242,9 @@ export default function RemindersScreen() {
   const summary = (reminder: Reminder) =>
     reminder.type === 'DAILY'
       ? t('reminders.summaryDaily', { time: reminder.time })
-      : t('reminders.summaryRecurring', { amount: formatMoney(reminder.amount ?? 0), day: reminder.dayOfMonth })
+      : reminder.type === 'FUND_PURCHASE'
+        ? t('m.reminders.fundSummary', { amount: formatMoney(reminder.amount ?? 0), day: reminder.dayOfMonth })
+        : t('reminders.summaryRecurring', { amount: formatMoney(reminder.amount ?? 0), day: reminder.dayOfMonth })
 
   return (
     <Screen refresh={[reminders]}>

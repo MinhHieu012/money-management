@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type { DateRange } from '../lib/date'
 import { nowTime, today } from '../lib/date'
 import type { DownloadedFile } from './client'
-import { api, apiDownload } from './client'
+import { api, apiDownload, fetchFundNavs } from './client'
 import type {
   Account,
   AccountInput,
@@ -13,6 +13,13 @@ import type {
   ExcelExportQuery,
   ExcelImportOptions,
   ExcelReport,
+  Fund,
+  FundDetail,
+  FundInput,
+  FundList,
+  FundTrade,
+  FundTradeInput,
+  NavInput,
   Goal,
   GoalContribution,
   GoalContributionInput,
@@ -39,6 +46,8 @@ import type {
 } from './types'
 
 // ---- Queries ----------------------------------------------------------------
+
+const NAV_FETCH = 'fundNavFetch'
 
 export function useCategories(options: { type?: TransactionType; includeArchived?: boolean; sort?: 'usage' } = {}) {
   return useQuery({
@@ -129,6 +138,43 @@ export function useGoal(id: number) {
   return useQuery({ queryKey: ['goals', id], queryFn: () => api<GoalDetail>(`/goals/${id}`, { params: { date: today() } }) })
 }
 
+export function useFunds() {
+  return useQuery({ queryKey: ['funds'], queryFn: () => api<FundList>('/funds') })
+}
+
+export function useFund(id: number) {
+  return useQuery({ queryKey: ['funds', id], queryFn: () => api<FundDetail>(`/funds/${id}`) })
+}
+
+/**
+ * Reads the latest NAVs from Fmarket and records the ones found. It runs each time the funds
+ * page opens and when asked again, never in the background: writes skip it (`useApiMutation`).
+ * The funds are reloaded only when a NAV actually changed.
+ */
+export function useFundNavFetch(funds: Pick<Fund, 'id' | 'code'>[]) {
+  const queryClient = useQueryClient()
+  const codes = funds.map((fund) => fund.code)
+  return useQuery({
+    queryKey: [NAV_FETCH, codes],
+    staleTime: 0,
+    enabled: codes.length > 0,
+    queryFn: async () => {
+      const result = await fetchFundNavs(codes, today())
+      const navs: NavInput[] = result.navs.map((nav) => ({
+        fundId: funds.find((fund) => fund.code === nav.code)!.id,
+        date: nav.date,
+        nav: nav.nav,
+        source: 'AUTO',
+      }))
+      if (navs.length > 0) {
+        const { changed } = await api<{ changed: number }>('/funds/navs', { method: 'POST', body: { navs } })
+        if (changed > 0) await queryClient.invalidateQueries({ queryKey: ['funds'] })
+      }
+      return result
+    },
+  })
+}
+
 export function useReminders() {
   return useQuery({ queryKey: ['reminders'], queryFn: () => api<Reminder[]>('/reminders') })
 }
@@ -152,12 +198,13 @@ export function useSettings() {
 /**
  * Almost every write changes totals somewhere else (a transaction moves the dashboard,
  * budgets and notifications), so a successful mutation simply refetches what is on screen.
+ * The one exception is the NAV read from Fmarket: a write must not send it out again.
  */
 function useApiMutation<TVariables, TResult = unknown>(fn: (variables: TVariables) => Promise<TResult>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== NAV_FETCH }),
   })
 }
 
@@ -246,6 +293,34 @@ export const useUpdateGoalContribution = () =>
 
 export const useDeleteGoalContribution = () =>
   useApiMutation(({ goalId, id }: { goalId: number; id: number }) => remove(`/goals/${goalId}/contributions/${id}`))
+
+export const useCreateFund = () => useApiMutation((body: FundInput) => api<Fund>('/funds', { method: 'POST', body }))
+
+export const useUpdateFund = () =>
+  useApiMutation(({ id, ...body }: Partial<FundInput> & { id: number }) => api<Fund>(`/funds/${id}`, { method: 'PATCH', body }))
+
+export const useDeleteFund = () => useApiMutation((id: number) => remove(`/funds/${id}`))
+
+export const useAddFundTrade = () =>
+  useApiMutation(({ fundId, ...body }: FundTradeInput & { fundId: number }) =>
+    api<FundTrade>(`/funds/${fundId}/trades`, { method: 'POST', body }),
+  )
+
+export const useUpdateFundTrade = () =>
+  useApiMutation(({ fundId, id, ...body }: Partial<Omit<FundTradeInput, 'kind'>> & { fundId: number; id: number }) =>
+    api<FundTrade>(`/funds/${fundId}/trades/${id}`, { method: 'PATCH', body }),
+  )
+
+export const useDeleteFundTrade = () =>
+  useApiMutation(({ fundId, id }: { fundId: number; id: number }) => remove(`/funds/${fundId}/trades/${id}`))
+
+/** NAVs entered by hand. */
+export const useSaveNav = () =>
+  useApiMutation((nav: Omit<NavInput, 'source'>) =>
+    api<{ changed: number }>('/funds/navs', { method: 'POST', body: { navs: [{ ...nav, source: 'MANUAL' }] } }),
+  )
+
+export const useDeleteNav = () => useApiMutation(({ fundId, id }: { fundId: number; id: number }) => remove(`/funds/${fundId}/navs/${id}`))
 
 export const useCreateReminder = () =>
   useApiMutation((body: ReminderInput) => api<Reminder>('/reminders', { method: 'POST', body }))

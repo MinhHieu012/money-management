@@ -12,11 +12,12 @@ Core has no tooling of its own. Its tests run with the web app's Vitest: `npm te
 - `src/store.ts`: the shape of the data (`Data`), the first-start seed, the `Persistence` interface each app implements (IndexedDB in `frontend/src/api/local.ts`, SQLite in `mobile/src/lib/persistence.ts`).
 - `src/handlers.ts`: categories, payment methods, transactions, statistics, budgets, reminders, notifications, settings.
 - `src/goals.ts`: savings goals and the contributions made to them.
+- `src/funds.ts`: open-ended funds, their buys and sells, their NAVs, and moving a fund between investment accounts.
 - `src/accounts.ts`: accounts, the default account, transfers between accounts, and the overdraft rule.
 - `src/payment-qr.ts`: `POST /payment-qr/preview` reads a scanned VietQR code with `lib/vietqr.ts` (TLV, CRC, NAPAS transfer, the BIN table); `POST /payment-qr/transfer` rebuilds it for an amount (and the note, when the code has no content) so a bank app's scanner fills in the transfer. Neither writes anything.
 - `src/excel.ts`, `src/backup.ts`: the `/data/*` endpoints.
 - `src/http.ts`: `HttpError`, and the rules that check a request's body and query.
-- `src/lib/`: pure logic with its unit tests. `i18n.ts` (every message the API writes, in Vietnamese and English), `date.util.ts`, `money.util.ts`, `text.util.ts`, `constants.ts`, `budget-progress.ts`, `goal-progress.ts`, `account-balance.ts`, `due.ts` (which notifications are due), `backup-format.ts` (the backup file and its checks), `excel-cells.ts` (reading cells, building sheets), `transaction-key.ts`, `vietqr.ts` (payment codes).
+- `src/lib/`: pure logic with its unit tests. `i18n.ts` (every message the API writes, in Vietnamese and English), `date.util.ts`, `money.util.ts`, `text.util.ts`, `constants.ts`, `budget-progress.ts`, `goal-progress.ts`, `account-balance.ts`, `fund-ledger.ts` (units, capital and realized gain replayed from a fund's trades), `fmarket.ts` (reads NAVs from Fmarket with a `fetch` the app hands in), `due.ts` (which notifications are due), `backup-format.ts` (the backup file and its checks), `excel-cells.ts` (reading cells, building sheets), `transaction-key.ts`, `vietqr.ts` (payment codes).
 - `src/api.test.ts` and `src/__fixtures__/backend-answers.json`: the reference suite, see Tests.
 
 The files in `src/lib/` came from the NestJS backend this project used to have and keep its formatting (semicolons, 80 columns). The rest of core follows the web app's style.
@@ -38,7 +39,14 @@ The files in `src/lib/` came from the NestJS backend this project used to have a
 - The first account takes over the transactions and `settings.openingBalance` there were. Deleting an account gives what it held to the default; deleting the last one goes back to no account.
 - A transfer is never income or an expense: no total or statistic reads `transfers`. `lib/account-balance.ts` does, and so does the overall budget (and its spending pace) for one kind only: money moved from an everyday account into a `SAVINGS` or `INVESTMENT` account counts as spent, and money moved back out takes it off, never below zero (`setAsideInRange` in `handlers.ts`). It counts in the overall budget and, when that account has a `categoryId` (an expense category), in that category's budget.
 - No write may push an account below zero. That is checked in one place, in `index.ts` after the handler ran (`assertNoOverdraft`), so a new handler needs nothing. A route that moves no money in or out of the app (creating or deleting an account, a restore) is declared `unchecked`.
-- A goal contribution with a `transferId` owns that transfer: change both in `goals.ts`; `accounts.ts` refuses to change such a transfer on its own.
+- A goal contribution with a `transferId` owns that transfer: change both in `goals.ts`; `accounts.ts` refuses to change such a transfer on its own. A fund trade with `via: 'ACCOUNT'` owns one the same way (`funds.ts`).
+
+**Funds**
+- A fund sits in an `INVESTMENT` account; such an account cannot be deleted or change type while it holds one.
+- A trade's `via` says where its money went: `ACCOUNT` (another account, through the transfer it owns), `SELF` (money already in the fund's account; nothing moves) or `OUTSIDE` (a buy from before the app). Never infer `OUTSIDE` from a missing transfer.
+- Units, capital and realized gain are replayed from the trades on every read (`lib/fund-ledger.ts`, average cost), never stored. `OUTSIDE` buys and realized gains add to the fund's account through `fundBalanceEffects` in `lib/account-balance.ts`, which both `accountBalances` and `balance()` read; they are never income and no budget counts them.
+- Units have up to four decimals and NAVs two (`decimal()` in `http.ts`, `isDecimal()` in the backup checks); amounts stay whole VND.
+- `core` makes no request itself: the apps fetch NAVs with `lib/fmarket.ts` and their own `fetch`, then send them to `POST /funds/navs`.
 
 **Requests**
 - Every body and query is checked with `parse()` from `http.ts`: a value that breaks its rule, or a field the endpoint does not know, is a 400. Path ids go through the route table.

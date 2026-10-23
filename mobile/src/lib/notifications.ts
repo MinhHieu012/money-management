@@ -96,7 +96,9 @@ export function syncReminderNotifications(reminders: Reminder[]): Promise<void> 
             body:
               reminder.type === 'DAILY'
                 ? i18n.t('m.reminders.dailyBody')
-                : i18n.t('m.reminders.recurringBody', { amount: formatMoney(reminder.amount ?? 0) }),
+                : reminder.type === 'FUND_PURCHASE'
+                  ? i18n.t('m.reminders.fundBody', { amount: formatMoney(reminder.amount ?? 0) })
+                  : i18n.t('m.reminders.recurringBody', { amount: formatMoney(reminder.amount ?? 0) }),
           },
           trigger,
         })

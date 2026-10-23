@@ -2,13 +2,13 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Inbox, RefreshCw } from 'lucide-react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from 'react'
-import { createElement, useId } from 'react'
+import { createElement, useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { errorMessage } from '../api/client'
 import type { TransactionType } from '../api/types'
 import type { TranslationKey } from '../i18n'
 import { categoryIconOf } from '../lib/categoryIcons'
-import { formatNumber, formatPercent, formatSigned, parseMoneyInput } from '../lib/money'
+import { formatNumber, formatPercent, formatSigned, parseDecimalInput, parseMoneyInput } from '../lib/money'
 
 // Small building blocks shared by every page. They are thin wrappers over native
 // elements, so keyboard and screen-reader behaviour comes from the browser.
@@ -118,6 +118,35 @@ export function MoneyInput({ value, onChange, className, ...props }: MoneyInputP
         đ
       </span>
     </div>
+  )
+}
+
+interface DecimalInputProps
+  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type' | 'defaultValue'> {
+  /** The starting value; remount the field (`key`) to start again */
+  initial?: number
+  /** Decimals allowed */
+  places: number
+  /** The number typed, undefined when empty, NaN when it has too many decimals or is not a number */
+  onChange: (value: number | undefined) => void
+}
+
+/** A text field for a number with decimals, written with a comma or a dot. */
+export function DecimalInput({ initial, places, onChange, className, ...props }: DecimalInputProps) {
+  // What was typed is kept as typed, so "100," survives until the next digit.
+  const [text, setText] = useState(initial === undefined ? '' : String(initial))
+  return (
+    <input
+      inputMode="decimal"
+      autoComplete="off"
+      className={clsx(CONTROL, 'tabular', className)}
+      value={text}
+      onChange={(event) => {
+        setText(event.target.value)
+        onChange(parseDecimalInput(event.target.value, places))
+      }}
+      {...props}
+    />
   )
 }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { StyleSheet, Switch, View } from 'react-native'
 import { errorMessage } from '../api/client'
 import type { Download } from '../api/hooks'
@@ -14,7 +15,7 @@ import { formatNumber } from '../lib/money'
 import { plain } from '../lib/text'
 import { useTheme } from '../lib/theme'
 
-const RESTORE_ENTITIES: readonly RestoreEntity[] = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders', 'goals', 'goalContributions', 'accounts', 'transfers']
+const RESTORE_ENTITIES: readonly RestoreEntity[] = ['categories', 'paymentMethods', 'transactions', 'budgets', 'reminders', 'goals', 'goalContributions', 'accounts', 'transfers', 'funds', 'fundTrades', 'fundNavs']
 /** How many refused rows the preview lists; the error file has all of them. */
 const ISSUES_SHOWN = 5
 
@@ -238,7 +239,7 @@ function ExcelImport({ onDone }: { onDone: () => void }) {
   )
 }
 
-function countsLine(t: ReturnType<typeof useTranslation>['t'], report: RestoreReport, entity: RestoreEntity, done: boolean): string {
+function countsLine(t: TFunction, report: RestoreReport, entity: RestoreEntity, done: boolean): string {
   const count = report.counts[entity]
   const parts = done
     ? [t('data.countAdded', { count: count.add }), count.skip ? t('data.countSkipped', { count: count.skip }) : null, count.remove ? t('data.countRemoved', { count: count.remove }) : null]

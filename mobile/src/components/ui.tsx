@@ -277,6 +277,14 @@ export function MoneyInput({ value, onChange, large, style, ...props }: MoneyInp
   )
 }
 
+/**
+ * Entry of a number with decimals (fund units, a NAV) on the decimal pad. The text stays as typed,
+ * so "100," can be finished; read it with `parseDecimalInput`, which takes a comma or a dot.
+ */
+export function DecimalInput(props: TextInputProps) {
+  return <Input keyboardType="decimal-pad" inputMode="decimal" placeholder="0" {...props} />
+}
+
 interface SegmentedProps<V extends string> {
   /** Read by screen readers as the name of the group */
   label: string

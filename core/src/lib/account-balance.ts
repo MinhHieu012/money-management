@@ -1,3 +1,6 @@
+import { fundPosition } from './fund-ledger';
+import type { LedgerTrade } from './fund-ledger';
+
 interface Money {
   accounts: { id: number; openingBalance: number }[];
   transactions: {
@@ -7,12 +10,33 @@ interface Money {
     deletedAt: string | null;
   }[];
   transfers: { fromAccountId: number; toAccountId: number; amount: number }[];
+  funds?: { id: number; accountId: number }[];
+  fundTrades?: (LedgerTrade & { fundId: number; via: string })[];
+}
+
+/**
+ * Money a fund's investment account holds that came neither from a transaction
+ * nor from a transfer: buys from before the app was used, and the gain (or loss)
+ * each sale realized. Neither is income or an expense.
+ */
+export function fundBalanceEffects(data: Money): Map<number, number> {
+  const effects = new Map<number, number>();
+  for (const fund of data.funds ?? []) {
+    const trades = (data.fundTrades ?? []).filter((x) => x.fundId === fund.id);
+    const outside = trades
+      .filter((x) => x.kind === 'BUY' && x.via === 'OUTSIDE')
+      .reduce((sum, x) => sum + x.amount, 0);
+    const effect = outside + fundPosition(trades).realized;
+    effects.set(fund.accountId, (effects.get(fund.accountId) ?? 0) + effect);
+  }
+  return effects;
 }
 
 /**
  * What each account holds: what it opened with, plus the income and minus the
  * expenses recorded in it, plus the transfers that arrived and minus those that
- * left. Deleted transactions do not count.
+ * left, plus what its funds added (`fundBalanceEffects`). Deleted transactions
+ * do not count.
  */
 export function accountBalances(data: Money): Map<number, number> {
   const balances = new Map(data.accounts.map((a) => [a.id, a.openingBalance]));
@@ -28,6 +52,7 @@ export function accountBalances(data: Money): Map<number, number> {
     add(x.fromAccountId, -x.amount);
     add(x.toAccountId, x.amount);
   }
+  for (const [accountId, amount] of fundBalanceEffects(data)) add(accountId, amount);
   return balances;
 }
 

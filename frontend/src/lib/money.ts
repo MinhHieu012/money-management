@@ -37,8 +37,8 @@ export function formatSignedBalance(balance: number): string {
 }
 
 /** 106.7 -> "106,7%" (vi), "106.7%" (en) */
-export function formatPercent(percent: number): string {
-  return `${numberFormat(1).format(percent)}%`
+export function formatPercent(percent: number, places = 1): string {
+  return `${numberFormat(places).format(percent)}%`
 }
 
 /** Short form for chart axes: 8500000 -> "8,5tr" (vi), "8.5M" (en) */
@@ -55,4 +55,27 @@ export function formatCompact(amount: number): string {
 export function parseMoneyInput(text: string): number | undefined {
   const digits = text.replace(/\D/g, '')
   return digits ? Number(digits) : undefined
+}
+
+/** Fund units, up to four decimals: 100.2567 -> "100,2567" (vi) */
+export function formatUnits(units: number): string {
+  return numberFormat(4).format(units)
+}
+
+/** A fund's price per unit, up to two decimals: 22345.67 -> "22.345,67đ" (vi) */
+export function formatNav(nav: number): string {
+  return `${numberFormat(2).format(nav)}đ`
+}
+
+/**
+ * Reads a typed decimal ("100,25" or "100.25") with at most `places` decimals.
+ * Undefined when empty, NaN when it is not such a number. Thousands separators are not read:
+ * "22.345" is 22.345, not 22345.
+ */
+export function parseDecimalInput(text: string, places: number): number | undefined {
+  const trimmed = text.trim()
+  if (trimmed === '') return undefined
+  const match = /^(\d+)(?:[.,](\d*))?$/.exec(trimmed)
+  if (!match || (match[2] ?? '').length > places) return NaN
+  return Number(`${match[1]}.${match[2] || '0'}`)
 }

@@ -9,6 +9,7 @@ import { errorMessage } from '../../api/client'
 import {
   useAccounts,
   useBalance,
+  useFunds,
   useBudgets,
   useCategoryStats,
   useGoals,
@@ -341,6 +342,7 @@ export function DashboardPage() {
   const range = monthRange(month)
 
   const total = useBalance()
+  const funds = useFunds()
   const summary = useSummary(range)
   const categories = useCategoryStats(range)
   const pace = useSpendingPace(month)
@@ -378,6 +380,15 @@ export function DashboardPage() {
               {data.balance < 0 ? '− ' : ''}
               {formatMoney(Math.abs(data.balance))}
             </p>
+            {/* Funds are counted at what they cost in the balance; the market's move on them is a line of its own. */}
+            {funds.data && funds.data.funds.length > 0 && (
+              <p className="tabular mt-2 text-sm">
+                {t('dashboard.totalAssets', {
+                  amount: `${funds.data.totals.totalAssets < 0 ? '− ' : ''}${formatMoney(Math.abs(funds.data.totals.totalAssets))}`,
+                  gain: formatSignedBalance(funds.data.totals.unrealized),
+                })}
+              </p>
+            )}
             {summary.data && (
               <p className="tabular mt-2 text-sm text-muted">
                 {t('dashboard.heroMonth', {

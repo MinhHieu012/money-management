@@ -279,12 +279,18 @@ function TransferHistory({ accounts, onEdit }: { accounts: Account[]; onEdit: (t
                     </View>
                     <T size="sm" color="muted">
                       {formatDate(transfer.date)}
-                      {transfer.goal ? ` · ${t('accounts.transferOfGoal', { name: transfer.goal.name })}` : transfer.note ? ` · ${transfer.note}` : ''}
+                      {transfer.goal
+                        ? ` · ${t('accounts.transferOfGoal', { name: transfer.goal.name })}`
+                        : transfer.fund
+                          ? ` · ${t(transfer.fund.kind === 'BUY' ? 'm.funds.transferBuy' : 'm.funds.transferSell', { code: transfer.fund.code })}`
+                          : transfer.note
+                            ? ` · ${transfer.note}`
+                            : ''}
                     </T>
                   </>
                 )
-                // A transfer a goal contribution made is changed where the contribution is.
-                return transfer.goal ? (
+                // A transfer a goal contribution or a fund trade made is changed where that is.
+                return transfer.goal || transfer.fund ? (
                   <View key={transfer.id} style={styles.item}>
                     {row}
                   </View>

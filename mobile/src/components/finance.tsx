@@ -112,6 +112,18 @@ export function NotificationAction({ notification, style }: { notification: AppN
   const act = () => {
     if (notification.type === 'BUDGET_ALERT') return router.navigate('/budgets')
     if (notification.type === 'DAILY_REMINDER') return router.push('/transaction')
+    // A fund buy opens the fund with its buy form filled in; saving it settles the reminder.
+    if (notification.type === 'FUND_PURCHASE') {
+      return router.push({
+        pathname: '/fund',
+        params: {
+          fundId: notification.data.fundId ?? undefined,
+          amount: notification.data.amount ?? undefined,
+          accountId: notification.data.accountId ?? undefined,
+          dismissKey: notification.key,
+        },
+      })
+    }
     // A recurring payment opens the form filled in; saving it settles the reminder for this month.
     router.push({
       pathname: '/transaction',
@@ -130,7 +142,9 @@ export function NotificationAction({ notification, style }: { notification: AppN
         ? t('notifications.viewBudgets')
         : notification.type === 'RECURRING_PAYMENT'
           ? t('notifications.recordPayment')
-          : t('common.addTransaction')}
+          : notification.type === 'FUND_PURCHASE'
+            ? t('m.funds.recordBuy')
+            : t('common.addTransaction')}
     </Button>
   )
 }

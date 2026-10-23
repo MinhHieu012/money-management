@@ -1,6 +1,6 @@
 # Mobile (React Native + Expo)
 
-The Android and iOS app for money management. There is no server and the app makes no network requests: its API is `core/`, which runs on the phone and keeps the data in SQLite on the device. Same rules and wording as the web app; the UI is in Vietnamese and English, code and comments are English.
+The Android and iOS app for money management. There is no server: its API is `core/`, which runs on the phone and keeps the data in SQLite on the device. The one network request is the NAV of the funds, read from Fmarket over HTTPS with only the fund codes (`core/src/lib/fmarket.ts`, called with the global `fetch`). Same rules and wording as the web app; the UI is in Vietnamese and English, code and comments are English.
 
 This is a standalone npm project, not one of the root workspaces: it has its own `package-lock.json` because Expo pins its own React version. Run every command from `mobile/`.
 
@@ -74,7 +74,7 @@ Before calling a change done: `npm run typecheck && npm run lint && npm test`, a
 - Animations check the system's reduce-motion setting (`Appear` in `overlay.tsx`).
 
 **Platform**
-- The app needs no network permission beyond what Expo adds and must not start making requests: there is no server to call. `app.json` therefore allows no cleartext traffic.
+- The app needs no network permission beyond what Expo adds. Its only requests read fund NAVs from Fmarket (HTTPS, fund codes only); do not add others: there is no server to call. `app.json` therefore allows no cleartext traffic.
 - No `ios/` or `android/` folders are checked in; native settings go in `app.json` and config plugins.
 - Web (`npm start`, then `w`) is a development convenience for checking flows in a browser, not a product: the web app is `frontend/`. Keep platform differences in `.web.tsx` files or behind `Platform.OS` in `lib/`.
 - Bank notifications (`/bank-notifications`, Android only): the native service writes to its inbox with the app closed, so it never calls into JavaScript. The inbox is not part of the money data: it lives in Android's no-backup directory, outside `core/` and outside the backup file, and a notification becomes data only when the user saves it through `POST /transactions/bulk`. Reading a notification into a draft is `core/`'s job (`POST /bank-notifications/preview`). A change to the Kotlin code needs a new native build (`npx expo run:android`); Jest and the browser run without the module, where `BANK_NOTIFICATIONS_SUPPORTED` is false.

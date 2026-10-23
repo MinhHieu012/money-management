@@ -181,6 +181,8 @@ describe('backup validation', () => {
           dayOfMonth: null,
           categoryId: null,
           enabled: true,
+          fundId: null,
+          accountId: null,
           ...stamps,
         },
         {
@@ -192,6 +194,8 @@ describe('backup validation', () => {
           dayOfMonth: 5,
           categoryId: 1,
           enabled: true,
+          fundId: null,
+          accountId: null,
           ...stamps,
         },
       ],
@@ -218,6 +222,9 @@ describe('backup validation', () => {
       ],
       accounts: [],
       transfers: [],
+      funds: [],
+      fundTrades: [],
+      fundNavs: [],
       notificationDismissals: [{ key: 'budget:1:80', createdAt: at }],
     },
   });
@@ -253,7 +260,7 @@ describe('backup validation', () => {
   it('refuses a newer version instead of guessing at its shape', () => {
     expect(
       errorsOf((b) => ({ ...b, version: BACKUP_VERSION + 1 }))[0],
-    ).toContain('The backup is version 6; this app supports up to version 5');
+    ).toContain('The backup is version 7; this app supports up to version 6');
     expect(errorsOf((b) => ({ ...b, version: '1' }))).toEqual([
       'The backup structure is not valid: version',
     ]);

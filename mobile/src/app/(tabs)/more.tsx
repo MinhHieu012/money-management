@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router'
 import { router } from 'expo-router'
 import type { LucideIcon } from 'lucide-react-native'
-import { BellRing, ChevronRight, Database, Landmark, ScanQrCode, Settings, Tags, Target, Wallet } from '@/components/icons'
+import { BellRing, ChevronRight, Database, Landmark, ScanQrCode, Settings, Tags, Target, TrendingUp, Wallet } from '@/components/icons'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Card, Screen, T } from '../../components/ui'
@@ -17,6 +17,7 @@ export default function MoreScreen() {
     { href: '/categories', label: t('nav.categories'), description: t('categories.description'), Icon: Tags },
     { href: '/accounts', label: t('accounts.title'), description: t('accounts.description'), Icon: Wallet },
     { href: '/goals', label: t('goals.title'), description: t('goals.description'), Icon: Target },
+    { href: '/funds', label: t('m.funds.title'), description: t('m.funds.description'), Icon: TrendingUp },
     { href: '/reminders', label: t('nav.reminders'), description: t('reminders.description'), Icon: BellRing },
     // Android only: the notifications are collected by a native service that exists nowhere else.
     ...(BANK_NOTIFICATIONS_SUPPORTED

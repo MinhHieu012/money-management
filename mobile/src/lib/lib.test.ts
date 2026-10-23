@@ -5,7 +5,7 @@ import { BANK_APPS } from './bankApps'
 import { accessEnabled, BANK_NOTIFICATIONS_SUPPORTED, capturedBetween, dayBounds, toInput } from './bankNotifications'
 import { addMonths, formatDate, formatDayHeading, formatMonth, monthRange, nowTime, presetRange, today, toLocalDate } from './date'
 import { BACKUP_FILE, EXCEL_FILE, fileProblem } from './files'
-import { formatCompact, formatMoney, formatPercent, formatSigned, parseMoneyInput } from './money'
+import { formatCompact, formatMoney, formatPercent, formatSigned, formatUnits, parseDecimalInput, parseMoneyInput } from './money'
 import { reminderTrigger } from './notifications'
 import { plain } from './text'
 import { isThemeId, THEMES } from './theme'
@@ -29,6 +29,18 @@ describe('money', () => {
     expect(parseMoneyInput('1,500,000đ')).toBe(1500000)
     expect(parseMoneyInput('  ')).toBeUndefined()
     expect(parseMoneyInput('abc')).toBeUndefined()
+  })
+
+  it('reads a decimal with a comma or a dot, up to the places allowed', () => {
+    expect(parseDecimalInput('100,25', 4)).toBe(100.25)
+    expect(parseDecimalInput(' 100.25 ', 4)).toBe(100.25)
+    expect(parseDecimalInput('100', 4)).toBe(100)
+    expect(parseDecimalInput('', 4)).toBeUndefined()
+    expect(parseDecimalInput('100,', 4)).toBe(100)
+    expect(parseDecimalInput('1,23456', 4)).toBeNaN()
+    expect(parseDecimalInput('1.000,5', 4)).toBeNaN()
+    expect(parseDecimalInput('abc', 2)).toBeNaN()
+    expect(formatUnits(100.2525)).toBe('100.2525')
   })
 })
 

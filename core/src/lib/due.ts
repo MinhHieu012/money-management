@@ -1,11 +1,11 @@
-import { diffDays, lastDayOfMonth, monthOf } from './date.util';
+import { addDays, diffDays, lastDayOfMonth, monthOf } from './date.util';
 import { t } from './i18n';
 import { formatVnd } from './money.util';
 
 export interface AppNotification {
   /** Stable id of this occurrence; dismissing it hides exactly this occurrence */
   key: string;
-  type: 'DAILY_REMINDER' | 'RECURRING_PAYMENT' | 'BUDGET_ALERT';
+  type: 'DAILY_REMINDER' | 'RECURRING_PAYMENT' | 'FUND_PURCHASE' | 'BUDGET_ALERT';
   severity: 'info' | 'warning' | 'danger';
   title: string;
   message: string;
@@ -21,6 +21,9 @@ export interface ReminderInput {
   amount: number | null;
   dayOfMonth: number | null;
   categoryId: number | null;
+  /** FUND_PURCHASE only: the fund to buy and the account it is paid from */
+  fundId?: number | null;
+  accountId?: number | null;
 }
 
 export interface BudgetInput {
@@ -38,7 +41,13 @@ export const UPCOMING_DAYS = 3;
 
 export function reminderNotifications(
   reminders: ReminderInput[],
-  now: { date: string; time: string; hasTransactionToday: boolean },
+  now: {
+    date: string;
+    time: string;
+    hasTransactionToday: boolean;
+    /** The date of the latest buy of a fund, for FUND_PURCHASE reminders */
+    lastBuyOf?: (fundId: number) => string | null;
+  },
 ): AppNotification[] {
   const notifications: AppNotification[] = [];
   const month = monthOf(now.date);
@@ -70,6 +79,14 @@ export function reminderNotifications(
     const dueDate = `${month}-${String(day).padStart(2, '0')}`;
     const daysLeft = diffDays(now.date, dueDate);
     if (daysLeft > UPCOMING_DAYS) continue;
+    const fundId = reminder.fundId ?? null;
+    if (reminder.type === 'FUND_PURCHASE') {
+      // A buy recorded once the reminder started showing is this month's buy.
+      const lastBuy = fundId === null ? null : (now.lastBuyOf?.(fundId) ?? null);
+      if (lastBuy !== null && lastBuy >= addDays(dueDate, -UPCOMING_DAYS)) {
+        continue;
+      }
+    }
 
     const amount = formatVnd(reminder.amount);
     const message =
@@ -78,10 +95,29 @@ export function reminderNotifications(
         : daysLeft === 0
           ? t('paymentDueToday', { amount })
           : t('paymentOverdue', { amount, days: -daysLeft });
+    const severity =
+      daysLeft < 0 ? 'danger' : daysLeft === 0 ? 'warning' : 'info';
+    if (reminder.type === 'FUND_PURCHASE') {
+      notifications.push({
+        key: `fundbuy:${reminder.id}:${month}`,
+        type: 'FUND_PURCHASE',
+        severity,
+        title: reminder.title,
+        message,
+        data: {
+          reminderId: reminder.id,
+          fundId,
+          amount: reminder.amount,
+          accountId: reminder.accountId ?? null,
+          dueDate,
+        },
+      });
+      continue;
+    }
     notifications.push({
       key: `recurring:${reminder.id}:${month}`,
       type: 'RECURRING_PAYMENT',
-      severity: daysLeft < 0 ? 'danger' : daysLeft === 0 ? 'warning' : 'info',
+      severity,
       title: reminder.title,
       message,
       data: {
