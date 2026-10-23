@@ -448,6 +448,8 @@ export type AllocationKind = AssetClass | 'MISSING'
 export interface FundHolding {
   assetClass: AssetClass
   ticker: string
+  /** The company's name, for a stock the source names */
+  name?: string | null
   /** Percent of the fund's NAV, as the fund reported it */
   percent: number
 }
@@ -458,7 +460,7 @@ export interface FundAllocation {
   total: number
   classes: { assetClass: AllocationKind; amount: number; percent: number }[]
   /** One row per stock and one per other kind of asset, largest first */
-  rows: { kind: AllocationKind; ticker: string | null; amount: number; percent: number }[]
+  rows: { kind: AllocationKind; ticker: string | null; name: string | null; amount: number; percent: number }[]
   /** The report month (YYYY-MM) of each fund in the merge */
   periods: { code: string; period: string }[]
   /** Every fund's own portfolio */

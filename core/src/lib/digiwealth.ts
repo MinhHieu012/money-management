@@ -1,7 +1,7 @@
 // Reads the monthly portfolio reports of open-ended funds from the public files
 // digiinvest.vn uses (congcu.digiwealth.vn). The app hands in its own `fetch`,
 // so core never reaches the network itself, and no request carries anything
-// about the user: the manifest and one snapshot file are the same for everyone.
+// about the user: the manifest and the snapshot files are the same for everyone.
 
 import { MONTH_RE } from './date.util';
 import { isObject, normalizeFundCode, ShapeError } from './fmarket';
@@ -9,6 +9,9 @@ import { isObject, normalizeFundCode, ShapeError } from './fmarket';
 const ORIGIN = 'https://congcu.digiwealth.vn';
 const MANIFEST_URL = `${ORIGIN}/data/manifest.json`;
 const REPORTS_FILE = 'danhmucquy.json';
+// The company name of each stock, in the record digiinvest's own page reads.
+const NAMES_FILE = 'metadata.json';
+const NAMES_RECORD = 'loc_vua_tay';
 // The snapshot is about 1 MB.
 const TIMEOUT_MS = 30_000;
 // The manifest only ever names a snapshot folder on the same host.
@@ -31,6 +34,8 @@ const CLASS_OF: Record<string, AssetClass> = {
 export interface Holding {
   assetClass: AssetClass;
   ticker: string;
+  /** The company's name, when the source has one for the ticker. */
+  name?: string | null;
   /** Percent of the fund's NAV, as the fund reported it. */
   percent: number;
 }
@@ -43,8 +48,13 @@ export interface FundReport {
   holdings: Holding[];
 }
 
+/** Bumped when what a copy holds changes, so an older copy is downloaded again. */
+export const HOLDINGS_CACHE_VERSION = 2;
+
 /** The copy kept on the device, next to the app's data but not part of it. */
 export interface HoldingsCache {
+  /** Absent on copies kept before stock names were added. */
+  version?: number;
   revision: string;
   /** YYYY-MM-DD, the last day the source was checked. */
   checkedOn: string;
@@ -75,7 +85,35 @@ async function get(
   }
 }
 
-function holdingOf(cell: unknown): Holding {
+/**
+ * The company name of each ticker. The names only make the tables easier to
+ * read, so a file that is missing or not as expected gives none, never an error.
+ */
+function namesOf(data: unknown): Map<string, string> {
+  const names = new Map<string, string>();
+  const record = Array.isArray(data)
+    ? (data as unknown[]).find((x) => isObject(x) && x.id === NAMES_RECORD)
+    : undefined;
+  const body = isObject(record) ? record.data : undefined;
+  const rows = isObject(body) ? body.danhSachCoPhieu : undefined;
+  if (!Array.isArray(rows)) return names;
+  for (const row of rows as unknown[]) {
+    try {
+      const cells: unknown = typeof row === 'string' ? JSON.parse(row) : row;
+      if (!Array.isArray(cells)) continue;
+      const [ticker, name] = cells as unknown[];
+      const named = typeof name === 'string' && name.trim() !== '';
+      if (typeof ticker === 'string' && named) {
+        names.set(ticker.trim().toUpperCase(), name.trim());
+      }
+    } catch {
+      // One unreadable row only loses its own name.
+    }
+  }
+  return names;
+}
+
+function holdingOf(cell: unknown, names: Map<string, string>): Holding {
   if (typeof cell !== 'string') throw new ShapeError('row');
   let parsed: unknown;
   try {
@@ -97,15 +135,24 @@ function holdingOf(cell: unknown): Holding {
     throw new ShapeError('row');
   }
   // A label the source adds later is still shown, as other assets.
+  const assetClass = CLASS_OF[label] ?? 'OTHER';
   return {
-    assetClass: CLASS_OF[label] ?? 'OTHER',
+    assetClass,
     ticker: ticker.trim(),
+    // Only stocks are companies; a bond code can collide with a ticker.
+    name:
+      assetClass === 'STOCK'
+        ? (names.get(ticker.trim().toUpperCase()) ?? null)
+        : null,
     percent,
   };
 }
 
 /** The newest report of each fund in `danhmucquy.json`. */
-function newestReports(data: unknown): FundReport[] {
+function newestReports(
+  data: unknown,
+  names: Map<string, string>,
+): FundReport[] {
   if (!Array.isArray(data)) throw new ShapeError('not a list');
   const newest = new Map<string, { period: string; rows: unknown[] }>();
   for (const item of data as unknown[]) {
@@ -128,7 +175,11 @@ function newestReports(data: unknown): FundReport[] {
   if (newest.size > MAX_REPORTS) throw new ShapeError('too many funds');
   return [...newest].map(([code, { period, rows }]) => {
     if (rows.length > MAX_HOLDINGS) throw new ShapeError('too many rows');
-    return { code, period, holdings: rows.map(holdingOf) };
+    return {
+      code,
+      period,
+      holdings: rows.map((row) => holdingOf(row, names)),
+    };
   });
 }
 
@@ -144,7 +195,9 @@ export async function refreshFundHoldings(
   today: string,
   force = false,
 ): Promise<HoldingsRefresh> {
-  if (cached && cached.checkedOn === today && !force) {
+  // A copy from before the current version lacks fields; it counts as none.
+  const current = cached?.version === HOLDINGS_CACHE_VERSION;
+  if (cached && current && cached.checkedOn === today && !force) {
     return { cache: cached, error: null };
   }
   try {
@@ -157,15 +210,19 @@ export async function refreshFundHoldings(
     ) {
       throw new ShapeError('manifest');
     }
-    if (cached && cached.revision === manifest.revision) {
+    if (cached && current && cached.revision === manifest.revision) {
       return { cache: { ...cached, checkedOn: today }, error: null };
     }
     const data = await get(fetch, `${ORIGIN}${manifest.base}${REPORTS_FILE}`);
+    const names = await get(fetch, `${ORIGIN}${manifest.base}${NAMES_FILE}`)
+      .then(namesOf)
+      .catch(() => new Map<string, string>());
     return {
       cache: {
+        version: HOLDINGS_CACHE_VERSION,
         revision: manifest.revision,
         checkedOn: today,
-        reports: newestReports(data),
+        reports: newestReports(data, names),
       },
       error: null,
     };

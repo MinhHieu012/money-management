@@ -337,7 +337,7 @@ const allocationFields = {
     shape({
       code: text(1, 20),
       period: month,
-      holdings: listOf(shape({ assetClass: oneOf(ASSET_CLASSES), ticker: text(1, 100), percent: finite }), 0, MAX_HOLDINGS),
+      holdings: listOf(shape({ assetClass: oneOf(ASSET_CLASSES), ticker: text(1, 100), name: optional(text(1, 200)), percent: finite }), 0, MAX_HOLDINGS),
     }),
     0,
     MAX_REPORTS,

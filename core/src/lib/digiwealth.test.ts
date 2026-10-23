@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  HOLDINGS_CACHE_VERSION,
   MAX_HOLDINGS,
   MAX_REPORTS,
   refreshFundHoldings,
@@ -9,6 +10,18 @@ import {
 const MANIFEST_URL = 'https://congcu.digiwealth.vn/data/manifest.json';
 const BASE = '/data/snapshots/abc123/';
 const REPORTS_URL = `https://congcu.digiwealth.vn${BASE}danhmucquy.json`;
+const NAMES_URL = `https://congcu.digiwealth.vn${BASE}metadata.json`;
+const NAMES = [
+  {
+    id: 'loc_vua_tay',
+    data: {
+      danhSachCoPhieu: [
+        JSON.stringify(['ACB', 'Ngân hàng TMCP Á Châu', 'Ngân hàng']),
+        JSON.stringify(['mbb', 'Ngân hàng TMCP Quân đội', 'Ngân hàng']),
+      ],
+    },
+  },
+];
 const TODAY = '2026-10-22';
 
 const row = (...cells: unknown[]) => JSON.stringify(cells);
@@ -32,6 +45,8 @@ const REPORTS = [
 interface Overrides {
   manifest?: unknown;
   reports?: unknown;
+  names?: unknown;
+  namesStatus?: number;
   manifestStatus?: number;
 }
 
@@ -50,12 +65,18 @@ function fakeFetch(overrides: Overrides = {}) {
     if (url === REPORTS_URL) {
       return new Response(JSON.stringify(overrides.reports ?? REPORTS));
     }
+    if (url === NAMES_URL) {
+      return new Response(JSON.stringify(overrides.names ?? NAMES), {
+        status: overrides.namesStatus ?? 200,
+      });
+    }
     return new Response('{}', { status: 404 });
   }) as typeof globalThis.fetch;
   return { fetch, urls };
 }
 
 const CACHED: HoldingsCache = {
+  version: HOLDINGS_CACHE_VERSION,
   revision: 'r1',
   checkedOn: '2026-10-21',
   reports: [{ code: 'VESAF', period: '2026-08', holdings: [] }],
@@ -67,6 +88,7 @@ describe('refreshFundHoldings', () => {
     const { cache, error } = await refreshFundHoldings(fetch, null, TODAY);
     expect(error).toBeNull();
     expect(cache).toEqual({
+      version: HOLDINGS_CACHE_VERSION,
       revision: 'r2',
       checkedOn: TODAY,
       reports: [
@@ -74,17 +96,34 @@ describe('refreshFundHoldings', () => {
           code: 'VESAF',
           period: '2026-09',
           holdings: [
-            { assetClass: 'STOCK', ticker: 'ACB', percent: 4.22 },
-            { assetClass: 'CASH', ticker: 'CASH', percent: 12.2 },
-            { assetClass: 'BOND', ticker: 'MSN123010', percent: 3.1 },
-            { assetClass: 'OTHER', ticker: 'OTHER', percent: 0.4 },
-            { assetClass: 'OTHER', ticker: 'XYZ', percent: 0.5 },
+            {
+              assetClass: 'STOCK',
+              ticker: 'ACB',
+              name: 'Ngân hàng TMCP Á Châu',
+              percent: 4.22,
+            },
+            { assetClass: 'CASH', ticker: 'CASH', name: null, percent: 12.2 },
+            {
+              assetClass: 'BOND',
+              ticker: 'MSN123010',
+              name: null,
+              percent: 3.1,
+            },
+            { assetClass: 'OTHER', ticker: 'OTHER', name: null, percent: 0.4 },
+            { assetClass: 'OTHER', ticker: 'XYZ', name: null, percent: 0.5 },
           ],
         },
         {
           code: 'VEOF',
           period: '2026-09',
-          holdings: [{ assetClass: 'STOCK', ticker: 'MBB', percent: 7.94 }],
+          holdings: [
+            {
+              assetClass: 'STOCK',
+              ticker: 'MBB',
+              name: 'Ngân hàng TMCP Quân đội',
+              percent: 7.94,
+            },
+          ],
         },
       ],
     });
@@ -129,7 +168,34 @@ describe('refreshFundHoldings', () => {
 
     const forced = fakeFetch();
     await refreshFundHoldings(forced.fetch, checked, TODAY, true);
-    expect(forced.urls).toEqual([MANIFEST_URL, REPORTS_URL]);
+    expect(forced.urls).toEqual([MANIFEST_URL, REPORTS_URL, NAMES_URL]);
+  });
+
+  it('downloads again, even on a checked day, a copy kept before names were added', async () => {
+    const old = { ...CACHED, checkedOn: TODAY, version: undefined };
+    const { fetch, urls } = fakeFetch({
+      manifest: { revision: 'r1', base: BASE },
+    });
+    const { cache } = await refreshFundHoldings(
+      fetch,
+      old as unknown as HoldingsCache,
+      TODAY,
+    );
+    expect(urls).toEqual([MANIFEST_URL, REPORTS_URL, NAMES_URL]);
+    expect(cache?.version).toBe(HOLDINGS_CACHE_VERSION);
+  });
+
+  it.each([
+    ['cannot be read', { namesStatus: 500 }],
+    ['has an unexpected shape', { names: { nope: true } }],
+  ])('keeps the reports without names when the names file %s', async (_, o) => {
+    const { fetch } = fakeFetch(o);
+    const { cache, error } = await refreshFundHoldings(fetch, null, TODAY);
+    expect(error).toBeNull();
+    expect(cache?.reports[0].holdings[0]).toMatchObject({
+      ticker: 'ACB',
+      name: null,
+    });
   });
 
   it.each([
@@ -200,6 +266,6 @@ describe('refreshFundHoldings', () => {
   it('asks only for the public files, with nothing about the user', async () => {
     const { fetch, urls } = fakeFetch();
     await refreshFundHoldings(fetch, CACHED, TODAY);
-    expect(urls).toEqual([MANIFEST_URL, REPORTS_URL]);
+    expect(urls).toEqual([MANIFEST_URL, REPORTS_URL, NAMES_URL]);
   });
 });

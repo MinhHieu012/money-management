@@ -56,6 +56,9 @@ const REPORTS = [
   },
 ]
 
+/** The company names, in the record digiinvest's page reads. */
+const NAMES = [{ id: 'loc_vua_tay', data: { danhSachCoPhieu: [holding('ACB', 'Ngân hàng TMCP Á Châu', 'Ngân hàng')] } }]
+
 /**
  * Fmarket answering with VESAF at 22,000 today, not listing it, or not reachable; the portfolio
  * source answering with VESAF's report, or not reachable.
@@ -64,7 +67,11 @@ function fakeFmarket(mode: Fmarket = 'answers', portfolios: 'answers' | 'down' =
   const fetch = vi.fn(async (url: string) => {
     if (url.startsWith(DIGIWEALTH)) {
       if (portfolios === 'down') throw new TypeError('Failed to fetch')
-      const body = url.endsWith('/manifest.json') ? { revision: 'r1', base: '/data/snapshots/s1/' } : REPORTS
+      const body = url.endsWith('/manifest.json')
+        ? { revision: 'r1', base: '/data/snapshots/s1/' }
+        : url.endsWith('/metadata.json')
+          ? NAMES
+          : REPORTS
       return { ok: true, status: 200, json: async () => body } as Response
     }
     if (mode === 'down') throw new TypeError('Failed to fetch')
@@ -306,7 +313,8 @@ describe('FundsPage portfolio allocation', () => {
 
     // 100 units at today's NAV of 22,000: ACB is 20% of 2,200,000.
     const card = await allocationCard()
-    const acb = (await within(card).findByRole('cell', { name: 'ACB' })).closest('tr')!
+    const acb = (await within(card).findByRole('cell', { name: /^ACB/ })).closest('tr')!
+    expect(within(acb).getByText('Ngân hàng TMCP Á Châu')).toBeInTheDocument()
     await vi.waitFor(() => expect(within(acb).getByText('440.000đ')).toBeInTheDocument())
     expect(within(acb).getByText('20%')).toBeInTheDocument()
     expect(within(card).getByText('Báo cáo tháng 9/2026')).toBeInTheDocument()
@@ -332,7 +340,7 @@ describe('FundsPage portfolio allocation', () => {
     await user.click(buttons.find((button) => button.textContent?.includes('VESAF'))!)
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByText('Báo cáo tháng 9/2026')).toBeInTheDocument()
-    const acb = within(dialog).getByRole('cell', { name: 'ACB' }).closest('tr')!
+    const acb = within(dialog).getByRole('cell', { name: /^ACB/ }).closest('tr')!
     expect(within(acb).getByText('20%')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
 
@@ -347,8 +355,8 @@ describe('FundsPage portfolio allocation', () => {
     const { user } = renderFunds()
 
     const card = await allocationCard()
-    await within(card).findByRole('cell', { name: 'ACB' })
-    expect(callsTo(fetch, DIGIWEALTH)).toHaveLength(2)
+    await within(card).findByRole('cell', { name: /^ACB/ })
+    expect(callsTo(fetch, DIGIWEALTH)).toHaveLength(3)
 
     // A buy recorded on the page refetches what it changed, not the portfolios.
     const dialog = await openFund(user)
@@ -358,11 +366,11 @@ describe('FundsPage portfolio allocation', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Lưu lần mua' }))
     await vi.waitFor(() => expect(within(dialog).getByText(/Mua 10 đơn vị/)).toBeInTheDocument())
     await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
-    expect(callsTo(fetch, DIGIWEALTH)).toHaveLength(2)
+    expect(callsTo(fetch, DIGIWEALTH)).toHaveLength(3)
 
     // Asking for an update checks the manifest even on a day already checked.
     await user.click(within(card).getByRole('button', { name: 'Cập nhật danh mục' }))
-    await vi.waitFor(() => expect(callsTo(fetch, DIGIWEALTH)).toHaveLength(3))
+    await vi.waitFor(() => expect(callsTo(fetch, DIGIWEALTH)).toHaveLength(4))
   })
 
   it('shows the copy kept on the device when the source cannot be reached (AE4)', async () => {

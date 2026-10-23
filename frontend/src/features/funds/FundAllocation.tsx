@@ -45,6 +45,16 @@ function Periods({ periods }: { periods: Allocation['periods'] }) {
   )
 }
 
+/** A ticker with the company's name under it, when the source has one. */
+function Asset({ ticker, name }: { ticker: string; name?: string | null }) {
+  return (
+    <>
+      <span className="font-medium">{ticker}</span>
+      {name && <span className="block text-xs text-muted">{name}</span>}
+    </>
+  )
+}
+
 /** A table that shows its first rows and a button for the rest. */
 function ShortTable({ head, rows }: { head: string[]; rows: { key: string; cells: ReactNode[] }[] }) {
   const { t } = useTranslation()
@@ -90,7 +100,6 @@ export function FundAllocationCard({ funds }: { funds: Fund[] }) {
   const held = funds.some((fund) => fund.units > 0)
   const { reports, allocation } = useAllocation(funds, held)
   if (!held) return null
-  const name = (kind: AllocationKind, ticker: string | null) => ticker ?? t(`funds.assetClass.${kind}`)
   return (
     <Card label={t('funds.allocationTitle')}>
       <CardTitle
@@ -112,7 +121,7 @@ export function FundAllocationCard({ funds }: { funds: Fund[] }) {
                 <div className="grid items-center gap-4 @md:grid-cols-[11rem_1fr]">
                   {data.classes.length > 1 && (
                     <Donut
-                      slices={data.classes.map((c) => ({ name: name(c.assetClass, null), value: c.amount, fill: COLORS[c.assetClass] }))}
+                      slices={data.classes.map((c) => ({ name: t(`funds.assetClass.${c.assetClass}`), value: c.amount, fill: COLORS[c.assetClass] }))}
                       label={t('funds.allocationTotal')}
                       total={data.total}
                     />
@@ -121,7 +130,7 @@ export function FundAllocationCard({ funds }: { funds: Fund[] }) {
                     {data.classes.map((c) => (
                       <li key={c.assetClass} className="flex items-center gap-2">
                         <span className="size-2.5 shrink-0 rounded-pill" style={{ backgroundColor: COLORS[c.assetClass] }} aria-hidden />
-                        <span className="min-w-0 flex-1 break-words">{name(c.assetClass, null)}</span>
+                        <span className="min-w-0 flex-1 break-words">{t(`funds.assetClass.${c.assetClass}`)}</span>
                         <span className="tabular text-muted">{formatMoney(c.amount)}</span>
                         <span className="tabular w-16 text-right font-semibold">{formatPercent(c.percent, 2)}</span>
                       </li>
@@ -133,7 +142,10 @@ export function FundAllocationCard({ funds }: { funds: Fund[] }) {
                   head={[t('funds.allocationAsset'), t('funds.allocationAmount'), t('funds.allocationShare')]}
                   rows={data.rows.map((row) => ({
                     key: `${row.kind}:${row.ticker ?? ''}`,
-                    cells: [name(row.kind, row.ticker), formatMoney(row.amount), formatPercent(row.percent, 2)],
+                    cells: [
+                      row.ticker ? <Asset key="asset" ticker={row.ticker} name={row.name} /> : t(`funds.assetClass.${row.kind}`),
+                      formatMoney(row.amount), formatPercent(row.percent, 2),
+                    ],
                   }))}
                 />
               </div>
@@ -167,7 +179,7 @@ export function FundHoldings({ fundId }: { fundId: number }) {
                     head={[t('funds.holdingsTicker'), t('funds.holdingsClass'), t('funds.holdingsShare')]}
                     rows={fund.holdings.map((h, index) => ({
                       key: `${h.ticker}:${index}`,
-                      cells: [h.ticker, t(`funds.assetClass.${h.assetClass}`), formatPercent(h.percent, 2)],
+                      cells: [<Asset key="asset" ticker={h.ticker} name={h.name} />, t(`funds.assetClass.${h.assetClass}`), formatPercent(h.percent, 2)],
                     }))}
                   />
                 </>

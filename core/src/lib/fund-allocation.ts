@@ -25,6 +25,8 @@ export interface FundAllocation {
   rows: {
     kind: AllocationKind;
     ticker: string | null;
+    /** The company's name, for a stock the source names. */
+    name: string | null;
     amount: number;
     percent: number;
   }[];
@@ -72,14 +74,21 @@ export function fundAllocation(
   // Amounts stay unrounded until the end, so a row spread over funds rounds
   // once. Stocks get a row each, every other kind one row.
   const amounts = new Map<string, FundAllocation['rows'][number]>();
-  const add = (kind: AllocationKind, ticker: string, amount: number) => {
+  const add = (
+    kind: AllocationKind,
+    ticker: string,
+    amount: number,
+    name: string | null = null,
+  ) => {
     const key = kind === 'STOCK' ? `STOCK:${ticker}` : kind;
     const row = amounts.get(key) ?? {
       kind,
       ticker: kind === 'STOCK' ? ticker : null,
+      name: null,
       amount: 0,
       percent: 0,
     };
+    if (kind === 'STOCK') row.name ??= name;
     row.amount += amount;
     amounts.set(key, row);
   };
@@ -94,7 +103,8 @@ export function fundAllocation(
     }
     periods.push({ code: fund.code, period: report.period });
     for (const h of report.holdings) {
-      add(h.assetClass, h.ticker, (fund.value * h.percent) / reported);
+      const amount = (fund.value * h.percent) / reported;
+      add(h.assetClass, h.ticker, amount, h.name ?? null);
     }
   }
 

@@ -48,7 +48,7 @@ describe('POST /funds/allocation', () => {
     const { status, body } = await ask('POST', '/funds/allocation', { reports: [VESAF, VEOF] })
     expect(status).toBe(200)
     expect(body.total).toBe(5_000_000)
-    expect(body.rows).toContainEqual({ kind: 'STOCK', ticker: 'ACB', amount: 84_400, percent: 1.69 })
+    expect(body.rows).toContainEqual({ kind: 'STOCK', ticker: 'ACB', name: null, amount: 84_400, percent: 1.69 })
     expect(body.periods).toEqual([
       { code: 'VESAF', period: '2026-09' },
       { code: 'VEOF', period: '2026-08' },
@@ -59,13 +59,13 @@ describe('POST /funds/allocation', () => {
     const { ask, ids } = await twoFunds()
     await ask('POST', '/funds/navs', { navs: [{ fundId: ids[1], date: '2026-10-20', nav: 40_000, source: 'MANUAL' }] })
     const { body } = await ask('POST', '/funds/allocation', { reports: [VESAF, VEOF] })
-    expect(body.rows).toContainEqual({ kind: 'STOCK', ticker: 'MBB', amount: 4_000_000, percent: 66.67 })
+    expect(body.rows).toContainEqual({ kind: 'STOCK', ticker: 'MBB', name: null, amount: 4_000_000, percent: 66.67 })
   })
 
   it('counts a fund the reports do not have as missing data', async () => {
     const { ask, ids } = await twoFunds()
     const { body } = await ask('POST', '/funds/allocation', { reports: [VESAF] })
-    expect(body.rows).toContainEqual({ kind: 'MISSING', ticker: null, amount: 3_000_000, percent: 60 })
+    expect(body.rows).toContainEqual({ kind: 'MISSING', ticker: null, name: null, amount: 3_000_000, percent: 60 })
     expect(body.funds).toContainEqual({ fundId: ids[1], code: 'VEOF', period: null, holdings: [] })
   })
 
@@ -85,6 +85,13 @@ describe('POST /funds/allocation', () => {
   ])('refuses %s', async (_, body) => {
     const { ask } = apiOn()
     expect((await ask('POST', '/funds/allocation', body)).status).toBe(400)
+  })
+
+  it('passes the company names through', async () => {
+    const { ask } = await twoFunds()
+    const report = { ...VESAF, holdings: [{ assetClass: 'STOCK', ticker: 'ACB', name: 'Ngân hàng TMCP Á Châu', percent: 100 }] }
+    const { body } = await ask('POST', '/funds/allocation', { reports: [report] })
+    expect(body.rows).toContainEqual({ kind: 'STOCK', ticker: 'ACB', name: 'Ngân hàng TMCP Á Châu', amount: 2_000_000, percent: 40 })
   })
 
   it('accepts the long decimals and tickers the reports really have', async () => {

@@ -45,6 +45,7 @@ describe('fundAllocation', () => {
     expect(rowOf(allocation, 'STOCK', 'ACB')).toEqual({
       kind: 'STOCK',
       ticker: 'ACB',
+      name: null,
       amount: 84_400,
       percent: 1.69,
     });
@@ -85,6 +86,7 @@ describe('fundAllocation', () => {
     expect(rowOf(allocation, 'MISSING')).toEqual({
       kind: 'MISSING',
       ticker: null,
+      name: null,
       amount: 1_000_000,
       percent: 33.33,
     });
@@ -162,6 +164,20 @@ describe('fundAllocation', () => {
     expect(funds).toEqual([
       { fundId: vmmf.fundId, code: 'VMMF', period: null, holdings: [] },
     ]);
+  });
+
+  it('names each stock row after the company, when the report has the name', () => {
+    const report: FundReport = {
+      ...VESAF,
+      holdings: [
+        { assetClass: 'STOCK', ticker: 'ACB', name: 'Ngân hàng TMCP Á Châu', percent: 40 },
+        { assetClass: 'CASH', ticker: 'CASH', name: null, percent: 60 },
+      ],
+    };
+    const allocation = fundAllocation([fund('VESAF', 1_000_000)], [report]);
+    expect(rowOf(allocation, 'STOCK', 'ACB')?.name).toBe('Ngân hàng TMCP Á Châu');
+    expect(rowOf(allocation, 'CASH')?.name).toBeNull();
+    expect(allocation.funds[0].holdings[1].name).toBe('Ngân hàng TMCP Á Châu');
   });
 
   it('matches a report whose code has a hyphen to the fund code without it', () => {

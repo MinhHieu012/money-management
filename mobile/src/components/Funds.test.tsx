@@ -66,13 +66,16 @@ const REPORTS = [
     },
   },
 ]
+/** The company names, in the record digiinvest's page reads. */
+const NAMES = [{ id: 'loc_vua_tay', data: { danhSachCoPhieu: [holding('ACB', 'Ngân hàng TMCP Á Châu', 'Ngân hàng')] } }]
 const digiwealth = jest.fn<Promise<Response>, [string]>()
 const digiwealthAnswers = () =>
   digiwealth.mockImplementation((url) =>
     Promise.resolve({
       ok: true,
       status: 200,
-      json: async () => (url.endsWith('/manifest.json') ? { revision: 'r1', base: '/data/snapshots/s1/' } : REPORTS),
+      json: async () =>
+        url.endsWith('/manifest.json') ? { revision: 'r1', base: '/data/snapshots/s1/' } : url.endsWith('/metadata.json') ? NAMES : REPORTS,
     } as Response),
   )
 
@@ -316,6 +319,7 @@ describe('the portfolio allocation', () => {
     // 100 units at today's NAV of 22,000: ACB is 20% of 2,200,000.
     expect(await screen.findByText('440,000đ')).toBeTruthy()
     expect(screen.getByText('ACB')).toBeTruthy()
+    expect(screen.getByText('Ngân hàng TMCP Á Châu')).toBeTruthy()
     expect(screen.getByText('Reports of September 2026')).toBeTruthy()
     expect(screen.getAllByText('Cash and equivalents').length).toBeGreaterThan(0)
 
@@ -383,7 +387,7 @@ describe('the portfolio allocation', () => {
       </>,
     )
     expect((await screen.findAllByText('ACB')).length).toBeGreaterThan(0)
-    expect(digiwealthCalls()).toBe(2)
+    expect(digiwealthCalls()).toBe(3)
     expect(mockDisk.holdings?.checkedOn).toBe(today())
 
     await fireEvent.press(screen.getByText('Record a buy'))
@@ -391,12 +395,12 @@ describe('the portfolio allocation', () => {
     await fireEvent.changeText(screen.getByLabelText('Units received'), '10')
     await fireEvent.press(screen.getByText('Save buy'))
     expect(await screen.findAllByText('110 units · cost 2,220,000đ')).toHaveLength(2)
-    expect(digiwealthCalls()).toBe(2)
+    expect(digiwealthCalls()).toBe(3)
 
     // The day is already checked, yet pulling to refresh reads the manifest again.
     const pull = screen.container.queryAll((node) => node.props.refreshControl !== undefined)[0]
     await act(() => pull.props.refreshControl.props.onRefresh())
-    await waitFor(() => expect(digiwealthCalls()).toBe(3))
+    await waitFor(() => expect(digiwealthCalls()).toBe(4))
   })
 
   it('asks nothing while no fund holds units, not even on pull-to-refresh', async () => {

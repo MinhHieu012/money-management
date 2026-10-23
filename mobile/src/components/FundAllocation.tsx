@@ -48,17 +48,24 @@ function Periods({ periods }: { periods: Allocation['periods'] }) {
   )
 }
 
-/** Rows of a label and figures, the first ROWS_SHOWN until asked for the rest. */
-function ShortList({ rows }: { rows: { key: string; label: string; figures: string[] }[] }) {
+/** Rows of a label (with a note under it, such as the company's name) and figures, the first ROWS_SHOWN until asked for the rest. */
+function ShortList({ rows }: { rows: { key: string; label: string; note?: string | null; figures: string[] }[] }) {
   const { t } = useTranslation()
   const [all, setAll] = useState(false)
   return (
     <View style={styles.list}>
       {(all ? rows : rows.slice(0, ROWS_SHOWN)).map((row) => (
         <View key={row.key} style={styles.row}>
-          <T size="sm" style={styles.grow}>
-            {row.label}
-          </T>
+          <View style={styles.grow}>
+            <T size="sm" weight={row.note ? '600' : '400'}>
+              {row.label}
+            </T>
+            {row.note && (
+              <T size="xs" color="muted">
+                {row.note}
+              </T>
+            )}
+          </View>
           {row.figures.map((figure, index) => (
             <T key={index} size="sm" tabular color={index === row.figures.length - 1 ? 'fg' : 'muted'} weight={index === row.figures.length - 1 ? '600' : '400'}>
               {figure}
@@ -121,6 +128,7 @@ export function FundAllocationCard({ funds }: { funds: Fund[] }) {
                   rows={data.rows.map((row) => ({
                     key: `${row.kind}:${row.ticker ?? ''}`,
                     label: name(row.kind, row.ticker),
+                    note: row.name,
                     figures: [formatMoney(row.amount), formatPercent(row.percent, 2)],
                   }))}
                 />
@@ -162,6 +170,7 @@ export function FundHoldings({ fundId }: { fundId: number }) {
                     rows={fund.holdings.map((h, index) => ({
                       key: `${h.ticker}:${index}`,
                       label: h.ticker,
+                      note: h.name,
                       figures: [t(`funds.assetClass.${h.assetClass}`), formatPercent(h.percent, 2)],
                     }))}
                   />
