@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { router } from 'expo-router'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { Pressable, StyleSheet, View } from 'react-native'
-import type { AppNotification, Budget, CategoryStats, Transaction } from '../api/types'
+import type { AppNotification, Budget, CategoryStatItem, CategoryStats, Transaction } from '../api/types'
 import { formatDate } from '../lib/date'
 import { categoryText } from '../lib/categoryIcons'
 import { formatMoney, formatNumber, formatPercent, formatSigned } from '../lib/money'
@@ -151,12 +151,19 @@ export function NotificationAction({ notification, style }: { notification: AppN
 }
 
 /** The categories of a breakdown as text: colour dot, name, share and amount. */
-export function CategoryStatList({ stats, limit }: { stats: CategoryStats; limit?: number }) {
+/** `onPress` makes each row a button, such as one that opens the category's transactions. */
+export function CategoryStatList({ stats, limit, onPress }: { stats: CategoryStats; limit?: number; onPress?: (item: CategoryStatItem) => void }) {
   const { r } = useTheme()
   return (
     <View style={styles.statList}>
       {stats.items.slice(0, limit).map((item) => (
-        <View key={item.category.id} style={styles.statRow}>
+        <Pressable
+          key={item.category.id}
+          disabled={!onPress}
+          accessibilityRole={onPress ? 'button' : undefined}
+          onPress={() => onPress?.(item)}
+          style={[styles.statRow, onPress && styles.statRowTap]}
+        >
           <View style={[styles.dot, { backgroundColor: item.category.color, borderRadius: r.pill }]} />
           <T size="sm" numberOfLines={1} style={styles.grow}>
             {categoryText(item.category)}
@@ -167,7 +174,7 @@ export function CategoryStatList({ stats, limit }: { stats: CategoryStats; limit
           <T size="sm" weight="500" tabular style={styles.statAmount}>
             {formatMoney(item.amount)}
           </T>
-        </View>
+        </Pressable>
       ))}
     </View>
   )
@@ -181,6 +188,7 @@ const styles = StyleSheet.create({
   status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statList: { gap: 10 },
   statRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  statRowTap: { minHeight: 44 },
   dot: { width: 10, height: 10 },
   statAmount: { minWidth: 96, textAlign: 'right' },
 })

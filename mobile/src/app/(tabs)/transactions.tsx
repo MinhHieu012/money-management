@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { Search, SlidersHorizontal } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -158,6 +158,15 @@ export default function TransactionsScreen() {
   const [search, setSearch] = useState('')
   const q = useDebounced(search.trim(), 300)
   const [filter, setFilter] = useState<Filter>({ sort: DEFAULT_SORT })
+  // Statistics opens this tab on one category and range; each new ask replaces the filters.
+  // ponytail: the same ask twice in a row is not applied again; add a nonce param if that matters.
+  const params = useLocalSearchParams<{ categoryId?: string; type?: TransactionType; from?: string; to?: string }>()
+  const asked = params.categoryId ? [params.categoryId, params.type, params.from, params.to].join('|') : ''
+  const [seen, setSeen] = useState('')
+  if (asked !== seen) {
+    setSeen(asked)
+    if (asked) setFilter({ sort: DEFAULT_SORT, categoryId: Number(params.categoryId), type: params.type, from: params.from, to: params.to })
+  }
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [detail, setDetail] = useState<Transaction | null>(null)
   const [pulled, setPulled] = useState(false)

@@ -1,15 +1,16 @@
+import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { useCategoryComparison, useCategoryStats, useSummary, useTimeseries } from '../../api/hooks'
+import { useBudgets, useCategoryComparison, useCategoryStats, useSpendingPace, useSummary, useTimeseries } from '../../api/hooks'
 import type { CategoryComparison, TransactionType } from '../../api/types'
-import { CategoryDonut, SeriesBars } from '../../components/charts'
+import { CategoryDonut, PaceLines, SeriesBars } from '../../components/charts'
 import { DateField } from '../../components/DateField'
-import { CategoryStatList } from '../../components/finance'
+import { BudgetRow, CategoryStatList } from '../../components/finance'
 import { Button, Card, CardTitle, CategoryIcon, Chip, EmptyState, Field, QueryView, Screen, Segmented, Skeleton, T } from '../../components/ui'
 import type { DateRange, RangePreset } from '../../lib/date'
-import { diffDays, formatDate, presetRange, RANGE_PRESETS, today } from '../../lib/date'
-import { formatMoney, formatPercent } from '../../lib/money'
+import { diffDays, formatDate, formatMonthInline, monthOf, presetRange, RANGE_PRESETS, today } from '../../lib/date'
+import { formatCompact, formatMoney, formatPercent } from '../../lib/money'
 import { useTheme } from '../../lib/theme'
 
 /** Ranges up to about three months are charted by day, longer ones by month (the web app's rule). */
@@ -18,16 +19,66 @@ const MAX_DAILY_POINTS = 92
 type Preset = RangePreset | 'custom'
 type SeriesChoice = 'expense' | 'both'
 
-function Total({ label, amount, color }: { label: string; amount: string; color: 'income' | 'expense' | 'fg' }) {
+/**
+ * One figure of the period with how it moved against the period before. `upIsGood` says which
+ * way is good news: more income is, more spending is not.
+ */
+function Kpi({ label, value, color, change, upIsGood, note }: { label: string; value: string; color: 'income' | 'expense' | 'fg'; change?: number | null; upIsGood?: boolean; note?: string }) {
+  const { t } = useTranslation()
+  const { c, r } = useTheme()
+  let line = note
+  let lineColor = c.muted
+  if (change !== undefined) {
+    if (change === null) line = t('m.statistics.noPrevious')
+    else {
+      const sign = change > 0 ? '▲ +' : change < 0 ? '▼ −' : ''
+      line = t('m.statistics.vsPrevious', { change: `${sign}${formatPercent(Math.abs(change))}` })
+      if (change !== 0) lineColor = change > 0 === upIsGood ? c.income : c.expense
+    }
+  }
   return (
-    <View style={styles.total}>
+    <View style={[styles.kpi, { borderColor: c.line, borderRadius: r.control }]}>
       <T size="sm" color="muted">
         {label}
       </T>
-      <T tabular weight="700" color={color}>
-        {amount}
+      <T size="lg" tabular weight="700" color={color} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
       </T>
+      {line !== undefined && (
+        <T size="xs" tabular style={{ color: lineColor }}>
+          {line}
+        </T>
+      )}
     </View>
+  )
+}
+
+/** This month's spending against the overall budget, with the pace chart; the dashboard's figures. */
+function PaceCard() {
+  const { t } = useTranslation()
+  const month = monthOf(today())
+  const budgets = useBudgets(month)
+  const pace = useSpendingPace(month)
+  return (
+    <Card>
+      <CardTitle>{t('m.statistics.paceTitle')}</CardTitle>
+      <QueryView query={budgets} loading={<Skeleton height={200} />}>
+        {(data) =>
+          data.overall ? (
+            <>
+              <BudgetRow budget={data.overall} onPress={() => router.push('/budgets')} />
+              <QueryView query={pace} loading={<Skeleton height={200} />}>
+                {(points) => <PaceLines pace={points} label={t('dashboard.paceLabel', { month: formatMonthInline(month) })} />}
+              </QueryView>
+            </>
+          ) : (
+            <T size="sm" color="muted">
+              {t('dashboard.paceNoBudget')}
+            </T>
+          )
+        }
+      </QueryView>
+    </Card>
   )
 }
 
@@ -150,13 +201,25 @@ export default function StatisticsScreen() {
       <Card>
         <QueryView query={summary} loading={<Skeleton height={48} />}>
           {(data) => (
-            <View style={styles.totals}>
-              <Total label={t('common.income')} amount={`+ ${formatMoney(data.income)}`} color="income" />
-              <Total label={t('common.expense')} amount={`− ${formatMoney(data.expense)}`} color="expense" />
-              <Total
+            <View style={styles.kpis}>
+              <Kpi label={t('common.income')} value={`+ ${formatCompact(data.income)}`} color="income" change={data.change.income} upIsGood />
+              <Kpi label={t('common.expense')} value={`− ${formatCompact(data.expense)}`} color="expense" change={data.change.expense} upIsGood={false} />
+              <Kpi
                 label={t('statistics.difference')}
-                amount={`${data.balance < 0 ? '− ' : ''}${formatMoney(Math.abs(data.balance))}`}
+                value={`${data.balance < 0 ? '− ' : '+ '}${formatCompact(Math.abs(data.balance))}`}
                 color="fg"
+                change={data.change.balance}
+                upIsGood
+              />
+              <Kpi
+                label={t('m.statistics.savingsRate')}
+                value={data.savingsRate === null ? '—' : formatPercent(data.savingsRate)}
+                color="fg"
+                note={
+                  data.previous.savingsRate === null
+                    ? t('m.statistics.noPrevious')
+                    : t('m.statistics.savingsPrevious', { percent: formatPercent(data.previous.savingsRate) })
+                }
               />
             </View>
           )}
@@ -181,12 +244,20 @@ export default function StatisticsScreen() {
             ) : (
               <>
                 <CategoryDonut stats={stats} />
-                <CategoryStatList stats={stats} />
+                <CategoryStatList
+                  stats={stats}
+                  onPress={(item) => router.navigate({ pathname: '/transactions', params: { categoryId: item.category.id, type, from: range.from, to: range.to } })}
+                />
+                <T size="xs" color="muted">
+                  {t('m.statistics.categoryHint')}
+                </T>
               </>
             )
           }
         </QueryView>
       </Card>
+
+      {preset === 'month' && <PaceCard />}
 
       <Card>
         <CardTitle>{t('statistics.compareTitle')}</CardTitle>
@@ -229,9 +300,9 @@ export default function StatisticsScreen() {
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   row: { flexDirection: 'row', gap: 12 },
-  // One line each: three amounts side by side do not fit a phone once they reach millions.
-  totals: { gap: 8 },
-  total: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  // Two by two; compact amounts so millions fit half a phone.
+  kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  kpi: { flexBasis: '47%', flexGrow: 1, gap: 2, padding: 12, borderWidth: 1 },
   // The chip row scrolls edge to edge, past the screen's gutter.
   bleed: { marginHorizontal: -16 },
   presets: { gap: 8, paddingHorizontal: 16 },
