@@ -2,7 +2,7 @@
 
 Ứng dụng web và di động quản lý thu chi cá nhân: ghi giao dịch, xem tổng quan theo tháng, thống kê bằng biểu đồ, đặt ngân sách, quản lý nhiều tài khoản và chuyển tiền giữa chúng, theo dõi mục tiêu tiết kiệm và các quỹ mở đang đầu tư, nhận nhắc nhở, và trên điện thoại thì quét QR để chuyển khoản rồi ghi lại khoản chi.
 
-Không có server. Web lưu dữ liệu ngay trong trình duyệt, app mobile lưu trong SQLite trên điện thoại, và dữ liệu của bạn không được gửi ra ngoài. Ngoại lệ duy nhất: để lấy giá NAV của quỹ, cả hai app gửi mã quỹ (cùng mã số của quỹ trên Fmarket và khoảng ngày cần lấy) tới Fmarket. Mỗi thiết bị giữ dữ liệu riêng; chuyển qua lại bằng file sao lưu JSON.
+Không có server. Web lưu dữ liệu ngay trong trình duyệt, app mobile lưu trong SQLite trên điện thoại, và dữ liệu của bạn không được gửi ra ngoài. Có hai ngoại lệ, đều cho quỹ mở: để lấy giá NAV, cả hai app gửi mã quỹ (cùng mã số của quỹ trên Fmarket và khoảng ngày cần lấy) tới Fmarket; để biết quỹ đang nắm cổ phiếu nào, chúng tải báo cáo danh mục công khai từ `congcu.digiwealth.vn` mà không gửi gì của bạn. Mỗi thiết bị giữ dữ liệu riêng; chuyển qua lại bằng file sao lưu JSON.
 
 ## Giao diện
 
@@ -65,7 +65,7 @@ money-management/
 │       ├── excel.ts         nhập/xuất Excel
 │       ├── backup.ts        sao lưu và khôi phục JSON
 │       ├── http.ts          lỗi và kiểm tra dữ liệu đầu vào
-│       ├── lib/             logic thuần: ngày, tiền, câu chữ, tiến độ ngân sách, tiến độ mục tiêu, số dư tài khoản, sổ cái quỹ, đọc NAV từ Fmarket, thông báo đến hạn, định dạng file
+│       ├── lib/             logic thuần: ngày, tiền, câu chữ, tiến độ ngân sách, tiến độ mục tiêu, số dư tài khoản, sổ cái quỹ, đọc NAV từ Fmarket, đọc và gộp danh mục quỹ, thông báo đến hạn, định dạng file
 │       └── __fixtures__/    câu trả lời đã ghi của backend cũ, dùng làm chuẩn cho test
 ├── frontend/
 │   └── src/
@@ -122,7 +122,7 @@ Bản build của web là file tĩnh: đặt lên bất kỳ dịch vụ host t�
 
 ## Dữ liệu
 
-- **Ở đâu.** Web: IndexedDB của trình duyệt trên máy đó (database `money-management`). Mobile: một database SQLite trong vùng lưu trữ riêng của app. Dữ liệu không được gửi ra ngoài; chỉ mã quỹ được gửi tới Fmarket để lấy NAV.
+- **Ở đâu.** Web: IndexedDB của trình duyệt trên máy đó (database `money-management`). Mobile: một database SQLite trong vùng lưu trữ riêng của app. Dữ liệu không được gửi ra ngoài; chỉ mã quỹ được gửi tới Fmarket để lấy NAV. Báo cáo danh mục quỹ được lưu cạnh dữ liệu (một khóa riêng trong IndexedDB hay SQLite) nhưng không nằm trong file sao lưu, vì tải lại được.
 - **Hình dạng.** Tiền là số nguyên VND, không dùng số thực; mỗi khoản tối đa 999.999.999.999đ nên mọi tổng đều nằm trong vùng số nguyên an toàn của JavaScript. Ngày giao dịch là chuỗi `YYYY-MM-DD` và giờ là `HH:mm` theo giờ người dùng nhập, nên gom theo ngày/tháng không phụ thuộc múi giờ. Giao dịch bị xóa được đánh dấu chứ không mất ngay (hoàn tác được); danh mục có thể lưu trữ thay vì xóa.
 - **Mỗi thiết bị một bộ dữ liệu.** Không có đồng bộ. Muốn chuyển dữ liệu: *Xuất bản sao lưu* ở máy này, *Khôi phục từ bản sao lưu* ở máy kia (thay thế toàn bộ dữ liệu ở máy đó). Web và mobile dùng chung một định dạng file.
 - **Có thể mất dữ liệu khi:** xóa dữ liệu trang web của trình duyệt, dùng cửa sổ ẩn danh, trình duyệt tự dọn khi đầy ổ (app có xin trình duyệt giữ lại, nhưng trình duyệt có quyền từ chối), hoặc gỡ app trên điện thoại. Hãy xuất bản sao lưu thường xuyên.
@@ -254,6 +254,8 @@ Mỗi quỹ nằm trong một tài khoản loại Đầu tư (ví dụ "Mio"). L
 
 Giá NAV được lấy từ API của Fmarket (`core/src/lib/fmarket.ts`, app truyền `fetch` vào) mỗi khi mở trang Quỹ hoặc làm mới, và luôn nhập tay được. Đây là API không công khai; khi nó lỗi hay không có quỹ (như VMMF), app giữ NAV cũ kèm ngày và cho nhập tay.
 
+Phần Phân bổ danh mục ở cuối trang Quỹ cho biết tiền trong quỹ đang nằm ở cổ phiếu nào, bao nhiêu tiền và bao nhiêu phần trăm. Mỗi quỹ dùng báo cáo danh mục tháng gần nhất, đọc từ các file công khai mà digiinvest.vn dùng (`core/src/lib/digiwealth.ts`); tỷ trọng của từng quỹ được nhân với giá trị quỹ bạn đang giữ rồi cộng dồn qua các quỹ (`core/src/lib/fund-allocation.ts`, `POST /funds/allocation`). Tiền mặt, trái phiếu và tài sản khác gộp mỗi loại một dòng; quỹ không có trong nguồn (như VMMF, VLBF) gộp thành dòng "Chưa có dữ liệu danh mục". Mỗi quỹ cũng có danh mục riêng như quỹ báo cáo. App kiểm tra bản mới khi mở trang Quỹ, tối đa một lần mỗi ngày, hoặc khi bấm Cập nhật danh mục (mobile: kéo để làm mới); mất mạng thì hiện bản đã lưu kèm tháng báo cáo.
+
 ## Nhắc nhở và thông báo
 
 Thông báo được tính tại thời điểm gọi `GET /notifications` từ nhắc nhở, ngân sách và giao dịch, nên không cần tác vụ chạy nền. Web hỏi lại mỗi phút và hiển thị ở biểu tượng chuông. Người dùng có thể bật thêm thông báo của trình duyệt, nhưng chỉ nhận được khi app đang mở trong một tab. Nhận thông báo khi đã đóng tab cần Web Push (service worker, khóa VAPID, HTTPS) và nằm trong roadmap.
@@ -292,7 +294,7 @@ Hoặc `npm run mobile` ở thư mục gốc. Trên điện thoại thật, cài
 
 ### Dữ liệu
 
-- App chỉ dùng mạng để lấy giá NAV của quỹ từ Fmarket (gửi mã quỹ); mọi thứ khác chạy không cần mạng. Dữ liệu nghiệp vụ nằm trong SQLite trên máy; các cài đặt giao diện nằm trong AsyncStorage. Xem mục "Dữ liệu" ở trên về sao lưu và giới hạn.
+- App chỉ dùng mạng cho quỹ mở: lấy giá NAV từ Fmarket (gửi mã quỹ) và tải báo cáo danh mục công khai từ `congcu.digiwealth.vn` (không gửi gì); mọi thứ khác chạy không cần mạng. Dữ liệu nghiệp vụ nằm trong SQLite trên máy; các cài đặt giao diện nằm trong AsyncStorage. Xem mục "Dữ liệu" ở trên về sao lưu và giới hạn.
 - Lỗi duy nhất có thể gặp khi ghi là không lưu được xuống máy; khi đó app báo lỗi và dữ liệu cũ còn nguyên.
 - Thao tác ghi không bao giờ tự chạy lại và nút lưu bị khóa trong lúc chờ, nên không tạo giao dịch trùng. Giao diện chỉ đổi sau khi việc ghi đã xong (không optimistic update).
 
@@ -331,7 +333,7 @@ Nút quét ở đầu màn hình *Tổng quan* (hoặc *Thêm → Quét QR thanh
 
 ### Bảo mật
 
-Dữ liệu không rời điện thoại. Kết nối mạng duy nhất là tới Fmarket để lấy giá NAV, chỉ mang mã quỹ; *Chuyển khoản* mở thẳng app ngân hàng, không qua máy chủ nào. Ảnh mã QR được lưu vào thư viện ảnh của máy (chỉ xin quyền thêm ảnh, không xin quyền đọc ảnh). Nó nằm trong vùng lưu trữ riêng của app và không được mã hóa thêm ngoài cơ chế của hệ điều hành: ai mở khóa được máy và mở app là xem được. File sao lưu là JSON đọc được, nên hãy giữ nó ở nơi bạn tin tưởng.
+Dữ liệu không rời điện thoại. Chỉ có hai kết nối mạng: tới Fmarket để lấy giá NAV, chỉ mang mã quỹ, và tới `congcu.digiwealth.vn` để tải báo cáo danh mục quỹ công khai, không mang gì của bạn; *Chuyển khoản* mở thẳng app ngân hàng, không qua máy chủ nào. Ảnh mã QR được lưu vào thư viện ảnh của máy (chỉ xin quyền thêm ảnh, không xin quyền đọc ảnh). Nó nằm trong vùng lưu trữ riêng của app và không được mã hóa thêm ngoài cơ chế của hệ điều hành: ai mở khóa được máy và mở app là xem được. File sao lưu là JSON đọc được, nên hãy giữ nó ở nơi bạn tin tưởng.
 
 ### Kiểm tra
 

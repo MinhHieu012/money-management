@@ -46,6 +46,7 @@ import {
 import { NAV_DECIMALS, UNIT_DECIMALS } from '../../../../core/src/lib/constants'
 import { formatDate, today } from '../../lib/date'
 import { formatMoney, formatNav, formatPercent, formatSignedBalance, formatUnits } from '../../lib/money'
+import { FundAllocationCard, FundHoldings } from './FundAllocation'
 
 const OUTSIDE = 'outside'
 
@@ -581,6 +582,7 @@ function FundDetail({
           />
 
           <TradeHistory fund={data} onEdit={setEditing} />
+          <FundHoldings fundId={data.id} />
           <NavSection fund={data} />
           <ReminderSection fund={data} />
 
@@ -738,6 +740,7 @@ export function FundsPage() {
                   </li>
                 ))}
               </ul>
+              <FundAllocationCard funds={data.funds} />
             </div>
           )
         }

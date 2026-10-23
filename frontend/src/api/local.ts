@@ -1,5 +1,6 @@
 import { createLocalApi } from '../../../core/src'
 import type { Data, ExcelModule, Persistence } from '../../../core/src'
+import type { HoldingsCache } from '../../../core/src/lib/digiwealth'
 
 // The app's API (core/src) with its data kept in this browser: one value in IndexedDB,
 // which belongs to this browser on this device. Nothing leaves it.
@@ -45,6 +46,19 @@ const persistence: Persistence = {
       // Asks the browser not to evict this site's data when the disk runs low. It may say no.
       void navigator.storage?.persist?.().catch(() => false)
     }
+  },
+}
+
+const HOLDINGS_KEY = 'fund-holdings'
+
+/**
+ * The fund portfolio reports kept on this device (`core/src/lib/digiwealth.ts`), next to the data
+ * but not part of it: public figures that can be downloaded again, so no backup or restore touches them.
+ */
+export const holdingsStore = {
+  load: async () => (await run<HoldingsCache | undefined>('readonly', (store) => store.get(HOLDINGS_KEY))) ?? null,
+  save: async (cache: HoldingsCache) => {
+    await run('readwrite', (store) => store.put(cache, HOLDINGS_KEY))
   },
 }
 

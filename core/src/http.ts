@@ -106,6 +106,22 @@ export const listOf =
     return new Set(items).size === items.length ? items : invalid()
   }
 
+/** Any finite number, whatever its decimals. */
+export const finite: Rule<number> = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : invalid())
+
+/** An object inside a body, checked field by field like the body itself. */
+export const shape =
+  <S extends Schema>(schema: S): Rule<Parsed<S>> =>
+  (value) => {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return invalid()
+    try {
+      return parse(value, schema)
+    } catch (error) {
+      if (error instanceof HttpError) return invalid()
+      throw error
+    }
+  }
+
 type Schema = Record<string, Rule<unknown>>
 type Parsed<S extends Schema> = { [K in keyof S]: ReturnType<S[K]> }
 
