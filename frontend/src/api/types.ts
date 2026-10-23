@@ -264,6 +264,8 @@ export interface SeriesPoint {
 export interface Timeseries {
   granularity: Granularity
   points: SeriesPoint[]
+  /** What one period averaged over the range, empty periods included */
+  average: { income: number; expense: number }
 }
 
 export interface PacePoint {

@@ -519,7 +519,7 @@ export function spendingHabits(data: Data, query: unknown) {
   }
 }
 
-/** Income and expense per day or per month, with empty periods filled with zeros. */
+/** Income and expense per day or per month, with empty periods filled with zeros, and their average per period. */
 export function timeseries(data: Data, query: unknown) {
   const { from, to, granularity: requested } = parse(query, { ...rangeFields, granularity: optional(oneOf(['day', 'month'])) })
   const granularity = requested ?? 'day'
@@ -533,7 +533,10 @@ export function timeseries(data: Data, query: unknown) {
     if (x.type === 'INCOME') point.income += x.amount
     else point.expense += x.amount
   }
-  return { from, to, granularity, points: [...points.values()] }
+  const list = [...points.values()]
+  const per = (key: 'income' | 'expense') => Math.round(list.reduce((sum, point) => sum + point[key], 0) / list.length)
+  // What each period averaged, for a line across the bars.
+  return { from, to, granularity, points: list, average: { income: per('income'), expense: per('expense') } }
 }
 
 /**

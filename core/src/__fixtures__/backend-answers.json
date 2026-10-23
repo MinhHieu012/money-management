@@ -3299,7 +3299,11 @@
      "income": 0,
      "expense": 0
     }
-   ]
+   ],
+   "average": {
+    "income": 483871,
+    "expense": 180935
+   }
   }
  },
  {
@@ -3315,7 +3319,11 @@
      "income": 15000000,
      "expense": 5609000
     }
-   ]
+   ],
+   "average": {
+    "income": 15000000,
+    "expense": 5609000
+   }
   }
  },
  {
@@ -3746,7 +3754,11 @@
      "income": 0,
      "expense": 0
     }
-   ]
+   ],
+   "average": {
+    "income": 475410,
+    "expense": 96049
+   }
   }
  },
  {
@@ -3767,7 +3779,11 @@
      "income": 15000000,
      "expense": 5609000
     }
-   ]
+   ],
+   "average": {
+    "income": 14500000,
+    "expense": 2929500
+   }
   }
  },
  {
@@ -3895,7 +3911,11 @@
      "income": 0,
      "expense": 120000
     }
-   ]
+   ],
+   "average": {
+    "income": 2142857,
+    "expense": 30000
+   }
   }
  },
  {
@@ -3911,7 +3931,11 @@
      "income": 15000000,
      "expense": 210000
     }
-   ]
+   ],
+   "average": {
+    "income": 15000000,
+    "expense": 210000
+   }
   }
  },
  {
@@ -5862,7 +5886,11 @@
      "income": 0,
      "expense": 0
     }
-   ]
+   ],
+   "average": {
+    "income": 2739805479,
+    "expense": 16052
+   }
   }
  },
  {
@@ -5933,7 +5961,11 @@
      "income": 0,
      "expense": 0
     }
-   ]
+   ],
+   "average": {
+    "income": 83335750000,
+    "expense": 488250
+   }
   }
  },
  {
@@ -6146,7 +6178,11 @@
      "income": 0,
      "expense": 0
     }
-   ]
+   ],
+   "average": {
+    "income": 0,
+    "expense": 0
+   }
   }
  },
  {
@@ -6162,7 +6198,11 @@
      "income": 0,
      "expense": 0
     }
-   ]
+   ],
+   "average": {
+    "income": 0,
+    "expense": 0
+   }
   }
  },
  {
@@ -6237,7 +6277,11 @@
      "income": 0,
      "expense": 55000
     }
-   ]
+   ],
+   "average": {
+    "income": 0,
+    "expense": 55000
+   }
   }
  },
  {
@@ -6253,7 +6297,11 @@
      "income": 0,
      "expense": 55000
     }
-   ]
+   ],
+   "average": {
+    "income": 0,
+    "expense": 55000
+   }
   }
  },
  {
