@@ -82,9 +82,10 @@ test('a backup brings everything back on every page, without a reload', async ({
     body: { name: 'Xe máy', targetAmount: 40_000_000, deadline: `${now.getFullYear() + 1}-12-31`, accountId: main.id },
   })
   await api(page, `/goals/${goal.id}/contributions`, { method: 'POST', body: { amount: 1_000_000, date: `${month}-01`, fromAccountId: wallet.id } })
-  // A fund in an investment account, bought before the app was used, with a NAV.
-  const mio = await api<{ id: number }>(page, '/accounts', { method: 'POST', body: { name: 'Mio', type: 'INVESTMENT' } })
-  const fund = await api<{ id: number }>(page, '/funds', { method: 'POST', body: { code: 'VESAF', name: 'VinaCapital VESAF', accountId: mio.id } })
+  // A fund in an investment account, bought before the app was used, with a NAV. The fund test
+  // of app.spec.ts already made Mio and VESAF, so these take names of their own.
+  const mio = await api<{ id: number }>(page, '/accounts', { method: 'POST', body: { name: 'Mio dự phòng', type: 'INVESTMENT' } })
+  const fund = await api<{ id: number }>(page, '/funds', { method: 'POST', body: { code: 'VEOF', name: 'VinaCapital VEOF', accountId: mio.id } })
   await api(page, `/funds/${fund.id}/trades`, { method: 'POST', body: { kind: 'BUY', date: `${month}-01`, units: 100.25, amount: 2_000_000, accountId: null } })
   await api(page, '/funds/navs', { method: 'POST', body: { navs: [{ fundId: fund.id, date: `${month}-01`, nav: 21_500.5 }] } })
   await page.reload()

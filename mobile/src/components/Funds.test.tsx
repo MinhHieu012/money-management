@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { Data, LocalApi } from '../../../core/src'
+import type { HoldingsCache } from '../../../core/src/lib/digiwealth'
 import { api } from '../api/client'
 import type { Account, AppNotification, FundDetail as FundDetailData, FundList as FundListData, Reminder } from '../api/types'
 import FundsScreen from '../app/funds'
@@ -10,10 +11,17 @@ import { ThemeProvider } from '../lib/ThemeProvider'
 import { FundAssets, FundDetail, FundList } from './Funds'
 import { OverlayHost } from './overlay'
 
-// The fund screens' content against the real API on a store kept in memory. Only Fmarket is
-// replaced: `fetch` answers like it, or fails.
-const mockDisk: { saved: string | null; api?: LocalApi } = { saved: null }
+// The fund screens' content against the real API on a store kept in memory. Only the network is
+// replaced: `fetch` answers like Fmarket and the portfolio source, or fails.
+const mockDisk: { saved: string | null; api?: LocalApi; holdings: HoldingsCache | null; holdingsFull?: boolean } = { saved: null, holdings: null }
 jest.mock('../api/local', () => ({
+  holdingsStore: {
+    load: async () => mockDisk.holdings,
+    save: async (cache: HoldingsCache) => {
+      if (mockDisk.holdingsFull) throw new Error('database or disk is full')
+      mockDisk.holdings = cache
+    },
+  },
   get localApi() {
     const { createLocalApi } = jest.requireActual<typeof import('../../../core/src')>('../../../core/src')
     return (mockDisk.api ??= createLocalApi({
@@ -40,6 +48,36 @@ function fmarketKnowsVesaf(nav: number) {
     url.endsWith('/filter') ? answer({ rows: [{ id: 7, code: 'VESAF', shortName: 'VESAF' }] }) : answer([{ nav, navDate: today() }]),
   )
 }
+
+const DIGIWEALTH = 'https://congcu.digiwealth.vn'
+const holding = (...cells: unknown[]) => JSON.stringify(cells)
+/** VESAF's September report, with twelve stocks so the list has more rows than it shows at first. */
+const REPORTS = [
+  {
+    id: 'VESAF_2026-09',
+    data: {
+      kyBaoCao: '2026-09',
+      quyName: 'VESAF',
+      danhSachCoPhieu: [
+        holding('Cổ phiếu', 'ACB', 1, 1, 1, 20),
+        ...Array.from({ length: 11 }, (_, i) => holding('Cổ phiếu', `M${String(i).padStart(2, '0')}`, 1, 1, 1, 5)),
+        holding('Tiền và tương đương tiền', 'CASH', 1, 1, 1, 25),
+      ],
+    },
+  },
+]
+/** The company names, in the record digiinvest's page reads. */
+const NAMES = [{ id: 'loc_vua_tay', data: { danhSachCoPhieu: [holding('ACB', 'Ngân hàng TMCP Á Châu', 'Ngân hàng')] } }]
+const digiwealth = jest.fn<Promise<Response>, [string]>()
+const digiwealthAnswers = () =>
+  digiwealth.mockImplementation((url) =>
+    Promise.resolve({
+      ok: true,
+      status: 200,
+      json: async () =>
+        url.endsWith('/manifest.json') ? { revision: 'r1', base: '/data/snapshots/s1/' } : url.endsWith('/metadata.json') ? NAMES : REPORTS,
+    } as Response),
+  )
 
 const onOpen = jest.fn()
 const onGone = jest.fn()
@@ -68,10 +106,14 @@ const balances = async () => Object.fromEntries((await api<Account[]>('/accounts
 beforeEach(() => {
   mockDisk.saved = null
   mockDisk.api = undefined
+  mockDisk.holdings = null
+  mockDisk.holdingsFull = false
   onOpen.mockClear()
   onGone.mockClear()
   fmarket.mockReset()
-  globalThis.fetch = fmarket as unknown as typeof fetch
+  digiwealth.mockReset()
+  digiwealthAnswers()
+  globalThis.fetch = ((url: string, init: RequestInit) => (String(url).startsWith(DIGIWEALTH) ? digiwealth(String(url)) : fmarket(url, init))) as typeof fetch
 })
 
 describe('FundList', () => {
@@ -261,6 +303,127 @@ describe('the NAV fetch', () => {
     const pull = screen.container.queryAll((node) => node.props.refreshControl !== undefined)[0]
     await act(() => pull.props.refreshControl.props.onRefresh())
     await waitFor(() => expect(fmarket).toHaveBeenCalledTimes(calls * 2))
+  })
+})
+
+describe('the portfolio allocation', () => {
+  const buyOutside = (fundId: number) => post(`/funds/${fundId}/trades`, { kind: 'BUY', date: today(), units: 100, amount: 2_000_000, accountId: null })
+  const digiwealthCalls = () => digiwealth.mock.calls.length
+
+  it('lists what the money in funds is invested in, at the value after the new NAV', async () => {
+    const { fundId } = await setUp()
+    await buyOutside(fundId)
+    fmarketKnowsVesaf(22_000)
+    await show(<FundList onOpen={onOpen} />)
+
+    // 100 units at today's NAV of 22,000: ACB is 20% of 2,200,000.
+    expect(await screen.findByText('440,000đ')).toBeTruthy()
+    expect(screen.getByText('ACB')).toBeTruthy()
+    expect(screen.getByText('Ngân hàng TMCP Á Châu')).toBeTruthy()
+    expect(screen.getByText('Reports of September 2026')).toBeTruthy()
+    expect(screen.getAllByText('Cash and equivalents').length).toBeGreaterThan(0)
+
+    // Thirteen rows: ten until asked for all.
+    expect(screen.queryByText('M10')).toBeNull()
+    await fireEvent.press(screen.getByText('Show all'))
+    expect(screen.getByText('M10')).toBeTruthy()
+    await fireEvent.press(screen.getByText('Show less'))
+    expect(screen.queryByText('M10')).toBeNull()
+  })
+
+  it('shows a fund its own portfolio, or says it has none', async () => {
+    const { mio, fundId } = await setUp()
+    await buyOutside(fundId)
+    const vmmf = await post<{ id: number }>('/funds', { code: 'VMMF', name: 'Money market', accountId: mio.id })
+    fmarketKnowsVesaf(22_000)
+    await show(
+      <>
+        <FundDetail fundId={fundId} onGone={onGone} />
+        <FundDetail fundId={vmmf.id} onGone={onGone} />
+      </>,
+    )
+    expect(await screen.findByText('Report of September 2026')).toBeTruthy()
+    expect(screen.getByText('ACB')).toBeTruthy()
+    expect(screen.getByText('No portfolio data for this fund.')).toBeTruthy()
+  })
+
+  it('shows the copy kept on the phone when the source cannot be reached (AE4)', async () => {
+    mockDisk.holdings = {
+      revision: 'r0',
+      checkedOn: '2000-01-01',
+      reports: [{ code: 'VESAF', period: '2026-08', holdings: [{ assetClass: 'STOCK', ticker: 'FPT', percent: 100 }] }],
+    }
+    digiwealth.mockRejectedValue(new TypeError('Network request failed'))
+    const { fundId } = await setUp()
+    await buyOutside(fundId)
+    fmarketKnowsVesaf(22_000)
+    await show(<FundList onOpen={onOpen} />)
+
+    expect(await screen.findByText('FPT')).toBeTruthy()
+    expect(screen.getByText('Reports of August 2026')).toBeTruthy()
+    expect(screen.queryByText('Could not load the data')).toBeNull()
+  })
+
+  it('offers a retry when there is no copy yet and the source cannot be reached (AE4)', async () => {
+    digiwealth.mockRejectedValue(new TypeError('Network request failed'))
+    const { fundId } = await setUp()
+    await buyOutside(fundId)
+    fmarketKnowsVesaf(22_000)
+    await show(<FundList onOpen={onOpen} />)
+
+    expect(await screen.findByText('Could not load the data')).toBeTruthy()
+    expect(screen.getByText('Try again')).toBeTruthy()
+    expect(screen.getByText('VESAF')).toBeTruthy()
+  })
+
+  it('asks the source once a day, again on pull-to-refresh, and never after a buy', async () => {
+    const { fundId } = await setUp()
+    await buyOutside(fundId)
+    fmarketKnowsVesaf(22_000)
+    await show(
+      <>
+        <FundsScreen />
+        <FundDetail fundId={fundId} onGone={onGone} />
+      </>,
+    )
+    expect((await screen.findAllByText('ACB')).length).toBeGreaterThan(0)
+    expect(digiwealthCalls()).toBe(3)
+    expect(mockDisk.holdings?.checkedOn).toBe(today())
+
+    await fireEvent.press(screen.getByText('Record a buy'))
+    await fireEvent.changeText(screen.getByLabelText('Amount paid (fee included)'), '220000')
+    await fireEvent.changeText(screen.getByLabelText('Units received'), '10')
+    await fireEvent.press(screen.getByText('Save buy'))
+    expect(await screen.findAllByText('110 units · cost 2,220,000đ')).toHaveLength(2)
+    expect(digiwealthCalls()).toBe(3)
+
+    // The day is already checked, yet pulling to refresh reads the manifest again.
+    const pull = screen.container.queryAll((node) => node.props.refreshControl !== undefined)[0]
+    await act(() => pull.props.refreshControl.props.onRefresh())
+    await waitFor(() => expect(digiwealthCalls()).toBe(4))
+  })
+
+  it('asks nothing while no fund holds units, not even on pull-to-refresh', async () => {
+    await setUp()
+    fmarketKnowsVesaf(22_000)
+    await show(<FundsScreen />)
+    expect(await screen.findByText(/^NAV 22,000đ on /)).toBeTruthy()
+    const pull = screen.container.queryAll((node) => node.props.refreshControl !== undefined)[0]
+    await act(() => pull.props.refreshControl.props.onRefresh())
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByText('Portfolio allocation')).toBeNull()
+    expect(digiwealthCalls()).toBe(0)
+  })
+
+  it('still shows a download it could not keep on the phone', async () => {
+    mockDisk.holdingsFull = true
+    const { fundId } = await setUp()
+    await buyOutside(fundId)
+    fmarketKnowsVesaf(22_000)
+    await show(<FundList onOpen={onOpen} />)
+
+    expect(await screen.findByText('440,000đ')).toBeTruthy()
+    expect(screen.queryByText('Could not load the data')).toBeNull()
   })
 })
 

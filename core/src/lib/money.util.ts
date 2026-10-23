@@ -1,8 +1,9 @@
 import { numberLocale } from './i18n';
 
-/** Percentage of `part` in `total`, rounded to one decimal. 0 when total is 0. */
-export function percentOf(part: number, total: number): number {
-  return total === 0 ? 0 : Math.round((part * 1000) / total) / 10;
+/** Percentage of `part` in `total`, rounded to `places` decimals (one by default). 0 when total is 0. */
+export function percentOf(part: number, total: number, places = 1): number {
+  const scale = 10 ** places;
+  return total === 0 ? 0 : Math.round((part * 100 * scale) / total) / scale;
 }
 
 /** A finite number in [min, max] with at most `places` decimals. */

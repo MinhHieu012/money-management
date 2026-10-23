@@ -38,9 +38,42 @@ beforeAll(() => {
 
 type Fmarket = 'answers' | 'unlisted' | 'down'
 
-/** Fmarket answering with VESAF at 22,000 today, not listing it, or not reachable. */
-function fakeFmarket(mode: Fmarket = 'answers') {
+const DIGIWEALTH = 'https://congcu.digiwealth.vn'
+const holding = (...cells: unknown[]) => JSON.stringify(cells)
+/** VESAF's September report, with twelve stocks so the table has more rows than it shows at first. */
+const REPORTS = [
+  {
+    id: 'VESAF_2026-09',
+    data: {
+      kyBaoCao: '2026-09',
+      quyName: 'VESAF',
+      danhSachCoPhieu: [
+        holding('Cổ phiếu', 'ACB', 1, 1, 1, 20),
+        ...Array.from({ length: 11 }, (_, i) => holding('Cổ phiếu', `M${String(i).padStart(2, '0')}`, 1, 1, 1, 5)),
+        holding('Tiền và tương đương tiền', 'CASH', 1, 1, 1, 25),
+      ],
+    },
+  },
+]
+
+/** The company names, in the record digiinvest's page reads. */
+const NAMES = [{ id: 'loc_vua_tay', data: { danhSachCoPhieu: [holding('ACB', 'Ngân hàng TMCP Á Châu', 'Ngân hàng')] } }]
+
+/**
+ * Fmarket answering with VESAF at 22,000 today, not listing it, or not reachable; the portfolio
+ * source answering with VESAF's report, or not reachable.
+ */
+function fakeFmarket(mode: Fmarket = 'answers', portfolios: 'answers' | 'down' = 'answers') {
   const fetch = vi.fn(async (url: string) => {
+    if (url.startsWith(DIGIWEALTH)) {
+      if (portfolios === 'down') throw new TypeError('Failed to fetch')
+      const body = url.endsWith('/manifest.json')
+        ? { revision: 'r1', base: '/data/snapshots/s1/' }
+        : url.endsWith('/metadata.json')
+          ? NAMES
+          : REPORTS
+      return { ok: true, status: 200, json: async () => body } as Response
+    }
     if (mode === 'down') throw new TypeError('Failed to fetch')
     const data = url.endsWith('/filter')
       ? { rows: mode === 'answers' ? [{ id: 7, code: 'VESAF', shortName: 'VESAF' }] : [] }
@@ -50,6 +83,10 @@ function fakeFmarket(mode: Fmarket = 'answers') {
   vi.stubGlobal('fetch', fetch)
   return fetch
 }
+
+/** The URLs asked of a host, in order. */
+const callsTo = (fetch: ReturnType<typeof fakeFmarket>, host: string) => fetch.mock.calls.map(([url]) => url).filter((url) => url.startsWith(host))
+const FMARKET = 'https://api.fmarket.vn'
 
 async function seed({ withFund = true } = {}) {
   const bank = await api<Account>('/accounts', { method: 'POST', body: { name: 'Ngân hàng', type: 'BANK', openingBalance: 5_000_000, isDefault: true } })
@@ -101,7 +138,7 @@ describe('FundsPage', () => {
 
     // Opening the page read today's NAV once: the list of funds, then VESAF's history.
     expect(await screen.findByText(/22\.000đ ngày/)).toBeInTheDocument()
-    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(callsTo(fetch, FMARKET)).toHaveLength(2)
 
     const dialog = await openFund(user)
     await user.type(within(dialog).getByLabelText('Số đơn vị'), '100')
@@ -119,7 +156,7 @@ describe('FundsPage', () => {
     const { funds } = await api<FundList>('/funds')
     expect(funds[0]).toMatchObject({ units: 100, capital: 2_000_000, value: 2_200_000, unrealized: 200_000 })
     expect((await api<Account[]>('/accounts')).find((a) => a.id === bank.id)?.balance).toBe(3_000_000)
-    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(callsTo(fetch, FMARKET)).toHaveLength(2)
   })
 
   it('reads units with a comma or a dot and refuses a fifth decimal', async () => {
@@ -254,5 +291,128 @@ describe('Funds elsewhere in the app', () => {
     expect(links('Kế hoạch')).toEqual(['Ngân sách', 'Tài khoản', 'Mục tiêu', 'Quỹ', 'Nhắc nhở'])
     expect(links('Thiết lập')).toEqual(['Danh mục', 'Cài đặt'])
     expect(links('Theo dõi')).toEqual(['Tổng quan', 'Giao dịch', 'Thống kê'])
+  })
+})
+
+describe('FundsPage portfolio allocation', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    globalThis.indexedDB = new IDBFactory()
+    vi.resetModules()
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const allocationCard = () => screen.findByRole('region', { name: 'Phân bổ danh mục' })
+  const tableRows = (card: HTMLElement) => within(card).getAllByRole('row').slice(1)
+
+  it('shows what the money in funds is invested in, at the value after the new NAV', async () => {
+    fakeFmarket()
+    const { fundId } = await seed()
+    await buy(fundId, null)
+    const { user } = renderFunds()
+
+    // 100 units at today's NAV of 22,000: ACB is 20% of 2,200,000.
+    const card = await allocationCard()
+    const acb = (await within(card).findByRole('cell', { name: /^ACB/ })).closest('tr')!
+    expect(within(acb).getByText('Ngân hàng TMCP Á Châu')).toBeInTheDocument()
+    await vi.waitFor(() => expect(within(acb).getByText('440.000đ')).toBeInTheDocument())
+    expect(within(acb).getByText('20%')).toBeInTheDocument()
+    expect(within(card).getByText('Báo cáo tháng 9/2026')).toBeInTheDocument()
+    expect(within(card).getAllByText('Tiền và tương đương tiền')).not.toHaveLength(0)
+
+    // Thirteen rows: ten until asked for all.
+    expect(tableRows(card)).toHaveLength(10)
+    await user.click(within(card).getByRole('button', { name: 'Xem tất cả' }))
+    expect(tableRows(card)).toHaveLength(13)
+    await user.click(within(card).getByRole('button', { name: 'Thu gọn' }))
+    expect(tableRows(card)).toHaveLength(10)
+  })
+
+  it('shows a fund its own portfolio, or says it has none', async () => {
+    fakeFmarket()
+    const { mio, fundId } = await seed()
+    await buy(fundId, null)
+    await api('/funds', { method: 'POST', body: { code: 'VMMF', name: 'VinaCapital VMMF', accountId: mio.id } })
+    const { user } = renderFunds()
+
+    await screen.findByRole('heading', { name: 'VMMF' })
+    const buttons = await screen.findAllByRole('button', { name: /Chi tiết và mua bán/ })
+    await user.click(buttons.find((button) => button.textContent?.includes('VESAF'))!)
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('Báo cáo tháng 9/2026')).toBeInTheDocument()
+    const acb = within(dialog).getByRole('cell', { name: /^ACB/ }).closest('tr')!
+    expect(within(acb).getByText('20%')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+
+    await user.click(buttons.find((button) => button.textContent?.includes('VMMF'))!)
+    expect(await within(await screen.findByRole('dialog')).findByText('Chưa có dữ liệu danh mục cho quỹ này.')).toBeInTheDocument()
+  })
+
+  it('asks the source once a day, again when refreshed, and never after a write', async () => {
+    const fetch = fakeFmarket()
+    const { bank, fundId } = await seed()
+    await buy(fundId, null)
+    const { user } = renderFunds()
+
+    const card = await allocationCard()
+    await within(card).findByRole('cell', { name: /^ACB/ })
+    expect(callsTo(fetch, DIGIWEALTH)).toHaveLength(3)
+
+    // A buy recorded on the page refetches what it changed, not the portfolios.
+    const dialog = await openFund(user)
+    await user.type(within(dialog).getByLabelText('Số đơn vị'), '10')
+    await user.type(within(dialog).getByLabelText('Số tiền đã trả (gồm phí)'), '220000')
+    await user.selectOptions(within(dialog).getByLabelText('Tiền lấy từ'), String(bank.id))
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu lần mua' }))
+    await vi.waitFor(() => expect(within(dialog).getByText(/Mua 10 đơn vị/)).toBeInTheDocument())
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    expect(callsTo(fetch, DIGIWEALTH)).toHaveLength(3)
+
+    // Asking for an update checks the manifest even on a day already checked.
+    await user.click(within(card).getByRole('button', { name: 'Cập nhật danh mục' }))
+    await vi.waitFor(() => expect(callsTo(fetch, DIGIWEALTH)).toHaveLength(4))
+  })
+
+  it('shows the copy kept on the device when the source cannot be reached (AE4)', async () => {
+    const { holdingsStore } = await import('../../api/local')
+    await holdingsStore.save({
+      revision: 'r0',
+      checkedOn: '2000-01-01',
+      reports: [{ code: 'VESAF', period: '2026-08', holdings: [{ assetClass: 'STOCK', ticker: 'FPT', percent: 100 }] }],
+    })
+    fakeFmarket('answers', 'down')
+    const { fundId } = await seed()
+    await buy(fundId, null)
+    renderFunds()
+
+    const card = await allocationCard()
+    expect(await within(card).findByRole('cell', { name: 'FPT' })).toBeInTheDocument()
+    expect(within(card).getByText('Báo cáo tháng 8/2026')).toBeInTheDocument()
+    expect(within(card).queryByText('Không tải được dữ liệu')).not.toBeInTheDocument()
+  })
+
+  it('offers a retry when there is no copy yet and the source cannot be reached (AE4)', async () => {
+    fakeFmarket('answers', 'down')
+    const { fundId } = await seed()
+    await buy(fundId, null)
+    renderFunds()
+
+    const card = await allocationCard()
+    expect(await within(card).findByText('Không tải được dữ liệu')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'VESAF' })).toBeInTheDocument()
+  })
+
+  it('shows no allocation while no fund holds units', async () => {
+    const fetch = fakeFmarket()
+    await seed()
+    renderFunds()
+
+    await screen.findByRole('heading', { name: 'VESAF' })
+    // Fmarket answered, so the page has settled.
+    await vi.waitFor(() => expect(callsTo(fetch, FMARKET)).toHaveLength(2))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByRole('region', { name: 'Phân bổ danh mục' })).not.toBeInTheDocument()
+    expect(callsTo(fetch, DIGIWEALTH)).toHaveLength(0)
   })
 })

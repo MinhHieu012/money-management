@@ -441,6 +441,32 @@ export interface NavInput {
   source?: NavSource
 }
 
+export type AssetClass = 'STOCK' | 'CASH' | 'BOND' | 'OTHER'
+/** Money in a fund whose portfolio report is not available */
+export type AllocationKind = AssetClass | 'MISSING'
+
+export interface FundHolding {
+  assetClass: AssetClass
+  ticker: string
+  /** The company's name, for a stock the source names */
+  name?: string | null
+  /** Percent of the fund's NAV, as the fund reported it */
+  percent: number
+}
+
+/** What the money in funds is invested in, from each fund's latest portfolio report */
+export interface FundAllocation {
+  /** What the funds still held are worth */
+  total: number
+  classes: { assetClass: AllocationKind; amount: number; percent: number }[]
+  /** One row per stock and one per other kind of asset, largest first */
+  rows: { kind: AllocationKind; ticker: string | null; name: string | null; amount: number; percent: number }[]
+  /** The report month (YYYY-MM) of each fund in the merge */
+  periods: { code: string; period: string }[]
+  /** Every fund's own portfolio */
+  funds: { fundId: number; code: string; period: string | null; holdings: FundHolding[] }[]
+}
+
 export interface Settings {
   currency: string
   budgetThresholds: number[]

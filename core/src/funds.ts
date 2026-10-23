@@ -1,11 +1,13 @@
 import { accountFor, accountRef, insertTransfer } from './accounts'
 import { balance } from './handlers'
 import { MAX_AMOUNT, MAX_UNITS, MIN_NAV, MIN_UNITS, NAV_DECIMALS, NAV_SOURCES, UNIT_DECIMALS } from './lib/constants'
+import { ASSET_CLASSES, MAX_HOLDINGS, MAX_REPORTS } from './lib/digiwealth'
 import { normalizeFundCode } from './lib/fmarket'
 import type { FundTradeVia, NavSource } from './lib/constants'
+import { fundAllocation } from './lib/fund-allocation'
 import { fundPosition, matchedNav, valuation } from './lib/fund-ledger'
 import { t } from './lib/i18n'
-import { blankToNull, decimal, fail, int, localDate, matching, oneOf, optional, parse, text } from './http'
+import { blankToNull, decimal, fail, finite, int, listOf, localDate, matching, month, oneOf, optional, parse, shape, text } from './http'
 import type { Data, FundNavRow, FundRow, FundTradeRow } from './store'
 import { nextId } from './store'
 
@@ -326,4 +328,31 @@ export function removeNav(data: Data, fundId: number, navId: number) {
   fundById(data, fundId)
   if (!data.fundNavs.some((n) => n.id === navId && n.fundId === fundId)) throw fail(404, t('fundNavNotFound'))
   data.fundNavs = data.fundNavs.filter((n) => n.id !== navId)
+}
+
+// ---- Allocation -----------------------------------------------------------------
+
+const allocationFields = {
+  reports: listOf(
+    shape({
+      code: text(1, 20),
+      period: month,
+      holdings: listOf(shape({ assetClass: oneOf(ASSET_CLASSES), ticker: text(1, 100), name: optional(text(1, 200)), percent: finite }), 0, MAX_HOLDINGS),
+    }),
+    0,
+    MAX_REPORTS,
+  ),
+}
+
+/**
+ * What the money in funds is invested in, from the portfolio reports the app keeps on the device
+ * (`lib/digiwealth.ts`): each fund at the value shown for it. Reads only; the reports are never stored here.
+ */
+export function allocateFunds(data: Data, body: unknown) {
+  const { reports } = parse(body, allocationFields)
+  const funds = data.funds.map((fund) => {
+    const { units, value } = fundDto(data, fund)
+    return { fundId: fund.id, code: fund.code, units, value }
+  })
+  return fundAllocation(funds, reports)
 }
