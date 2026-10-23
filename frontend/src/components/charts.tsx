@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { CategoryStats, Granularity, SeriesPoint, SpendingPace } from '../api/types'
 import { formatDate, formatDayShort, formatMonth, formatMonthShort } from '../lib/date'
 import { formatCompact, formatMoney } from '../lib/money'
@@ -63,10 +63,12 @@ interface SeriesChartProps {
   series: readonly ('income' | 'expense')[]
   /** Describes the chart for screen readers; the same data follows as a table */
   label: string
+  /** The API's average per period, drawn as a dashed line across the bars */
+  average?: number
 }
 
 /** Bars per day or month. A visually hidden table carries the same numbers for assistive tech. */
-export function SeriesChart({ points, granularity, series, label }: SeriesChartProps) {
+export function SeriesChart({ points, granularity, series, label, average }: SeriesChartProps) {
   const { t } = useTranslation()
   const { barRadius } = THEMES[useTheme().theme].chart
   const short = shortLabel(granularity)
@@ -89,6 +91,7 @@ export function SeriesChart({ points, granularity, series, label }: SeriesChartP
             {series.map((key) => (
               <Bar key={key} dataKey={key} name={t(SERIES[key].name)} fill={SERIES[key].color} radius={[barRadius, barRadius, 0, 0]} maxBarSize={32} isAnimationActive={false} />
             ))}
+            {average !== undefined && average > 0 && <ReferenceLine y={average} stroke="var(--fg)" strokeDasharray="4 4" strokeOpacity={0.6} />}
           </BarChart>
         </ResponsiveContainer>
       </div>
