@@ -55,6 +55,13 @@ const vi: typeof en = {
     tapHint: 'Chạm vào một cột để xem số tiền.',
     chartSummary: '{{count}} kỳ, cao nhất {{max}}',
     noData: 'Không có giao dịch trong khoảng này',
+    compareAgainst: 'So với {{from}} – {{to}}',
+    compareNew: 'mới',
+    compareUp: 'tăng {{amount}}',
+    compareDown: 'giảm {{amount}}',
+    compareSame: 'không đổi',
+    showAll: 'Xem tất cả',
+    showLess: 'Thu gọn',
   },
   goals: {
     contributionEditTitle: 'Sửa đóng góp',

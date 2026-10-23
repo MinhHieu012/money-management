@@ -54,6 +54,13 @@ export default {
     tapHint: 'Tap a bar to see its amounts.',
     chartSummary: '{{count}} periods, highest {{max}}',
     noData: 'No transactions in this range',
+    compareAgainst: 'Against {{from}} – {{to}}',
+    compareNew: 'new',
+    compareUp: 'up {{amount}}',
+    compareDown: 'down {{amount}}',
+    compareSame: 'no change',
+    showAll: 'Show all',
+    showLess: 'Show less',
   },
   goals: {
     contributionEditTitle: 'Edit contribution',

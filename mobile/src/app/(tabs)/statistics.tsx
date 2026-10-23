@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { useCategoryStats, useSummary, useTimeseries } from '../../api/hooks'
-import type { CategoryStats, TransactionType } from '../../api/types'
+import { useCategoryComparison, useCategoryStats, useSummary, useTimeseries } from '../../api/hooks'
+import type { CategoryComparison, TransactionType } from '../../api/types'
 import { CategoryDonut, SeriesBars } from '../../components/charts'
 import { DateField } from '../../components/DateField'
 import { CategoryStatList } from '../../components/finance'
-import { Card, CardTitle, CategoryIcon, Chip, EmptyState, Field, QueryView, Screen, Segmented, Skeleton, T } from '../../components/ui'
+import { Button, Card, CardTitle, CategoryIcon, Chip, EmptyState, Field, QueryView, Screen, Segmented, Skeleton, T } from '../../components/ui'
 import type { DateRange, RangePreset } from '../../lib/date'
 import { diffDays, formatDate, presetRange, RANGE_PRESETS, today } from '../../lib/date'
-import { formatCompact, formatMoney } from '../../lib/money'
+import { formatMoney, formatPercent } from '../../lib/money'
 import { useTheme } from '../../lib/theme'
 
 /** Ranges up to about three months are charted by day, longer ones by month (the web app's rule). */
@@ -31,53 +31,65 @@ function Total({ label, amount, color }: { label: string; amount: string; color:
   )
 }
 
-/** Each category's spending in this period next to the one before; every figure is the API's. */
-function CategoryComparison({ current, previous }: { current: CategoryStats; previous: CategoryStats }) {
+/** Rows shown until asked for all of them. */
+const COMPARE_SHOWN = 5
+
+/**
+ * Each category's spending next to the period before, the largest change first, as the API
+ * orders it. A bar as long as the change, scaled to the largest; spending more is the bad way.
+ */
+function CategoryComparisonList({ comparison }: { comparison: CategoryComparison }) {
   const { t } = useTranslation()
-  const { c } = useTheme()
-  const before = new Map(previous.items.map((item) => [item.category.id, item]))
-  const now = new Set(current.items.map((item) => item.category.id))
-  const rows = [
-    ...current.items.map((item) => ({ category: item.category, now: item.amount, then: before.get(item.category.id)?.amount ?? 0 })),
-    ...previous.items
-      .filter((item) => !now.has(item.category.id))
-      .map((item) => ({ category: item.category, now: 0, then: item.amount })),
-  ]
-  if (rows.length === 0) return <EmptyState title={t('statistics.compareEmpty')} />
+  const { c, r } = useTheme()
+  const [all, setAll] = useState(false)
+  const { items } = comparison
+  if (items.length === 0) return <EmptyState title={t('statistics.compareEmpty')} />
+  const largest = Math.max(...items.map((item) => Math.abs(item.change)), 1)
   return (
     <View>
-      <View style={styles.compareRow}>
-        <T size="xs" color="muted" style={styles.grow}>
-          {t('common.category')}
-        </T>
-        <T size="xs" color="muted" style={styles.compareAmount}>
-          {t('statistics.compareCurrent')}
-        </T>
-        <T size="xs" color="muted" style={styles.compareAmount}>
-          {t('statistics.comparePrevious')}
-        </T>
-      </View>
-      {rows.map(({ category, now, then }) => (
-        <View
-          key={category.id}
-          accessible
-          accessibilityLabel={`${category.name}: ${t('statistics.compareCurrent')} ${formatMoney(now)}, ${t('statistics.comparePrevious')} ${formatMoney(then)}`}
-          style={[styles.compareRow, { borderTopWidth: 1, borderTopColor: c.line }]}
-        >
-          <View style={[styles.grow, styles.compareName]}>
-            <CategoryIcon icon={category.icon} color={category.color} size={28} />
-            <T size="sm" numberOfLines={1} style={styles.grow}>
-              {category.name}
-            </T>
+      <T size="sm" color="muted">
+        {t('m.statistics.compareAgainst', { from: formatDate(comparison.previous.from), to: formatDate(comparison.previous.to) })}
+      </T>
+      {(all ? items : items.slice(0, COMPARE_SHOWN)).map(({ category, current, previous, change, percent }) => {
+        const color = change > 0 ? c.expense : change < 0 ? c.income : c.muted
+        const amount = formatMoney(Math.abs(change))
+        const share = percent === null ? t('m.statistics.compareNew') : `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${formatPercent(Math.abs(percent))}`
+        const said = change > 0 ? t('m.statistics.compareUp', { amount }) : change < 0 ? t('m.statistics.compareDown', { amount }) : t('m.statistics.compareSame')
+        return (
+          <View
+            key={category.id}
+            accessible
+            accessibilityLabel={`${category.name}: ${t('statistics.compareCurrent')} ${formatMoney(current)}, ${t('statistics.comparePrevious')} ${formatMoney(previous)}, ${said} (${share})`}
+            style={[styles.compareRow, { borderTopWidth: 1, borderTopColor: c.line }]}
+          >
+            <View style={styles.compareName}>
+              <CategoryIcon icon={category.icon} color={category.color} size={28} />
+              <T size="sm" numberOfLines={1} style={styles.grow}>
+                {category.name}
+              </T>
+              <T size="sm" weight="600" tabular>
+                {formatMoney(current)}
+              </T>
+            </View>
+            <View style={styles.compareChange}>
+              <T size="sm" weight="600" tabular style={{ color }}>
+                {`${change > 0 ? '▲ +' : change < 0 ? '▼ −' : ''}${amount}`}
+              </T>
+              <T size="sm" color="muted" tabular>
+                {`(${share})`}
+              </T>
+            </View>
+            <View style={[styles.compareTrack, { backgroundColor: c.surface2, borderRadius: r.pill }]}>
+              <View style={{ width: `${(Math.abs(change) / largest) * 100}%`, height: '100%', backgroundColor: color, borderRadius: r.pill }} />
+            </View>
           </View>
-          <T size="sm" weight="600" tabular style={styles.compareAmount}>
-            {formatCompact(now)}
-          </T>
-          <T size="sm" color="muted" tabular style={styles.compareAmount}>
-            {formatCompact(then)}
-          </T>
-        </View>
-      ))}
+        )
+      })}
+      {items.length > COMPARE_SHOWN && (
+        <Button accessibilityState={{ expanded: all }} onPress={() => setAll((value) => !value)}>
+          {all ? t('m.statistics.showLess') : t('m.statistics.showAll')}
+        </Button>
+      )}
     </View>
   )
 }
@@ -99,12 +111,10 @@ export default function StatisticsScreen() {
   const summary = useSummary(range)
   const categories = useCategoryStats(range, type)
   const overTime = useTimeseries(range, granularity)
-  // The period before, as the API counts it; until the summary arrives this is the same query as above.
-  const current = useCategoryStats(range)
-  const previous = useCategoryStats(summary.data ? { from: summary.data.previous.from, to: summary.data.previous.to } : range)
+  const comparison = useCategoryComparison(range)
 
   return (
-    <Screen refresh={[summary, categories, overTime, current, previous]}>
+    <Screen refresh={[summary, categories, overTime, comparison]}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -180,11 +190,9 @@ export default function StatisticsScreen() {
 
       <Card>
         <CardTitle>{t('statistics.compareTitle')}</CardTitle>
-        {summary.data && current.data && previous.data ? (
-          <CategoryComparison current={current.data} previous={previous.data} />
-        ) : (
-          <Skeleton height={160} />
-        )}
+        <QueryView query={comparison} loading={<Skeleton height={160} />}>
+          {(data) => <CategoryComparisonList comparison={data} />}
+        </QueryView>
       </Card>
 
       <Card>
@@ -227,7 +235,9 @@ const styles = StyleSheet.create({
   // The chip row scrolls edge to edge, past the screen's gutter.
   bleed: { marginHorizontal: -16 },
   presets: { gap: 8, paddingHorizontal: 16 },
-  compareRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
+  compareRow: { gap: 4, paddingVertical: 10 },
   compareName: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  compareAmount: { width: 72, textAlign: 'right' },
+  // Lined up under the name, past the icon.
+  compareChange: { flexDirection: 'row', gap: 6, paddingLeft: 36 },
+  compareTrack: { height: 6, marginLeft: 36, overflow: 'hidden' },
 })
