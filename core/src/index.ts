@@ -1,5 +1,6 @@
 import { parseLanguage, setLanguage } from './lib/i18n'
 import * as accounts from './accounts'
+import { assetMix } from './assets'
 import * as backup from './backup'
 import * as bankNotifications from './bank-notifications'
 import type { ExcelModule, FileResult } from './excel'
@@ -112,6 +113,8 @@ const ROUTES: Route[] = [
   read('/statistics/balance', (c) => json(handlers.balance(c.data))),
   read('/statistics/categories',(c) => json(handlers.statsByCategory(c.data, c.query))),
   read('/statistics/categories/compare', (c) => json(handlers.compareCategories(c.data, c.query))),
+  read('/statistics/habits', (c) => json(handlers.spendingHabits(c.data, c.query))),
+  read('/statistics/assets', (c) => json(assetMix(c.data, c.query))),
   read('/statistics/timeseries', (c) => json(handlers.timeseries(c.data, c.query))),
   read('/statistics/pace', (c) => json(handlers.spendingPace(c.data, c.query))),
 

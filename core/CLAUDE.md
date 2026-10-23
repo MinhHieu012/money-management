@@ -13,6 +13,7 @@ Core has no tooling of its own. Its tests run with the web app's Vitest: `npm te
 - `src/handlers.ts`: categories, payment methods, transactions, statistics, budgets, reminders, notifications, settings.
 - `src/goals.ts`: savings goals and the contributions made to them.
 - `src/funds.ts`: open-ended funds, their buys and sells, their NAVs, and moving a fund between investment accounts.
+- `src/assets.ts`: `GET /statistics/assets`, where the money is: the total assets by account type, the funds' gains, the goals' savings.
 - `src/accounts.ts`: accounts, the default account, transfers between accounts, and the overdraft rule.
 - `src/payment-qr.ts`: `POST /payment-qr/preview` reads a scanned VietQR code with `lib/vietqr.ts` (TLV, CRC, NAPAS transfer, the BIN table); `POST /payment-qr/transfer` rebuilds it for an amount (and the note, when the code has no content) so a bank app's scanner fills in the transfer. Neither writes anything.
 - `src/excel.ts`, `src/backup.ts`: the `/data/*` endpoints.

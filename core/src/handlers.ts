@@ -3,7 +3,7 @@ import { fundPosition } from './lib/fund-ledger'
 import { computeBudgetPace, computeBudgetProgress } from './lib/budget-progress'
 import { MAX_AMOUNT, REMINDER_TYPES, TRANSACTION_TYPES } from './lib/constants'
 import type { ReminderType, TransactionType } from './lib/constants'
-import { diffDays, eachDay, eachMonth, localTime, localToday, monthOf, monthRange, previousPeriod } from './lib/date.util'
+import { diffDays, eachDay, eachMonth, localTime, localToday, monthOf, monthRange, previousPeriod, weekdayOf } from './lib/date.util'
 import { t } from './lib/i18n'
 import { percentOf } from './lib/money.util'
 import { normalizeText } from './lib/text.util'
@@ -474,6 +474,48 @@ export function compareCategories(data: Data, query: unknown) {
     items: rows
       .map((row) => ({ ...row, change: row.current - row.previous, percent: changePercent(row.current, row.previous) }))
       .sort((a, b) => Math.abs(b.change) - Math.abs(a.change)),
+  }
+}
+
+/**
+ * How the expenses of a period were spent: per day on average, by day of the week (Monday 1),
+ * the five largest, and the payment methods, most used first.
+ */
+export function spendingHabits(data: Data, query: unknown) {
+  const { from, to } = parse(query, rangeFields)
+  assertRange(from, to)
+  const expenses = inRange(data, from, to).filter((x) => x.type === 'EXPENSE')
+  const total = expenses.reduce((sum, x) => sum + x.amount, 0)
+  const days = diffDays(from, to) + 1
+  const weekdays = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, amount: 0, count: 0 }))
+  const methods = new Map<number, { amount: number; count: number }>()
+  for (const x of expenses) {
+    const day = weekdays[weekdayOf(x.date) - 1]
+    day.amount += x.amount
+    day.count++
+    const method = methods.get(x.paymentMethodId) ?? { amount: 0, count: 0 }
+    methods.set(x.paymentMethodId, { amount: method.amount + x.amount, count: method.count + 1 })
+  }
+  // The first of equals wins, so the answer does not depend on the order of the records.
+  const busiest = weekdays.reduce((best, day) => (day.amount > best.amount ? day : best))
+  return {
+    from,
+    to,
+    days,
+    total,
+    dailyAverage: Math.round(total / days),
+    busiestWeekday: total > 0 ? busiest.weekday : null,
+    weekdays: weekdays.map((day) => ({ ...day, percent: percentOf(day.amount, total) })),
+    largest: [...expenses]
+      .sort((a, b) => b.amount - a.amount || (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id))
+      .slice(0, 5)
+      .map((x) => transactionDto(data, x)),
+    paymentMethods: [...methods]
+      .map(([id, method]) => {
+        const row = data.paymentMethods.find((m) => m.id === id)!
+        return { paymentMethod: { id: row.id, name: row.name, icon: row.icon }, ...method, percent: percentOf(method.amount, total) }
+      })
+      .sort((a, b) => b.count - a.count || b.amount - a.amount || a.paymentMethod.id - b.paymentMethod.id),
   }
 }
 

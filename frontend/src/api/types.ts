@@ -228,6 +228,31 @@ export interface CategoryComparison {
   items: CategoryChange[]
 }
 
+/** How the expenses of a period were spent */
+export interface SpendingHabits {
+  from: string
+  to: string
+  days: number
+  total: number
+  dailyAverage: number
+  /** Monday 1 to Sunday 7; null without expenses */
+  busiestWeekday: number | null
+  weekdays: { weekday: number; amount: number; count: number; percent: number }[]
+  /** The five largest expenses */
+  largest: Transaction[]
+  /** Most used first */
+  paymentMethods: { paymentMethod: { id: number; name: string; icon: string }; amount: number; count: number; percent: number }[]
+}
+
+/** Where the money is, now */
+export interface AssetMix {
+  total: number
+  /** By account type, an investment account at what its funds are worth; `type` is null without accounts */
+  types: { type: AccountType | null; amount: number; percent: number }[]
+  funds: { capital: number; value: number; unrealized: number; realized: number; percent: number | null } | null
+  goals: { count: number; completed: number; saved: number; target: number; percent: number } | null
+}
+
 export type Granularity = 'day' | 'month'
 
 export interface SeriesPoint {

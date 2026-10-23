@@ -37,6 +37,11 @@ export function addDays(date: string, days: number): string {
   return format(new Date(parse(date).getTime() + days * DAY_MS));
 }
 
+/** The day of the week, Monday 1 to Sunday 7. */
+export function weekdayOf(date: string): number {
+  return parse(date).getUTCDay() || 7;
+}
+
 /** Whole days from `from` to `to` (negative when `to` is earlier). */
 export function diffDays(from: string, to: string): number {
   return Math.round((parse(to).getTime() - parse(from).getTime()) / DAY_MS);
