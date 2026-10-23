@@ -24,9 +24,10 @@ export interface FmarketResult {
   error: string | null;
 }
 
-class ShapeError extends Error {}
+/** The answer has a shape the reader does not expect. */
+export class ShapeError extends Error {}
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
 /** A fund code as it is stored and matched: trimmed, upper case. */

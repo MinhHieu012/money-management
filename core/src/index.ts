@@ -131,6 +131,7 @@ const ROUTES: Route[] = [
 
   read('/funds', (c) => json(funds.listFunds(c.data))),
   write('POST', '/funds/navs', (c) => json(funds.saveNavs(c.data, c.body))),
+  route('POST', '/funds/allocation', (c) => json(funds.allocateFunds(c.data, c.body))),
   read('/funds/:id', (c) => json(funds.findFund(c.data, c.ids[0]))),
   write('POST', '/funds', (c) => json(funds.createFund(c.data, c.body), 201)),
   write('PATCH', '/funds/:id', (c) => json(funds.updateFund(c.data, c.ids[0], c.body))),

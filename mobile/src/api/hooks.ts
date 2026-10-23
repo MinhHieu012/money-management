@@ -1,9 +1,11 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { HoldingsCache } from '../../../core/src/lib/digiwealth'
+import { fundMatchKey } from '../../../core/src/lib/fund-allocation'
 import { capturedBetween, removeCaptured } from '../lib/bankNotifications'
 import type { DateRange } from '../lib/date'
 import { nowTime, today } from '../lib/date'
 import type { DownloadedFile } from './client'
-import { api, apiDownload, fetchFundNavs } from './client'
+import { api, apiDownload, fetchFundNavs, refreshFundReports } from './client'
 import type {
   Account,
   AccountInput,
@@ -16,6 +18,7 @@ import type {
   ExcelImportOptions,
   ExcelReport,
   Fund,
+  FundAllocation,
   FundDetail,
   FundInput,
   FundList,
@@ -177,6 +180,9 @@ export function useFund(id: number) {
 
 /** Fetching NAVs is the app's one request out; mutations never refetch it (see `useApiMutation`). */
 const NAV_FETCH_KEY = 'fundNavFetch'
+const FUND_REPORTS_KEY = 'fundReports'
+/** Set by `refresh()` for the next read of the reports; module-wide because every view of them shares one query. */
+let forceReports = false
 
 /**
  * Reads the latest NAVs from Fmarket and records the ones found. It runs each time the funds
@@ -205,6 +211,54 @@ export function useFundNavFetch() {
       }
       return { unavailable: result.unavailable, error: result.error }
     },
+  })
+}
+
+/**
+ * The fund portfolio reports kept on the phone, checked against their source when the funds screen
+ * opens (at most once a day) and when `refresh()` asks. Writes skip it, like the NAV fetch. With no
+ * copy kept yet, a failed read is an error to retry; with one, that copy is shown.
+ */
+export function useFundReports(enabled: boolean) {
+  const query = useQuery({
+    queryKey: [FUND_REPORTS_KEY],
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    enabled,
+    queryFn: async () => {
+      const forced = forceReports
+      forceReports = false
+      const result = await refreshFundReports(today(), forced)
+      if (!result.cache) throw new Error(result.error ?? '')
+      return { cache: result.cache, error: result.error }
+    },
+  })
+  // refetch() runs even while the query is disabled, so a pull with nothing to show asks nothing.
+  const refresh = async () => {
+    if (!enabled) return
+    forceReports = true
+    await query.refetch()
+  }
+  return { query, refresh }
+}
+
+/**
+ * What the money in funds is invested in, from the reports kept on the phone. Its key starts with
+ * `funds`, so a new NAV or any write recomputes it with the fund values.
+ */
+export function useFundAllocation(funds: Pick<Fund, 'code'>[], cache: HoldingsCache | undefined) {
+  const codes = funds.map((fund) => fund.code)
+  const keys = new Set(codes.map(fundMatchKey))
+  return useQuery({
+    queryKey: ['funds', 'allocation', cache?.revision, codes],
+    enabled: cache !== undefined,
+    placeholderData: keepPreviousData,
+    // Only the reports of the funds held are sent; the copy keeps every fund in the source.
+    queryFn: () =>
+      api<FundAllocation>('/funds/allocation', {
+        method: 'POST',
+        body: { reports: cache!.reports.filter((report) => keys.has(fundMatchKey(report.code))) },
+      }),
   })
 }
 
@@ -238,7 +292,7 @@ function useApiMutation<TVariables, TResult = unknown>(fn: (variables: TVariable
   return useMutation({
     mutationFn: fn,
     // Fetching NAVs goes to Fmarket: a write must not send that request again.
-    onSuccess: () => queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== NAV_FETCH_KEY }),
+    onSuccess: () => queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== NAV_FETCH_KEY && query.queryKey[0] !== FUND_REPORTS_KEY }),
   })
 }
 

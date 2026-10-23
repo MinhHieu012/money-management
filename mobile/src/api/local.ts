@@ -2,7 +2,10 @@ import { createLocalApi } from '../../../core/src'
 import type { ExcelModule } from '../../../core/src'
 import { persistence } from '../lib/persistence'
 
-// The app's API (core/src) with its data kept in SQLite on this phone.
+// The app's API (core/src) with its data kept in SQLite on this phone, and the fund portfolio
+// reports kept next to it.
+
+export { holdingsStore } from '../lib/persistence'
 
 export const localApi = createLocalApi({
   persistence,

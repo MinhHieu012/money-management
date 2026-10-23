@@ -28,6 +28,7 @@ import { formatDate, today } from '../lib/date'
 import { formatMoney, formatPercent, formatSignedBalance, formatUnits, parseDecimalInput } from '../lib/money'
 import { useTheme } from '../lib/theme'
 import { DateField } from './DateField'
+import { FundAllocationCard, FundHoldings } from './FundAllocation'
 import { Sheet, useConfirm, useToast } from './overlay'
 import { Button, Card, CardTitle, Chips, DecimalInput, EmptyState, ErrorText, Field, Input, ListSkeleton, MoneyInput, QueryView, T } from './ui'
 import { NAV_DECIMALS, UNIT_DECIMALS } from '../../../core/src/lib/constants'
@@ -549,6 +550,8 @@ export function FundList({ onOpen }: { onOpen: (fund: Fund) => void }) {
                       </Card>
                     </Pressable>
                   ))}
+
+                  <FundAllocationCard funds={list} />
                 </>
               )
             }
@@ -683,6 +686,8 @@ export function FundDetail({ fundId, onGone, buy }: { fundId: number; onGone: ()
               data.trades.map((item) => <TradeRow key={item.id} trade={item} onPress={() => setTrade({ kind: item.kind, trade: item })} />)
             )}
           </Card>
+
+          <FundHoldings fundId={data.id} />
 
           <Card style={styles.list}>
             <CardTitle>{t('m.funds.navTitle')}</CardTitle>
