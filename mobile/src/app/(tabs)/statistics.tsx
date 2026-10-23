@@ -2,11 +2,12 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { useBudgets, useCategoryComparison, useCategoryStats, useSpendingPace, useSummary, useTimeseries } from '../../api/hooks'
+import { useAssetMix, useBudgets, useCategoryComparison, useCategoryStats, useSpendingHabits, useSpendingPace, useSummary, useTimeseries } from '../../api/hooks'
 import type { CategoryComparison, TransactionType } from '../../api/types'
 import { CategoryDonut, PaceLines, SeriesBars } from '../../components/charts'
 import { DateField } from '../../components/DateField'
 import { BudgetRow, CategoryStatList } from '../../components/finance'
+import { AssetsView, HabitsView } from '../../components/Insights'
 import { Button, Card, CardTitle, CategoryIcon, Chip, EmptyState, Field, QueryView, Screen, Segmented, Skeleton, T } from '../../components/ui'
 import type { DateRange, RangePreset } from '../../lib/date'
 import { diffDays, formatDate, formatMonthInline, monthOf, presetRange, RANGE_PRESETS, today } from '../../lib/date'
@@ -18,6 +19,7 @@ const MAX_DAILY_POINTS = 92
 
 type Preset = RangePreset | 'custom'
 type SeriesChoice = 'expense' | 'both'
+type Group = 'spending' | 'habits' | 'assets'
 
 /**
  * One figure of the period with how it moved against the period before. `upIsGood` says which
@@ -163,136 +165,161 @@ export default function StatisticsScreen() {
   const categories = useCategoryStats(range, type)
   const overTime = useTimeseries(range, granularity)
   const comparison = useCategoryComparison(range)
+  const habits = useSpendingHabits(range)
+  const mix = useAssetMix()
+  const [group, setGroup] = useState<Group>('spending')
+  const refresh = group === 'spending' ? [summary, categories, overTime, comparison] : group === 'habits' ? [habits] : [mix]
 
   return (
-    <Screen refresh={[summary, categories, overTime, comparison]}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityRole="radiogroup"
-        accessibilityLabel={t('statistics.rangeLabel')}
-        contentContainerStyle={styles.presets}
-        style={styles.bleed}
-      >
-        {([...RANGE_PRESETS, 'custom'] as const).map((option) => (
-          <Chip key={option} label={t(`statistics.presets.${option}`)} selected={option === preset} onPress={() => setPreset(option)} />
-        ))}
-      </ScrollView>
+    <Screen refresh={refresh}>
+      <Segmented
+        label={t('m.statistics.groupLabel')}
+        options={[
+          { value: 'spending', label: t('m.statistics.groupSpending') },
+          { value: 'habits', label: t('m.statistics.groupHabits') },
+          { value: 'assets', label: t('m.statistics.groupAssets') },
+        ]}
+        value={group}
+        onChange={setGroup}
+      />
+      {group !== 'assets' && (
+        <>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('statistics.rangeLabel')}
+            contentContainerStyle={styles.presets}
+            style={styles.bleed}
+          >
+            {([...RANGE_PRESETS, 'custom'] as const).map((option) => (
+              <Chip key={option} label={t(`statistics.presets.${option}`)} selected={option === preset} onPress={() => setPreset(option)} />
+            ))}
+          </ScrollView>
 
-      {preset === 'custom' && (
-        <View style={styles.row}>
-          <View style={styles.grow}>
-            <Field label={t('common.fromDate')}>
-              <DateField mode="date" label={t('common.fromDate')} value={custom.from} onChange={(from) => setCustom({ ...custom, from: from ?? today() })} />
-            </Field>
-          </View>
-          <View style={styles.grow}>
-            <Field label={t('common.toDate')} error={rangeError}>
-              <DateField mode="date" label={t('common.toDate')} value={custom.to} onChange={(to) => setCustom({ ...custom, to: to ?? today() })} />
-            </Field>
-          </View>
-        </View>
-      )}
-
-      <T size="sm" color="muted">
-        {t('statistics.range', { from: formatDate(range.from), to: formatDate(range.to) })}
-      </T>
-
-      <Card>
-        <QueryView query={summary} loading={<Skeleton height={48} />}>
-          {(data) => (
-            <View style={styles.kpis}>
-              <Kpi label={t('common.income')} value={`+ ${formatCompact(data.income)}`} color="income" change={data.change.income} upIsGood />
-              <Kpi label={t('common.expense')} value={`− ${formatCompact(data.expense)}`} color="expense" change={data.change.expense} upIsGood={false} />
-              <Kpi
-                label={t('statistics.difference')}
-                value={`${data.balance < 0 ? '− ' : '+ '}${formatCompact(Math.abs(data.balance))}`}
-                color="fg"
-                change={data.change.balance}
-                upIsGood
-              />
-              <Kpi
-                label={t('m.statistics.savingsRate')}
-                value={data.savingsRate === null ? '—' : formatPercent(data.savingsRate)}
-                color="fg"
-                note={
-                  data.previous.savingsRate === null
-                    ? t('m.statistics.noPrevious')
-                    : t('m.statistics.savingsPrevious', { percent: formatPercent(data.previous.savingsRate) })
-                }
-              />
+          {preset === 'custom' && (
+            <View style={styles.row}>
+              <View style={styles.grow}>
+                <Field label={t('common.fromDate')}>
+                  <DateField mode="date" label={t('common.fromDate')} value={custom.from} onChange={(from) => setCustom({ ...custom, from: from ?? today() })} />
+                </Field>
+              </View>
+              <View style={styles.grow}>
+                <Field label={t('common.toDate')} error={rangeError}>
+                  <DateField mode="date" label={t('common.toDate')} value={custom.to} onChange={(to) => setCustom({ ...custom, to: to ?? today() })} />
+                </Field>
+              </View>
             </View>
           )}
-        </QueryView>
-      </Card>
 
-      <Card>
-        <CardTitle>{type === 'EXPENSE' ? t('statistics.byCategory') : t('common.income')}</CardTitle>
-        <Segmented
-          label={t('transactions.typeLabel')}
-          options={[
-            { value: 'EXPENSE', label: t('common.expense') },
-            { value: 'INCOME', label: t('common.income') },
-          ]}
-          value={type}
-          onChange={setType}
-        />
-        <QueryView query={categories} loading={<Skeleton height={220} />}>
-          {(stats) =>
-            stats.items.length === 0 ? (
-              <EmptyState title={type === 'EXPENSE' ? t('statistics.byCategoryEmpty') : t('m.statistics.noData')} />
-            ) : (
-              <>
-                <CategoryDonut stats={stats} />
-                <CategoryStatList
-                  stats={stats}
-                  onPress={(item) => router.navigate({ pathname: '/transactions', params: { categoryId: item.category.id, type, from: range.from, to: range.to } })}
-                />
-                <T size="xs" color="muted">
-                  {t('m.statistics.categoryHint')}
-                </T>
-              </>
-            )
-          }
-        </QueryView>
-      </Card>
+          <T size="sm" color="muted">
+            {t('statistics.range', { from: formatDate(range.from), to: formatDate(range.to) })}
+          </T>
+        </>
+      )}
 
-      {preset === 'month' && <PaceCard />}
+      {group === 'habits' && <HabitsView habits={habits} />}
+      {group === 'assets' && <AssetsView mix={mix} />}
 
-      <Card>
-        <CardTitle>{t('statistics.compareTitle')}</CardTitle>
-        <QueryView query={comparison} loading={<Skeleton height={160} />}>
-          {(data) => <CategoryComparisonList comparison={data} />}
-        </QueryView>
-      </Card>
+      {group === 'spending' && (
+        <>
+          <Card>
+            <QueryView query={summary} loading={<Skeleton height={48} />}>
+              {(data) => (
+                <View style={styles.kpis}>
+                  <Kpi label={t('common.income')} value={`+ ${formatCompact(data.income)}`} color="income" change={data.change.income} upIsGood />
+                  <Kpi label={t('common.expense')} value={`− ${formatCompact(data.expense)}`} color="expense" change={data.change.expense} upIsGood={false} />
+                  <Kpi
+                    label={t('statistics.difference')}
+                    value={`${data.balance < 0 ? '− ' : '+ '}${formatCompact(Math.abs(data.balance))}`}
+                    color="fg"
+                    change={data.change.balance}
+                    upIsGood
+                  />
+                  <Kpi
+                    label={t('m.statistics.savingsRate')}
+                    value={data.savingsRate === null ? '—' : formatPercent(data.savingsRate)}
+                    color="fg"
+                    note={
+                      data.previous.savingsRate === null
+                        ? t('m.statistics.noPrevious')
+                        : t('m.statistics.savingsPrevious', { percent: formatPercent(data.previous.savingsRate) })
+                    }
+                  />
+                </View>
+              )}
+            </QueryView>
+          </Card>
 
-      <Card>
-        <CardTitle>{granularity === 'day' ? t('statistics.byDay') : t('statistics.byMonth')}</CardTitle>
-        <Segmented
-          label={t('statistics.overTimeLabel')}
-          options={[
-            { value: 'expense', label: t('m.statistics.seriesExpense') },
-            { value: 'both', label: t('m.statistics.seriesBoth') },
-          ]}
-          value={series}
-          onChange={setSeries}
-        />
-        <QueryView query={overTime} loading={<Skeleton height={220} />}>
-          {(data) => (
-            <>
-              <SeriesBars
-                points={data.points}
-                granularity={data.granularity}
-                series={series === 'both' ? ['income', 'expense'] : ['expense']}
-                label={series === 'both' ? t('statistics.incomeAndExpense') : t('statistics.overTimeLabel')}
-              />
-              <T size="xs" color="muted">
-                {t('m.statistics.tapHint')}
-              </T>
-            </>
-          )}
-        </QueryView>
-      </Card>
+          <Card>
+            <CardTitle>{type === 'EXPENSE' ? t('statistics.byCategory') : t('common.income')}</CardTitle>
+            <Segmented
+              label={t('transactions.typeLabel')}
+              options={[
+                { value: 'EXPENSE', label: t('common.expense') },
+                { value: 'INCOME', label: t('common.income') },
+              ]}
+              value={type}
+              onChange={setType}
+            />
+            <QueryView query={categories} loading={<Skeleton height={220} />}>
+              {(stats) =>
+                stats.items.length === 0 ? (
+                  <EmptyState title={type === 'EXPENSE' ? t('statistics.byCategoryEmpty') : t('m.statistics.noData')} />
+                ) : (
+                  <>
+                    <CategoryDonut stats={stats} />
+                    <CategoryStatList
+                      stats={stats}
+                      onPress={(item) => router.navigate({ pathname: '/transactions', params: { categoryId: item.category.id, type, from: range.from, to: range.to } })}
+                    />
+                    <T size="xs" color="muted">
+                      {t('m.statistics.categoryHint')}
+                    </T>
+                  </>
+                )
+              }
+            </QueryView>
+          </Card>
+
+          {preset === 'month' && <PaceCard />}
+
+          <Card>
+            <CardTitle>{t('statistics.compareTitle')}</CardTitle>
+            <QueryView query={comparison} loading={<Skeleton height={160} />}>
+              {(data) => <CategoryComparisonList comparison={data} />}
+            </QueryView>
+          </Card>
+
+          <Card>
+            <CardTitle>{granularity === 'day' ? t('statistics.byDay') : t('statistics.byMonth')}</CardTitle>
+            <Segmented
+              label={t('statistics.overTimeLabel')}
+              options={[
+                { value: 'expense', label: t('m.statistics.seriesExpense') },
+                { value: 'both', label: t('m.statistics.seriesBoth') },
+              ]}
+              value={series}
+              onChange={setSeries}
+            />
+            <QueryView query={overTime} loading={<Skeleton height={220} />}>
+              {(data) => (
+                <>
+                  <SeriesBars
+                    points={data.points}
+                    granularity={data.granularity}
+                    series={series === 'both' ? ['income', 'expense'] : ['expense']}
+                    label={series === 'both' ? t('statistics.incomeAndExpense') : t('statistics.overTimeLabel')}
+                  />
+                  <T size="xs" color="muted">
+                    {t('m.statistics.tapHint')}
+                  </T>
+                </>
+              )}
+            </QueryView>
+          </Card>
+        </>
+      )}
     </Screen>
   )
 }

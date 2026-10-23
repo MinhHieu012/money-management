@@ -10,11 +10,13 @@ import type {
   Account,
   AccountInput,
   AppNotification,
+  AssetMix,
   BankDraft,
   BudgetMonth,
   Category,
   CategoryComparison,
   CategoryStats,
+  SpendingHabits,
   ExcelExportQuery,
   ExcelImportOptions,
   ExcelReport,
@@ -119,6 +121,18 @@ export function useBalance() {
     queryKey: ['statistics', 'balance'],
     queryFn: () => api<Totals>('/statistics/balance'),
   })
+}
+
+export function useSpendingHabits(range: DateRange) {
+  return useQuery({
+    queryKey: ['statistics', 'habits', range],
+    queryFn: () => api<SpendingHabits>('/statistics/habits', { params: { ...range } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAssetMix() {
+  return useQuery({ queryKey: ['statistics', 'assets', today()], queryFn: () => api<AssetMix>('/statistics/assets', { params: { date: today() } }) })
 }
 
 /** Each category's spending next to the period before it, the largest change first. */
