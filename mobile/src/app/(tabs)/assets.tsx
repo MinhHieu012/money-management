@@ -133,7 +133,7 @@ function FundsCard() {
                 <Pressable
                   key={fund.id}
                   accessibilityRole="link"
-                  onPress={() => router.push({ pathname: '/fund', params: { id: fund.id } })}
+                  onPress={() => router.push({ pathname: '/fund', params: { fundId: fund.id } })}
                   style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
                 >
                   <View style={styles.grow}>
