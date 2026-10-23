@@ -189,7 +189,9 @@ export interface Totals {
 export interface Summary extends Totals {
   from: string
   to: string
-  previous: Totals & { from: string; to: string }
+  /** The share of the income kept, in percent (negative when spending passed it); null without income */
+  savingsRate: number | null
+  previous: Totals & { from: string; to: string; savingsRate: number | null }
   /** Percent change versus the previous period; null when that period was empty */
   change: { income: number | null; expense: number | null; balance: number | null }
 }
@@ -205,6 +207,25 @@ export interface CategoryStats {
   type: TransactionType
   total: number
   items: CategoryStatItem[]
+}
+
+export interface CategoryChange {
+  category: CategoryRef
+  current: number
+  previous: number
+  /** current − previous */
+  change: number
+  /** Percent change; null when the category had nothing in the previous period */
+  percent: number | null
+}
+
+export interface CategoryComparison {
+  from: string
+  to: string
+  type: TransactionType
+  previous: { from: string; to: string }
+  /** The largest change first, up or down */
+  items: CategoryChange[]
 }
 
 export type Granularity = 'day' | 'month'

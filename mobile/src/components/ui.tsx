@@ -1,5 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Plus } from '@/components/icons'
+import { ChevronLeft, ChevronRight } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { createElement, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -50,12 +50,10 @@ interface ScreenProps {
   children: ReactNode
   /** Queries to refetch on pull-to-refresh */
   refresh?: { refetch: () => unknown; isRefetching: boolean }[]
-  /** Leave room for the floating add button */
-  fab?: boolean
 }
 
 /** A scrolling page with the standard gutter, pull-to-refresh and room for the keyboard. */
-export function Screen({ children, refresh, fab }: ScreenProps) {
+export function Screen({ children, refresh }: ScreenProps) {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   // Only a pull shows the spinner: background refetches after a save must not.
@@ -64,7 +62,7 @@ export function Screen({ children, refresh, fab }: ScreenProps) {
   return (
     <ScrollView
       style={{ backgroundColor: c.bg }}
-      contentContainerStyle={[styles.screen, { paddingBottom: insets.bottom + (fab ? 96 : 24) }]}
+      contentContainerStyle={[styles.screen, { paddingBottom: insets.bottom + 24 }]}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       refreshControl={
@@ -180,21 +178,6 @@ export function IconButton({ label, children, disabled, style, ...props }: IconB
       ]}
     >
       {children}
-    </Pressable>
-  )
-}
-
-/** The floating add button, kept in reach of the thumb above the tab bar. */
-export function Fab({ label, onPress }: { label: string; onPress: () => void }) {
-  const { c, r } = useTheme()
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.fab, { backgroundColor: c.accent, borderColor: c.accentEdge, borderRadius: r.pill, opacity: pressed ? 0.85 : 1 }]}
-    >
-      <Plus size={28} color={c.accentFg} />
     </Pressable>
   )
 }
@@ -556,21 +539,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  fab: {
-    position: 'absolute',
-    right: 16,
-    bottom: 16,
-    width: 60,
-    height: 60,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-  },
   field: { gap: 6 },
   // 16px text: iOS zooms the screen when a focused field has smaller text.
   input: { minHeight: CONTROL_HEIGHT, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, fontSize: 16 },

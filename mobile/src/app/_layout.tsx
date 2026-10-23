@@ -73,6 +73,8 @@ function Shell() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('nav.dashboard') }} />
           <Stack.Screen name="transaction" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="notifications" options={{ title: t('notifications.title') }} />
+          <Stack.Screen name="budgets" options={{ title: t('nav.budgets') }} />
+          <Stack.Screen name="more" options={{ title: t('nav.more') }} />
           <Stack.Screen name="categories" options={{ title: t('categories.title') }} />
           <Stack.Screen name="accounts" options={{ title: t('accounts.title') }} />
           <Stack.Screen name="goals" options={{ title: t('goals.title') }} />

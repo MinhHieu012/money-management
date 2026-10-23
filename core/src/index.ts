@@ -111,6 +111,7 @@ const ROUTES: Route[] = [
   read('/statistics/summary', (c) => json(handlers.summary(c.data, c.query))),
   read('/statistics/balance', (c) => json(handlers.balance(c.data))),
   read('/statistics/categories',(c) => json(handlers.statsByCategory(c.data, c.query))),
+  read('/statistics/categories/compare', (c) => json(handlers.compareCategories(c.data, c.query))),
   read('/statistics/timeseries', (c) => json(handlers.timeseries(c.data, c.query))),
   read('/statistics/pace', (c) => json(handlers.spendingPace(c.data, c.query))),
 

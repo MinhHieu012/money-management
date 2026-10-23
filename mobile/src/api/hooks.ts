@@ -13,6 +13,7 @@ import type {
   BankDraft,
   BudgetMonth,
   Category,
+  CategoryComparison,
   CategoryStats,
   ExcelExportQuery,
   ExcelImportOptions,
@@ -117,6 +118,15 @@ export function useBalance() {
   return useQuery({
     queryKey: ['statistics', 'balance'],
     queryFn: () => api<Totals>('/statistics/balance'),
+  })
+}
+
+/** Each category's spending next to the period before it, the largest change first. */
+export function useCategoryComparison(range: DateRange) {
+  return useQuery({
+    queryKey: ['statistics', 'categories', 'compare', range],
+    queryFn: () => api<CategoryComparison>('/statistics/categories/compare', { params: { ...range } }),
+    placeholderData: keepPreviousData,
   })
 }
 

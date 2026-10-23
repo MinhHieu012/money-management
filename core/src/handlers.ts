@@ -388,6 +388,11 @@ function changePercent(current: number, previous: number): number | null {
   return Math.round(((current - previous) * 1000) / Math.abs(previous)) / 10
 }
 
+/** The share of the income kept (the balance), in percent; null without income. */
+function savingsRate({ income, balance }: { income: number; balance: number }): number | null {
+  return income > 0 ? percentOf(balance, income) : null
+}
+
 /** Income, expense and balance of a period, compared with the period before it. */
 export function summary(data: Data, query: unknown) {
   const { from, to } = parse(query, rangeFields)
@@ -399,7 +404,8 @@ export function summary(data: Data, query: unknown) {
     from,
     to,
     ...current,
-    previous: { ...previousRange, ...previous },
+    savingsRate: savingsRate(current),
+    previous: { ...previousRange, ...previous, savingsRate: savingsRate(previous) },
     change: {
       income: changePercent(current.income, previous.income),
       expense: changePercent(current.expense, previous.expense),
@@ -442,6 +448,32 @@ export function statsByCategory(data: Data, query: unknown) {
     type,
     total,
     items: amounts.sort((a, b) => b.amount - a.amount).map((row) => ({ ...row, percent: percentOf(row.amount, total) })),
+  }
+}
+
+/**
+ * Each category's amount in a period next to the period before it (as `summary` counts it),
+ * with the change, the largest change first either way. A category in only one of the two
+ * periods is listed with 0 for the other.
+ */
+export function compareCategories(data: Data, query: unknown) {
+  const current = statsByCategory(data, query)
+  const previousRange = previousPeriod(current.from, current.to)
+  const previous = statsByCategory(data, { ...previousRange, type: current.type })
+  const before = new Map(previous.items.map((item) => [item.category.id, item.amount]))
+  const now = new Set(current.items.map((item) => item.category.id))
+  const rows = [
+    ...current.items.map((item) => ({ category: item.category, current: item.amount, previous: before.get(item.category.id) ?? 0 })),
+    ...previous.items.filter((item) => !now.has(item.category.id)).map((item) => ({ category: item.category, current: 0, previous: item.amount })),
+  ]
+  return {
+    from: current.from,
+    to: current.to,
+    type: current.type,
+    previous: previousRange,
+    items: rows
+      .map((row) => ({ ...row, change: row.current - row.previous, percent: changePercent(row.current, row.previous) }))
+      .sort((a, b) => Math.abs(b.change) - Math.abs(a.change)),
   }
 }
 

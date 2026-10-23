@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { Search, SlidersHorizontal } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,7 +9,7 @@ import type { Transaction, TransactionFilter, TransactionSort, TransactionType }
 import { DateField } from '../../components/DateField'
 import { TransactionRow } from '../../components/finance'
 import { Sheet, useToast } from '../../components/overlay'
-import { Button, Chips, EmptyState, ErrorState, Fab, Field, Input, ListSkeleton, Segmented, SignedAmount, T } from '../../components/ui'
+import { Button, Chips, EmptyState, ErrorState, Field, Input, ListSkeleton, Segmented, SignedAmount, T } from '../../components/ui'
 import { formatDate, formatDayHeading } from '../../lib/date'
 import { categoryText } from '../../lib/categoryIcons'
 import { formatMoney, formatSigned, formatSignedBalance } from '../../lib/money'
@@ -158,6 +158,15 @@ export default function TransactionsScreen() {
   const [search, setSearch] = useState('')
   const q = useDebounced(search.trim(), 300)
   const [filter, setFilter] = useState<Filter>({ sort: DEFAULT_SORT })
+  // Statistics opens this tab on one category and range; each new ask replaces the filters.
+  // ponytail: the same ask twice in a row is not applied again; add a nonce param if that matters.
+  const params = useLocalSearchParams<{ categoryId?: string; type?: TransactionType; from?: string; to?: string }>()
+  const asked = params.categoryId ? [params.categoryId, params.type, params.from, params.to].join('|') : ''
+  const [seen, setSeen] = useState('')
+  if (asked !== seen) {
+    setSeen(asked)
+    if (asked) setFilter({ sort: DEFAULT_SORT, categoryId: Number(params.categoryId), type: params.type, from: params.from, to: params.to })
+  }
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [detail, setDetail] = useState<Transaction | null>(null)
   const [pulled, setPulled] = useState(false)
@@ -333,7 +342,6 @@ export default function TransactionsScreen() {
           ) : null
         }
       />
-      <Fab label={t('common.addTransaction')} onPress={() => router.push('/transaction')} />
 
       <FilterSheet
         open={filtersOpen}
@@ -391,7 +399,7 @@ export default function TransactionsScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   grow: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 112 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24 },
   header: { gap: 8, marginBottom: 4 },
   row: { flexDirection: 'row', gap: 12 },
   search: { paddingLeft: 40 },

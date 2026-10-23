@@ -315,12 +315,13 @@ function TransferHistory({ accounts, onEdit }: { accounts: Account[]; onEdit: (t
 }
 
 /** Every account with what it holds, the forms that change them, and the transfers between them. */
-export function AccountsView() {
+export function AccountsView({ startTransfer }: { startTransfer?: boolean }) {
   const { t } = useTranslation()
   const { c } = useTheme()
   const accounts = useAccounts()
   const [form, setForm] = useState<{ account?: Account } | null>(null)
-  const [transferForm, setTransferForm] = useState<{ transfer?: Transfer } | null>(null)
+  // The dashboard's transfer shortcut opens the form straight away.
+  const [transferForm, setTransferForm] = useState<{ transfer?: Transfer } | null>(startTransfer ? {} : null)
   const list = accounts.data ?? []
 
   return (
@@ -372,7 +373,7 @@ export function AccountsView() {
         {form && <AccountForm key={form.account?.id ?? 'new'} account={form.account} accounts={list} onDone={() => setForm(null)} />}
       </Sheet>
       <Sheet open={transferForm !== null} onClose={() => setTransferForm(null)} title={transferForm?.transfer ? t('accounts.transferEditTitle') : t('accounts.transfer')}>
-        {transferForm && (
+        {transferForm && list.length > 1 && (
           <TransferForm key={transferForm.transfer?.id ?? 'new'} accounts={list} transfer={transferForm.transfer} onDone={() => setTransferForm(null)} />
         )}
       </Sheet>
