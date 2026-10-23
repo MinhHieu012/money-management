@@ -21,6 +21,8 @@ interface SeriesBarsProps {
   series: readonly Series[]
   /** What the chart shows, for screen readers */
   label: string
+  /** The API's average per period, drawn as a dashed line across the bars */
+  average?: number
 }
 
 /**
@@ -28,7 +30,7 @@ interface SeriesBarsProps {
  * written out above the chart. Only the first, middle and last periods are labelled on the
  * axis, so labels can never overlap however many bars there are.
  */
-export function SeriesBars({ points, granularity, series, label }: SeriesBarsProps) {
+export function SeriesBars({ points, granularity, series, label, average }: SeriesBarsProps) {
   const { t } = useTranslation()
   const { c, r } = useTheme()
   const [picked, setPicked] = useState<string | null>(null)
@@ -83,6 +85,9 @@ export function SeriesBars({ points, granularity, series, label }: SeriesBarsPro
         <T size="xs" color="muted" tabular style={styles.maxLabel}>
           {formatCompact(max)}
         </T>
+        {average !== undefined && average > 0 && (
+          <View pointerEvents="none" style={[styles.average, { bottom: (average / max) * CHART_HEIGHT, borderColor: c.fg }]} />
+        )}
         {points.map((point) => {
           const active = point.period === selected.period
           return (
@@ -271,6 +276,7 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 2, marginTop: 2 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 10, height: 10 },
+  average: { position: 'absolute', left: 0, right: 0, borderTopWidth: 1, borderStyle: 'dashed', opacity: 0.6 },
   plot: { height: CHART_HEIGHT + 20, flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1, paddingTop: 20 },
   maxLabel: { position: 'absolute', top: 0, left: 0 },
   lines: { height: CHART_HEIGHT + 20, justifyContent: 'flex-end', borderBottomWidth: 1, paddingTop: 20 },

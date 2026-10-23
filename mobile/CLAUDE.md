@@ -90,6 +90,7 @@ Before calling a change done: `npm run typecheck && npm run lint && npm test`, a
 - `components/Goals.test.tsx`: savings goals on the real `core/`: creating a goal, a refused name, contributions moving the progress, deleting.
 - `components/BankDrafts.test.tsx`: the bank notification drafts on the real `core/`, with the phone's inbox replaced: what is selected by default, assigning a category, a refused save, the rows leaving the inbox after a save, discarding.
 - `components/PayQr.test.tsx`: the QR payment flow on the real `core/`, with the camera, `Linking` and `AppState` replaced: what a code fills in, saving only after the confirmation, a refused or unreadable code, entering by hand, the content sent to the bank, a refused save retried without paying again.
+- `components/Insights.test.tsx`: the Habits and Assets groups of Statistics on the real `core/`: the daily average and busiest day, no expenses, the assets without accounts.
 - `jest.setup.ts` replaces the native modules Jest cannot load.
 - Jest runs with `forceExit`: something in the Expo test environment keeps the process alive after the last test.
 - There is no on-device E2E suite yet. Flows were checked by hand in the browser build (`npm start`, then `w`).

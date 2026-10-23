@@ -2,7 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import type { Href } from 'expo-router'
 import { router } from 'expo-router'
 import type { LucideIcon } from 'lucide-react-native'
-import { ArrowLeftRight, Circle, CircleCheck, Landmark, ScanQrCode, Target, TrendingDown, TrendingUp, Wallet, X } from '@/components/icons'
+import { ArrowLeftRight, BellRing, Circle, CircleCheck, Landmark, ScanQrCode, Target, TrendingDown, TrendingUp, Wallet, X } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,11 +10,13 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { errorMessage } from '../../api/client'
 import {
   useAccounts,
+  useAssetMix,
   useBalance,
   useBudgets,
   useCategoryStats,
   useGoals,
   useNotifications,
+  useReminders,
   useSettings,
   useSpendingPace,
   useSummary,
@@ -41,7 +43,7 @@ import {
   T,
 } from '../../components/ui'
 import { formatMonth, formatMonthInline, monthOf, monthRange, today } from '../../lib/date'
-import { BANK_NOTIFICATIONS_SUPPORTED } from '../../lib/bankNotifications'
+import { accessEnabled, BANK_NOTIFICATIONS_SUPPORTED } from '../../lib/bankNotifications'
 import { formatMoney, formatPercent, formatSignedBalance } from '../../lib/money'
 import { getPref, setPref } from '../../lib/storage'
 import { useTheme } from '../../lib/theme'
@@ -249,6 +251,84 @@ function SetupGuide({ transactionCount }: { transactionCount: number | undefined
   )
 }
 
+/** The money in funds, what it gained and a way to them; nothing until there is a fund. */
+function InvestmentCard() {
+  const { t } = useTranslation()
+  const mix = useAssetMix()
+  const funds = mix.data?.funds
+  if (!funds) return null
+  const gain = `${formatSignedBalance(funds.unrealized)}${funds.percent === null ? '' : ` (${formatPercent(funds.percent, 2)})`}`
+  return (
+    <Card accessible accessibilityLabel={`${t('m.dashboard.investTitle')}: ${formatMoney(funds.value)}, ${t('m.funds.unrealized')} ${gain}`}>
+      <CardTitle action={<LinkText onPress={() => router.push('/funds')}>{t('m.assets.fundsLink')}</LinkText>}>{t('m.dashboard.investTitle')}</CardTitle>
+      <T size="2xl" weight="700" tabular adjustsFontSizeToFit numberOfLines={1}>
+        {formatMoney(funds.value)}
+      </T>
+      <T size="sm" tabular color={funds.unrealized < 0 ? 'expense' : 'income'}>
+        {t('m.funds.unrealizedLine', { amount: gain })}
+      </T>
+    </Card>
+  )
+}
+
+/**
+ * The parts of the app not used yet, each a tap away, so nothing is found only by reading the
+ * menu. Gone once dismissed or once everything has been tried.
+ */
+function Discover() {
+  const { t } = useTranslation()
+  const { c, r } = useTheme()
+  const accounts = useAccounts()
+  const goals = useGoals()
+  const mix = useAssetMix()
+  const reminders = useReminders()
+  const [hidden, setHidden] = useState(getPref('discoverHidden') === '1')
+  if (hidden || !accounts.data || !goals.data || !mix.data || !reminders.data) return null
+  const items: { key: string; label: string; Icon: LucideIcon; href: Href }[] = [
+    ...(accounts.data.length === 0 ? [{ key: 'accounts', label: t('m.dashboard.discoverAccounts'), Icon: Wallet, href: '/accounts' as const }] : []),
+    ...(goals.data.length === 0 ? [{ key: 'goals', label: t('m.dashboard.discoverGoals'), Icon: Target, href: '/goals' as const }] : []),
+    ...(mix.data.funds === null ? [{ key: 'funds', label: t('m.dashboard.discoverFunds'), Icon: TrendingUp, href: '/funds' as const }] : []),
+    // The daily reminder is there from the first start; a recurring payment is what is new.
+    ...(!reminders.data.some((reminder) => reminder.type !== 'DAILY') ? [{ key: 'reminders', label: t('m.dashboard.discoverReminders'), Icon: BellRing, href: '/reminders' as const }] : []),
+    ...(BANK_NOTIFICATIONS_SUPPORTED && !accessEnabled()
+      ? [{ key: 'bank', label: t('m.dashboard.discoverBank'), Icon: Landmark, href: '/bank-notifications' as const }]
+      : []),
+  ]
+  if (items.length === 0) return null
+  const hide = () => {
+    setHidden(true)
+    setPref('discoverHidden', '1')
+  }
+  return (
+    <Card>
+      <CardTitle
+        action={
+          <IconButton label={t('m.dashboard.discoverHide')} onPress={hide}>
+            <X size={20} color={c.muted} />
+          </IconButton>
+        }
+      >
+        {t('m.dashboard.discoverTitle')}
+      </CardTitle>
+      <View>
+        {items.map(({ key, label, Icon, href }, index) => (
+          <Pressable
+            key={key}
+            accessibilityRole="link"
+            onPress={() => router.push(href)}
+            style={({ pressed }) => [styles.discover, index > 0 && { borderTopWidth: 1, borderTopColor: c.line }, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <View style={[styles.discoverIcon, { backgroundColor: c.surface2, borderRadius: r.pill }]}>
+              <Icon size={20} color={c.fg} />
+            </View>
+            <T style={styles.grow}>{label}</T>
+          </Pressable>
+        ))}
+      </View>
+    </Card>
+  )
+}
+
 /** The shortcuts to what is otherwise a few taps away; bank notifications exist on Android only. */
 function QuickActions() {
   const { t } = useTranslation()
@@ -402,9 +482,13 @@ export default function DashboardScreen() {
         )}
       </QueryView>
 
+      <InvestmentCard />
+
       <Attention />
 
       <BudgetCard month={month} budgets={budgets} pace={pace} />
+
+      <Discover />
 
       <Card>
         <CardTitle action={<LinkText onPress={() => router.push('/transactions')}>{t('dashboard.recentViewAll')}</LinkText>}>
@@ -456,6 +540,8 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   start: { alignSelf: 'flex-start' },
   hero: { gap: 4 },
+  discover: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  discoverIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   attention: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12 },
   attentionAction: { alignSelf: 'flex-start', marginTop: 8 },
   dot: { width: 10, height: 10, marginTop: 7 },

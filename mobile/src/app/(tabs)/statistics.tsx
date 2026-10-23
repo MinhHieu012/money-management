@@ -69,6 +69,9 @@ function PaceCard() {
           data.overall ? (
             <>
               <BudgetRow budget={data.overall} onPress={() => router.push('/budgets')} />
+              {data.overall.pace && (
+                <T>{t('m.statistics.paceLine', { percent: formatPercent(data.overall.percent), expected: formatPercent(data.overall.pace.expectedPercent) })}</T>
+              )}
               <QueryView query={pace} loading={<Skeleton height={200} />}>
                 {(points) => <PaceLines pace={points} label={t('dashboard.paceLabel', { month: formatMonthInline(month) })} />}
               </QueryView>
@@ -268,6 +271,7 @@ export default function StatisticsScreen() {
                   <EmptyState title={type === 'EXPENSE' ? t('statistics.byCategoryEmpty') : t('m.statistics.noData')} />
                 ) : (
                   <>
+                    <T>{t('m.statistics.topCategory', { name: stats.items[0].category.name, percent: formatPercent(stats.items[0].percent) })}</T>
                     <CategoryDonut stats={stats} />
                     <CategoryStatList
                       stats={stats}
@@ -305,11 +309,15 @@ export default function StatisticsScreen() {
             <QueryView query={overTime} loading={<Skeleton height={220} />}>
               {(data) => (
                 <>
+                  <T>
+                    {t(data.granularity === 'day' ? 'm.statistics.averageDay' : 'm.statistics.averageMonth', { amount: formatMoney(data.average.expense) })}
+                  </T>
                   <SeriesBars
                     points={data.points}
                     granularity={data.granularity}
                     series={series === 'both' ? ['income', 'expense'] : ['expense']}
                     label={series === 'both' ? t('statistics.incomeAndExpense') : t('statistics.overTimeLabel')}
+                    average={data.average.expense}
                   />
                   <T size="xs" color="muted">
                     {t('m.statistics.tapHint')}
