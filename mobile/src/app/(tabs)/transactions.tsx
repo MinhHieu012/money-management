@@ -9,7 +9,7 @@ import type { Transaction, TransactionFilter, TransactionSort, TransactionType }
 import { DateField } from '../../components/DateField'
 import { TransactionRow } from '../../components/finance'
 import { Sheet, useToast } from '../../components/overlay'
-import { Button, Chips, EmptyState, ErrorState, Fab, Field, Input, ListSkeleton, Segmented, SignedAmount, T } from '../../components/ui'
+import { Button, Chips, EmptyState, ErrorState, Field, Input, ListSkeleton, Segmented, SignedAmount, T } from '../../components/ui'
 import { formatDate, formatDayHeading } from '../../lib/date'
 import { categoryText } from '../../lib/categoryIcons'
 import { formatMoney, formatSigned, formatSignedBalance } from '../../lib/money'
@@ -333,7 +333,6 @@ export default function TransactionsScreen() {
           ) : null
         }
       />
-      <Fab label={t('common.addTransaction')} onPress={() => router.push('/transaction')} />
 
       <FilterSheet
         open={filtersOpen}
@@ -391,7 +390,7 @@ export default function TransactionsScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   grow: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 112 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24 },
   header: { gap: 8, marginBottom: 4 },
   row: { flexDirection: 'row', gap: 12 },
   search: { paddingLeft: 40 },

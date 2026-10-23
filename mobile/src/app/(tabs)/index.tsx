@@ -1,14 +1,16 @@
+import type { UseQueryResult } from '@tanstack/react-query'
+import type { Href } from 'expo-router'
 import { router } from 'expo-router'
-import { Circle, CircleCheck, TrendingDown, TrendingUp, X } from '@/components/icons'
+import type { LucideIcon } from 'lucide-react-native'
+import { ArrowLeftRight, Circle, CircleCheck, Landmark, ScanQrCode, Target, TrendingDown, TrendingUp, Wallet, X } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { errorMessage } from '../../api/client'
 import {
   useAccounts,
   useBalance,
-  useFunds,
   useBudgets,
   useCategoryStats,
   useGoals,
@@ -19,18 +21,15 @@ import {
   useTransactions,
   useUpdateSettings,
 } from '../../api/hooks'
-import { balanceText } from '../../components/Accounts'
-import { FundAssets } from '../../components/Funds'
-import { CategoryDonut, PaceLines } from '../../components/charts'
+import type { BudgetMonth, SpendingPace } from '../../api/types'
+import { PaceLines } from '../../components/charts'
 import { BudgetRow, CategoryStatList, NotificationAction, TransactionRow } from '../../components/finance'
-import { GoalProgress } from '../../components/Goals'
 import { useToast } from '../../components/overlay'
 import {
   Button,
   Card,
   CardTitle,
   EmptyState,
-  Fab,
   IconButton,
   LinkText,
   ListSkeleton,
@@ -42,7 +41,8 @@ import {
   T,
 } from '../../components/ui'
 import { formatMonth, formatMonthInline, monthOf, monthRange, today } from '../../lib/date'
-import { formatCompact, formatMoney, formatPercent, formatSignedBalance } from '../../lib/money'
+import { BANK_NOTIFICATIONS_SUPPORTED } from '../../lib/bankNotifications'
+import { formatMoney, formatPercent, formatSignedBalance } from '../../lib/money'
 import { getPref, setPref } from '../../lib/storage'
 import { useTheme } from '../../lib/theme'
 
@@ -83,13 +83,11 @@ interface SummaryCardProps extends ChangeProps {
   label: string
   amount: number
   sign: string
-  /** Full width */
-  wide?: boolean
 }
 
-function SummaryCard({ label, amount, sign, value, upIsGood, wide }: SummaryCardProps) {
+function SummaryCard({ label, amount, sign, value, upIsGood }: SummaryCardProps) {
   return (
-    <Card style={[styles.summaryCard, !wide && styles.half]} accessible accessibilityLabel={`${label}: ${sign}${formatMoney(amount)}`}>
+    <Card style={[styles.summaryCard, styles.half]} accessible accessibilityLabel={`${label}: ${sign}${formatMoney(amount)}`}>
       <T size="sm" color="muted">
         {label}
       </T>
@@ -111,7 +109,8 @@ function Attention() {
   const notifications = useNotifications()
   const goals = useGoals()
   // The daily reminder to record spending is not a problem to deal with; it stays in the bell.
-  const due = notifications.data?.filter((n) => n.type !== 'DAILY_REMINDER') ?? []
+  // Budget alerts are in the budget card, next to the budgets they are about.
+  const due = notifications.data?.filter((n) => n.type !== 'DAILY_REMINDER' && n.type !== 'BUDGET_ALERT') ?? []
   const overdue = goals.data?.filter((goal) => goal.status === 'overdue') ?? []
   if (due.length === 0 && overdue.length === 0) return null
 
@@ -250,30 +249,91 @@ function SetupGuide({ transactionCount }: { transactionCount: number | undefined
   )
 }
 
-/** Savings goals and how far each has come, so they are not only behind "more". */
-function GoalsCard() {
+/** The shortcuts to what is otherwise a few taps away; bank notifications exist on Android only. */
+function QuickActions() {
   const { t } = useTranslation()
-  const goals = useGoals()
+  const { c, r } = useTheme()
+  const items: { label: string; Icon: LucideIcon; href: Href }[] = [
+    { label: t('m.dashboard.actionQr'), Icon: ScanQrCode, href: '/pay-qr' },
+    { label: t('m.dashboard.actionTransfer'), Icon: ArrowLeftRight, href: { pathname: '/accounts', params: { transfer: '1' } } },
+    { label: t('m.dashboard.actionGoal'), Icon: Target, href: '/goals' },
+    BANK_NOTIFICATIONS_SUPPORTED
+      ? { label: t('m.dashboard.actionBank'), Icon: Landmark, href: '/bank-notifications' }
+      : { label: t('nav.budgets'), Icon: Wallet, href: '/budgets' },
+  ]
+  return (
+    <View style={styles.actions}>
+      {items.map(({ label, Icon, href }) => (
+        <Pressable
+          key={label}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          onPress={() => router.push(href)}
+          style={({ pressed }) => [styles.action, { opacity: pressed ? 0.6 : 1 }]}
+        >
+          <View style={[styles.actionIcon, { backgroundColor: c.surface, borderColor: c.cardLine, borderRadius: r.pill }]}>
+            <Icon size={22} color={c.fg} />
+          </View>
+          <T size="xs" weight="500" numberOfLines={2} style={styles.actionLabel}>
+            {label}
+          </T>
+        </Pressable>
+      ))}
+    </View>
+  )
+}
+
+/**
+ * The month against its budget: the overall budget with the pace chart under it, then only the
+ * category budgets that need a look. Every figure and status is the API's.
+ */
+function BudgetCard({ month, budgets, pace }: { month: string; budgets: UseQueryResult<BudgetMonth>; pace: UseQueryResult<SpendingPace> }) {
+  const { t } = useTranslation()
+  const manage = () => router.push('/budgets')
   return (
     <Card>
-      <CardTitle action={<LinkText onPress={() => router.push('/goals')}>{t('dashboard.viewGoal')}</LinkText>}>{t('goals.title')}</CardTitle>
-      <QueryView query={goals} loading={<ListSkeleton rows={2} />}>
-        {(data) =>
-          data.length === 0 ? (
-            <EmptyState title={t('goals.emptyTitle')} action={<LinkText onPress={() => router.push('/goals')}>{t('goals.add')}</LinkText>} />
-          ) : (
-            <View style={styles.goals}>
-              {data.slice(0, 3).map((goal) => (
-                <View key={goal.id} style={styles.goal}>
-                  <T weight="600" numberOfLines={1}>
-                    {goal.name}
+      <CardTitle action={<LinkText onPress={manage}>{t('dashboard.budgetsManage')}</LinkText>}>{t('dashboard.budgetsTitle', { month: formatMonthInline(month) })}</CardTitle>
+      <QueryView query={budgets} loading={<ListSkeleton />}>
+        {(data) => {
+          if (!data.overall && data.categories.length === 0) {
+            return (
+              <EmptyState
+                title={t('dashboard.budgetsEmptyTitle')}
+                description={t('dashboard.budgetsEmptyDescription')}
+                action={<LinkText onPress={manage}>{t('dashboard.budgetsEmptyAction')}</LinkText>}
+              />
+            )
+          }
+          const flagged = data.categories.filter((budget) => budget.status !== 'ok')
+          const fine = data.categories.length - flagged.length
+          return (
+            <View style={styles.budgetBody}>
+              {data.overall ? (
+                <>
+                  <BudgetRow budget={data.overall} onPress={manage} />
+                  <QueryView query={pace} loading={<Skeleton height={200} />}>
+                    {(points) => <PaceLines pace={points} label={t('dashboard.paceLabel', { month: formatMonthInline(month) })} />}
+                  </QueryView>
+                  <T size="xs" color="muted">
+                    {t('m.dashboard.budgetSetAside')}
                   </T>
-                  <GoalProgress goal={goal} />
-                </View>
+                </>
+              ) : (
+                <T size="sm" color="muted">
+                  {t('dashboard.paceNoBudget')}
+                </T>
+              )}
+              {flagged.map((budget) => (
+                <BudgetRow key={budget.id} budget={budget} onPress={manage} />
               ))}
+              {fine > 0 && (
+                <View style={styles.start}>
+                  <LinkText onPress={manage}>{t('m.dashboard.budgetsFine', { count: fine })}</LinkText>
+                </View>
+              )}
             </View>
           )
-        }
+        }}
       </QueryView>
     </Card>
   )
@@ -283,197 +343,116 @@ export default function DashboardScreen() {
   const { t } = useTranslation()
   const [month, setMonth] = useState(monthOf(today()))
   const range = monthRange(month)
-  const addTransaction = () => router.push('/transaction')
 
   const total = useBalance()
-  const accounts = useAccounts()
   const summary = useSummary(range)
   const categories = useCategoryStats(range)
   const pace = useSpendingPace(month)
   const recent = useTransactions({ pageSize: 5 })
   const budgets = useBudgets(month)
-  const funds = useFunds()
 
   return (
-    <View style={styles.fill}>
-      <Screen fab refresh={[total, accounts, summary, categories, pace, recent, budgets, funds]}>
-        <MonthSwitcher month={month} onChange={setMonth} />
+    <Screen refresh={[total, summary, categories, pace, recent, budgets]}>
+      <MonthSwitcher month={month} onChange={setMonth} />
 
-        <SetupGuide transactionCount={recent.data?.meta.total} />
+      <SetupGuide transactionCount={recent.data?.meta.total} />
 
-        {/* One headline: the money there is now, with the month in a line under it. */}
-        <QueryView query={total} loading={<Skeleton height={112} />}>
-          {(data) => {
-            const amount = `${data.balance < 0 ? '− ' : ''}${formatMoney(Math.abs(data.balance))}`
-            const line =
-              summary.data &&
-              t('dashboard.heroMonth', {
-                month: formatMonth(month),
-                difference: formatSignedBalance(summary.data.balance),
-                income: formatCompact(summary.data.income),
-                expense: formatCompact(summary.data.expense),
-              })
-            return (
-              <Card style={styles.hero} accessible accessibilityLabel={`${t('dashboard.totalBalance')}: ${amount}${line ? `. ${line}` : ''}`}>
-                <T size="sm" color="muted">
-                  {t('dashboard.totalBalance')}
-                </T>
-                <T tabular weight="700" size="3xl" adjustsFontSizeToFit numberOfLines={1}>
-                  {amount}
-                </T>
-                {line && (
+      {/* One headline: the money there is now, and how the month changed it. */}
+      <QueryView query={total} loading={<Skeleton height={112} />}>
+        {(data) => {
+          const amount = `${data.balance < 0 ? '− ' : ''}${formatMoney(Math.abs(data.balance))}`
+          const line = summary.data && t('m.dashboard.heroDifference', { month: formatMonth(month), difference: formatSignedBalance(summary.data.balance) })
+          return (
+            <Card style={styles.hero} accessible accessibilityLabel={`${t('dashboard.totalBalance')}: ${amount}${line ? `. ${line}` : ''}`}>
+              <T size="sm" color="muted">
+                {t('dashboard.totalBalance')}
+              </T>
+              <T tabular weight="700" size="3xl" adjustsFontSizeToFit numberOfLines={1}>
+                {amount}
+              </T>
+              {line && summary.data && (
+                <>
                   <T size="sm" color="muted" tabular>
                     {line}
                   </T>
-                )}
-              </Card>
-            )
-          }}
-        </QueryView>
-
-        <FundAssets />
-
-        <Attention />
-
-        {/* What each account holds, once there are accounts. */}
-        {accounts.data && accounts.data.length > 0 && (
-          <Card>
-            <CardTitle action={<LinkText onPress={() => router.push('/accounts')}>{t('dashboard.accountsLink')}</LinkText>}>{t('dashboard.accountsTitle')}</CardTitle>
-            {accounts.data.map((account) => (
-              <View key={account.id} style={styles.accountRow}>
-                <T size="sm" numberOfLines={1} style={styles.accountName}>
-                  {account.name}
-                </T>
-                <T tabular weight="500">
-                  {balanceText(account.balance)}
-                </T>
-              </View>
-            ))}
-          </Card>
-        )}
-
-        {/* The month's difference across the full width, then income and spending side by side. */}
-        <QueryView
-          query={summary}
-          loading={
-            <View style={styles.summary}>
-              <Skeleton height={104} style={styles.full} />
-              <Skeleton height={104} style={styles.half} />
-              <Skeleton height={104} style={styles.half} />
-            </View>
-          }
-        >
-          {(data) => (
-            <View style={styles.summary}>
-              <SummaryCard
-                wide
-                label={t('dashboard.balance')}
-                sign={data.balance < 0 ? '− ' : ''}
-                amount={Math.abs(data.balance)}
-                value={data.change.balance}
-                upIsGood
-              />
-              <SummaryCard label={t('common.income')} sign="+ " amount={data.income} value={data.change.income} upIsGood />
-              <SummaryCard label={t('common.expense')} sign="− " amount={data.expense} value={data.change.expense} upIsGood={false} />
-            </View>
-          )}
-        </QueryView>
-
-        {/* What needs attention (budgets, latest activity) comes before the charts. */}
-        <Card>
-          <CardTitle action={<LinkText onPress={() => router.push('/budgets')}>{t('dashboard.budgetsManage')}</LinkText>}>
-            {t('dashboard.budgetsTitle', { month: formatMonthInline(month) })}
-          </CardTitle>
-          <QueryView query={budgets} loading={<ListSkeleton />}>
-            {(data) => {
-              const all = [...(data.overall ? [data.overall] : []), ...data.categories]
-              return all.length === 0 ? (
-                <EmptyState
-                  title={t('dashboard.budgetsEmptyTitle')}
-                  description={t('dashboard.budgetsEmptyDescription')}
-                  action={<LinkText onPress={() => router.push('/budgets')}>{t('dashboard.budgetsEmptyAction')}</LinkText>}
-                />
-              ) : (
-                <View>
-                  {all.map((budget) => (
-                    <BudgetRow key={budget.id} budget={budget} />
-                  ))}
-                </View>
-              )
-            }}
-          </QueryView>
-        </Card>
-
-        <Card>
-          <CardTitle>{t('dashboard.paceTitle', { month: formatMonthInline(month) })}</CardTitle>
-          <QueryView query={pace} loading={<Skeleton height={200} />}>
-            {(data) => (
-              <>
-                <PaceLines pace={data} label={t('dashboard.paceLabel', { month: formatMonthInline(month) })} />
-                {data.budget === null && (
-                  <T size="sm" color="muted">
-                    {t('dashboard.paceNoBudget')}
-                  </T>
-                )}
-              </>
-            )}
-          </QueryView>
-        </Card>
-
-        <Card>
-          <CardTitle action={<LinkText onPress={() => router.push('/transactions')}>{t('dashboard.recentViewAll')}</LinkText>}>
-            {t('dashboard.recentTitle')}
-          </CardTitle>
-          <QueryView query={recent} loading={<ListSkeleton />}>
-            {(page) =>
-              page.data.length === 0 ? (
-                <EmptyState title={t('dashboard.recentEmptyTitle')} description={t('dashboard.recentEmptyDescription')} />
-              ) : (
-                <View>
-                  {page.data.map((transaction) => (
-                    <TransactionRow
-                      key={transaction.id}
-                      transaction={transaction}
-                      showDate
-                      onPress={() => router.push({ pathname: '/transaction', params: { id: transaction.id } })}
-                    />
-                  ))}
-                </View>
-              )
-            }
-          </QueryView>
-        </Card>
-
-        <GoalsCard />
-
-        <Card>
-          <CardTitle>{t('statistics.byCategory')}</CardTitle>
-          <QueryView query={categories} loading={<Skeleton height={200} />}>
-            {(stats) =>
-              stats.items.length === 0 ? (
-                <EmptyState
-                  title={t('dashboard.categoriesEmptyTitle')}
-                  description={t('dashboard.categoriesEmptyDescription', { month: formatMonthInline(month) })}
-                />
-              ) : (
-                <>
-                  <CategoryDonut stats={stats} />
-                  <CategoryStatList stats={stats} limit={5} />
+                  <Change value={summary.data.change.balance} upIsGood />
                 </>
-              )
-            }
-          </QueryView>
-        </Card>
-      </Screen>
-      <Fab label={t('common.addTransaction')} onPress={addTransaction} />
-    </View>
+              )}
+            </Card>
+          )
+        }}
+      </QueryView>
+
+      <QuickActions />
+
+      <QueryView
+        query={summary}
+        loading={
+          <View style={styles.summary}>
+            <Skeleton height={104} style={styles.half} />
+            <Skeleton height={104} style={styles.half} />
+          </View>
+        }
+      >
+        {(data) => (
+          <View style={styles.summary}>
+            <SummaryCard label={t('common.income')} sign="+ " amount={data.income} value={data.change.income} upIsGood />
+            <SummaryCard label={t('common.expense')} sign="− " amount={data.expense} value={data.change.expense} upIsGood={false} />
+          </View>
+        )}
+      </QueryView>
+
+      <Attention />
+
+      <BudgetCard month={month} budgets={budgets} pace={pace} />
+
+      <Card>
+        <CardTitle action={<LinkText onPress={() => router.push('/transactions')}>{t('dashboard.recentViewAll')}</LinkText>}>
+          {t('dashboard.recentTitle')}
+        </CardTitle>
+        <QueryView query={recent} loading={<ListSkeleton />}>
+          {(page) =>
+            page.data.length === 0 ? (
+              <EmptyState title={t('dashboard.recentEmptyTitle')} description={t('dashboard.recentEmptyDescription')} />
+            ) : (
+              <View>
+                {page.data.map((transaction) => (
+                  <TransactionRow
+                    key={transaction.id}
+                    transaction={transaction}
+                    showDate
+                    onPress={() => router.push({ pathname: '/transaction', params: { id: transaction.id } })}
+                  />
+                ))}
+              </View>
+            )
+          }
+        </QueryView>
+      </Card>
+
+      {/* The top of the breakdown; the donut and the comparison are in Statistics. */}
+      <Card>
+        <CardTitle action={<LinkText onPress={() => router.push('/statistics')}>{t('m.dashboard.statisticsLink')}</LinkText>}>
+          {t('statistics.byCategory')}
+        </CardTitle>
+        <QueryView query={categories} loading={<ListSkeleton rows={5} height={24} />}>
+          {(stats) =>
+            stats.items.length === 0 ? (
+              <EmptyState
+                title={t('dashboard.categoriesEmptyTitle')}
+                description={t('dashboard.categoriesEmptyDescription', { month: formatMonthInline(month) })}
+              />
+            ) : (
+              <CategoryStatList stats={stats} limit={5} />
+            )
+          }
+        </QueryView>
+      </Card>
+    </Screen>
   )
 }
 
 const styles = StyleSheet.create({
-  accountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
-  accountName: { flex: 1, minWidth: 0 },
-  fill: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
   start: { alignSelf: 'flex-start' },
   hero: { gap: 4 },
@@ -483,11 +462,13 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   stepBody: { gap: 8 },
   strike: { textDecorationLine: 'line-through' },
-  goals: { gap: 16 },
-  goal: { gap: 6 },
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   summaryCard: { gap: 6, flexBasis: '100%' },
-  full: { flexBasis: '100%' },
+  budgetBody: { gap: 8 },
+  actions: { flexDirection: 'row', gap: 8 },
+  action: { flex: 1, alignItems: 'center', gap: 6, minHeight: 44 },
+  actionIcon: { width: 52, height: 52, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  actionLabel: { textAlign: 'center' },
   // Two to a row: the flex basis leaves room for the gap between them.
   half: { flexBasis: '45%', flexGrow: 1 },
   change: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4 },

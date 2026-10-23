@@ -23,7 +23,8 @@ export function TransactionRow({ transaction, onPress, showDate }: TransactionRo
   const { t } = useTranslation()
   const { category, paymentMethod, account, note, time, date, type, amount } = transaction
   const title = note ?? category.name
-  const details = [showDate ? formatDate(date) : null, time, category.name, paymentMethod.name, account?.name].filter(Boolean).join(' · ')
+  // Without a note the category is already the title; it is not repeated under it.
+  const details = [showDate ? formatDate(date) : null, time, note ? category.name : null, paymentMethod.name, account?.name].filter(Boolean).join(' · ')
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}

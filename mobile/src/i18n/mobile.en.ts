@@ -12,6 +12,28 @@ export default {
   nav: {
     data: 'Data management',
     notifications: 'Notifications',
+    assets: 'Assets',
+  },
+  assets: {
+    cashLine: 'Money in your accounts {{amount}}',
+    accountsEmpty: 'No accounts yet',
+    fundsLink: 'View funds',
+    fundsTotal: 'Worth {{value}} for {{capital}} put in',
+  },
+  dashboard: {
+    actionQr: 'Scan QR',
+    actionTransfer: 'Transfer',
+    actionGoal: 'Add to a goal',
+    actionBank: 'Bank alerts',
+    heroDifference: '{{month}}: difference {{difference}}',
+    budgetSetAside: 'The overall budget also counts money moved into savings and investment accounts.',
+    budgetsFine_one: '{{count}} more budget on track',
+    budgetsFine_other: '{{count}} more budgets on track',
+    statisticsLink: 'Statistics',
+  },
+  more: {
+    record: 'Recording',
+    setup: 'Setup',
   },
   form: {
     discardTitle: 'Discard changes?',

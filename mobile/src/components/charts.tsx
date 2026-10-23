@@ -156,7 +156,8 @@ export function PaceLines({ pace, label }: { pace: SpendingPace; label: string }
   const lines: { key: PaceKey; name: string; value?: string; color: string; dash?: string; width: number }[] = [
     { key: 'spent', name: t('dashboard.paceSpent'), value: formatMoney(spent), color: c.expense, width: 2.5 },
     ...(pace.budget === null ? [] : [{ key: 'budget' as const, name: t('dashboard.paceBudget'), value: formatMoney(pace.budget), color: c.muted, width: 1.5 }]),
-    ...(pace.dailyAllowance === null
+    // Nothing is left to spend once the budget is gone over: a line at 0 a day would say nothing.
+    ...(pace.dailyAllowance === null || pace.dailyAllowance === 0
       ? []
       : [{ key: 'projected' as const, name: t('dashboard.paceProjected', { amount: formatMoney(pace.dailyAllowance) }), color: c.fg, dash: '5 4', width: 1.5 }]),
   ]
