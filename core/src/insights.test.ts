@@ -111,3 +111,29 @@ describe('spending pace', () => {
     expect((await ask('GET', '/statistics/pace', { params: { month: '2026-13', date: '2026-03-15' } })).status).toBe(400)
   })
 })
+
+describe('categories compared with the period before', () => {
+  it('pairs each category with the previous period and puts the largest change first', async () => {
+    const ask = apiOn()
+    for (const body of [
+      spend(1, 100_000, '2026-09-10'), // food: 100k → 150k
+      spend(1, 150_000, '2026-10-10'),
+      spend(3, 900_000, '2026-09-01'), // housing only before: 900k → 0
+      spend(2, 300_000, '2026-10-02'), // transport only now: 0 → 300k
+      earn(5_000_000, '2026-10-05'), // income is not an expense
+    ]) {
+      await ask('POST', '/transactions', { body })
+    }
+    const { status, body } = await ask('GET', '/statistics/categories/compare', { params: { from: '2026-10-01', to: '2026-10-31' } })
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ type: 'EXPENSE', previous: { from: '2026-09-01', to: '2026-09-30' } })
+    expect((body as { items: { category: { id: number }; current: number; previous: number; change: number; percent: number | null }[] }).items.map(
+      ({ category, current, previous, change, percent }) => [category.id, current, previous, change, percent],
+    )).toEqual([
+      [3, 0, 900_000, -900_000, -100],
+      [2, 300_000, 0, 300_000, null],
+      [1, 150_000, 100_000, 50_000, 50],
+    ])
+    expect((await ask('GET', '/statistics/categories/compare', { params: { from: '2026-10-31', to: '2026-10-01' } })).status).toBe(400)
+  })
+})

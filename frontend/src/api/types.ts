@@ -207,6 +207,25 @@ export interface CategoryStats {
   items: CategoryStatItem[]
 }
 
+export interface CategoryChange {
+  category: CategoryRef
+  current: number
+  previous: number
+  /** current − previous */
+  change: number
+  /** Percent change; null when the category had nothing in the previous period */
+  percent: number | null
+}
+
+export interface CategoryComparison {
+  from: string
+  to: string
+  type: TransactionType
+  previous: { from: string; to: string }
+  /** The largest change first, up or down */
+  items: CategoryChange[]
+}
+
 export type Granularity = 'day' | 'month'
 
 export interface SeriesPoint {
