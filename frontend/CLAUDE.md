@@ -118,6 +118,7 @@ Two independent choices, both held by `ThemeProvider` and read with `useTheme()`
 
 - `lib/lib.test.ts`: formatting and date range helpers.
 - `features/transactions/TransactionForm.test.tsx`: validation and what gets saved, against the real API on an in-memory IndexedDB (`fake-indexeddb`); each test starts from an empty browser.
+- `features/statistics/StatisticsPage.test.tsx`: the Statistics page on the real API: the savings rate, a category opening the transactions, the Habits and Assets groups.
 - `i18n/i18n.test.tsx`: both languages have the same keys, language detection, English formats.
 - `lib/theme.test.tsx`: every theme in `themes.css` defines every colour for both modes with readable contrast (WCAG AA for text); the provider restores, falls back and survives blocked storage.
 - `../e2e/themes.spec.ts`: the picker in Settings, persistence, the money flows in each theme, and the layout of every page and dialog in each theme at every supported size. Runs after `i18n.spec.ts` and uses the data of `app.spec.ts`. It also writes screenshots of every theme to `test-results/themes/` to look at.

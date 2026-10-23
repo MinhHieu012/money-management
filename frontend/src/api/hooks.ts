@@ -9,8 +9,10 @@ import type {
   Account,
   AccountInput,
   AppNotification,
+  AssetMix,
   BudgetMonth,
   Category,
+  CategoryComparison,
   CategoryStats,
   ExcelExportQuery,
   ExcelImportOptions,
@@ -35,6 +37,7 @@ import type {
   RestoreMode,
   RestoreReport,
   Settings,
+  SpendingHabits,
   SpendingPace,
   Summary,
   Timeseries,
@@ -108,6 +111,29 @@ export function useTimeseries(range: DateRange, granularity: Granularity) {
     queryFn: () => api<Timeseries>('/statistics/timeseries', { params: { ...range, granularity } }),
     placeholderData: keepPreviousData,
   })
+}
+
+/** Each category's spending next to the period before it, the largest change first. */
+export function useCategoryComparison(range: DateRange) {
+  return useQuery({
+    queryKey: ['statistics', 'categories', 'compare', range],
+    queryFn: () => api<CategoryComparison>('/statistics/categories/compare', { params: { ...range } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** How the expenses of a range were spent: per day, by weekday, the largest and the payment methods. */
+export function useSpendingHabits(range: DateRange) {
+  return useQuery({
+    queryKey: ['statistics', 'habits', range],
+    queryFn: () => api<SpendingHabits>('/statistics/habits', { params: { ...range } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Where the money is now. */
+export function useAssetMix() {
+  return useQuery({ queryKey: ['statistics', 'assets', today()], queryFn: () => api<AssetMix>('/statistics/assets', { params: { date: today() } }) })
 }
 
 /** A month's spending day by day against its overall budget. */
