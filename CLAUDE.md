@@ -11,7 +11,7 @@ Each part has its own CLAUDE.md with its rules. This file covers only what spans
 - `mobile/`: the phone app (Expo, React Native). A standalone npm project, not a workspace. It reaches `core/src` and the web app's locales through Metro `watchFolders`, and re-exports the web app's response types from `frontend/src/api/types.ts`. See `mobile/CLAUDE.md`.
 - `e2e/`: Playwright specs for the web app.
 - `docs/plans/`: plans, named `YYYY-MM-DD-HHMM-<type>-<slug>-plan.md`. Mockups and prompts are in `docs/prompts/` and `docs/screenshots/`.
-- `legacy/` (personal data from the old backend), `graphify-out/` and `test-results/` are gitignored.
+- `legacy/` (personal data from the old backend) and `test-results/` are gitignored.
 
 ## Commands
 
@@ -39,7 +39,3 @@ A change to `core/` affects both apps. Run the root `npm test` and also the mobi
 
 - Commit subjects are plain, sentence-case imperative sentences with no type prefix, e.g. "Keep JetBrains IDE settings out of git".
 - Work goes on a branch (`feat/`, `fix/`, `chore/`, `docs/`) and is merged into `main` by pull request.
-
-## Agents
-
-- Every read-only lookup goes through the `code-reader` subagent (`subagent_type: "code-reader"`), not `general-purpose` or `Explore`, and not inline Read/Grep. This covers finding files or symbols, reading code, tracing call paths, and "where/how does X work". Read files yourself only when you are about to edit them.
