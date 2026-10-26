@@ -317,7 +317,7 @@ Giới hạn: lịch thông báo được đặt lại mỗi khi mở app và m�
 **Android 15 trở lên** che nội dung những thông báo hệ thống cho là mã dùng một lần trước khi ứng dụng đọc được, và một thông báo biến động số dư có số tài khoản ngắn có thể bị xếp vào loại đó. Khi ấy bản nháp chỉ có dòng chữ báo nội dung bị ẩn. Để ứng dụng đọc được, nối điện thoại với máy tính và chạy một lần, rồi tắt và bật lại quyền truy cập thông báo:
 
 ```bash
-adb shell appops set com.minhhieu.moneymanagement RECEIVE_SENSITIVE_NOTIFICATIONS allow
+adb shell appops set com.hieucoconut02.moneymanagement RECEIVE_SENSITIVE_NOTIFICATIONS allow
 ```
 
 Bộ tách hiện nhận các mẫu chung (dấu `+`/`-` đi kèm số tiền, `VND`/`đ`, ngày giờ, phần sau `ND:`/`Nội dung:`, bỏ qua số dư). Quy tắc riêng cho một ngân hàng chỉ được thêm khi có thông báo thật của ngân hàng đó làm mẫu test (`core/src/lib/bank-notification.test.ts`).

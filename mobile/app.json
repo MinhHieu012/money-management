@@ -11,7 +11,7 @@
       "bundleIdentifier": "com.minhhieu.moneymanagement"
     },
     "android": {
-      "package": "com.minhhieu.moneymanagement",
+      "package": "com.hieucoconut02.moneymanagement",
       "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#1B212D",
