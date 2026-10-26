@@ -35,6 +35,14 @@ A change to `core/` affects both apps. Run the root `npm test` and also the mobi
 - The Android release keystore (`mobile/*.jks`) is gitignored and must never be committed. Losing it means users can't update the app in place.
 - `mobile/android/` is generated and gitignored.
 
+## Claude tooling
+
+`.claude/` holds the project's skills (`verify`, `core-endpoint`, `data-shape-change`, `mobile-parity`, `android-release`), the `rules-reviewer` agent and two hooks:
+- `hooks/guard-bash.mjs` refuses `eas` outside `mobile/` and `git commit`/`push` on `main` (tests: `node --test .claude/hooks/guard-bash.test.mjs`).
+- `hooks/check-changed.mjs` runs lint and type-check for the changed parts when Claude stops.
+
+`settings.json` keeps Claude out of `legacy/`, the keystore and `mobile/android/`, and asks before `backend-answers.json` is edited.
+
 ## Git
 
 - Commit subjects are plain, sentence-case imperative sentences with no type prefix, e.g. "Keep JetBrains IDE settings out of git".
