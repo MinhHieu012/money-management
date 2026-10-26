@@ -4,5 +4,19 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/components/**", "src/features/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [{ "group": ["**/api/client"], "importNames": ["api", "apiDownload"], "message": "Add a hook in api/hooks.ts instead." }]
+        }]
+      }
+    },
+    {
+      "files": ["**/*.test.{ts,tsx}"],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ]
 }
