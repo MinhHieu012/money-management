@@ -41,6 +41,8 @@ A change to `core/` affects both apps. Run the root `npm test` and also the mobi
 - `hooks/guard-bash.mjs` refuses `eas` outside `mobile/` and `git commit`/`push` on `main` (tests: `node --test .claude/hooks/guard-bash.test.mjs`).
 - `hooks/check-changed.mjs` runs lint and type-check for the changed parts when Claude stops.
 
+Before calling a code change done, run the `verify` skill. Before committing a change to `core/`, `frontend/` or `mobile/`, or opening a PR, run the `rules-reviewer` agent on the branch and fix what it finds; this standing instruction counts as the user asking for it.
+
 `settings.json` keeps Claude out of `legacy/`, the keystore and `mobile/android/`, and asks before `backend-answers.json` is edited.
 
 ## Git
