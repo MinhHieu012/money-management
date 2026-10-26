@@ -14,3 +14,6 @@ legacy/
 
 # graphify knowledge graph, rebuilt locally by the git hooks
 graphify-out/
+
+# JetBrains IDE settings
+.idea/
