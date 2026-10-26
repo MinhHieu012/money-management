@@ -12,8 +12,5 @@ playwright-report/
 # Data rescued from the removed backend: personal records, never committed
 legacy/
 
-# graphify knowledge graph, rebuilt locally by the git hooks
-graphify-out/
-
 # JetBrains IDE settings
 .idea/
