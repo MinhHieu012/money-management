@@ -19,10 +19,12 @@ Every command runs from `mobile/`. Run from the root, `eas` writes config that n
 
 ## Build
 
-- Test build on the device: `eas build -p android --profile preview`.
-- Store build: `eas build -p android --profile production`, then `eas submit -p android --profile production` only when the person asks.
+An EAS build uploads the project and uses the account's build quota: show the person the exact command and wait for a yes before running it.
+
+- Test build on the device: `npx eas-cli@latest build --platform android --profile preview`.
+- Store build: `npx eas-cli@latest build --platform android --profile production`, then `npx eas-cli@latest submit --platform android --profile production` only when the person asks.
 - A dev client for the emulator: `npx expo run:android` (no EAS needed).
 
 ## Keystore
 
-The release keystore is `mobile/*.jks`. It is gitignored, Claude may not read it, and `git add -f` is blocked. Losing it means no update can ever be installed over the current app. Before the first store release, remind the person to keep a copy (and its passwords) somewhere off this machine, and check with `eas credentials` that EAS holds the same one.
+The release keystore is `mobile/*.jks`. It is gitignored, Claude may not read it, and `git add -f` is blocked. Losing it means no update can ever be installed over the current app. Before the first store release, remind the person to keep a copy (and its passwords) somewhere off this machine, and check with `npx eas-cli@latest credentials` that EAS holds the same one.

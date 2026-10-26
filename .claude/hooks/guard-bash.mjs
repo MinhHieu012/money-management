@@ -3,8 +3,10 @@ import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-export function check(command, cwd, branch) {
-  const eas = /(^|[;&|]\s*|npx\s+)eas(\s|$)/.test(command)
+export function check(raw, cwd, branch) {
+  // Quoted text (commit messages, grep patterns) is not a command.
+  const command = raw.replace(/"[^"]*"|'[^']*'/g, '""')
+  const eas = /(^|[;&|]\s*|npx\s+(-y\s+)?)eas(-cli(@\S*)?)?(\s|$)/.test(command)
   if (eas && path.basename(cwd) !== 'mobile' && !/cd\s+["']?(\.\/)?mobile\b/.test(command)) {
     return 'Run eas from mobile/: run from the root, it writes config there that nothing reads.'
   }

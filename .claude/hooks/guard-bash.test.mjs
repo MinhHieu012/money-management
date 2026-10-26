@@ -9,9 +9,12 @@ const mobile = 'E:/repo/mobile'
 test('eas runs only from mobile/', () => {
   assert.ok(check('eas build -p android', root, 'feat/x'))
   assert.ok(check('npx eas build', root, 'feat/x'))
+  assert.ok(check('npx eas-cli@latest build --platform android --profile preview', root, 'feat/x'))
+  assert.equal(check('cd mobile && npx eas-cli@latest build --platform android', root, 'feat/x'), null)
   assert.equal(check('eas build -p android', mobile, 'feat/x'), null)
   assert.equal(check('cd mobile && eas build', root, 'feat/x'), null)
   assert.equal(check('npm run lint', root, 'feat/x'), null)
+  assert.equal(check('git commit -m "Catch npx eas-cli in the guard"', root, 'feat/x'), null)
   assert.equal(check('grep -r overseas .', root, 'feat/x'), null)
 })
 
