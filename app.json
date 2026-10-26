@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "61e090ca-7940-468b-b38a-e1f0785e301e"
+      }
+    },
+    "android": {
+      "package": "com.hieucoconut02.moneymanagement"
+    }
+  }
+}
