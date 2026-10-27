@@ -43,7 +43,7 @@ export function DateField({ mode, value, onChange, label, clearable }: DateField
   const Icon = mode === 'date' ? Calendar : Clock
   const text = value === null ? t(mode === 'date' ? 'm.form.pickDate' : 'm.form.pickTime') : mode === 'date' ? formatDate(value) : value
   return (
-    <View style={[styles.field, { backgroundColor: c.field, borderColor: c.line, borderRadius: r.control }]}>
+    <View style={[styles.field, { backgroundColor: c.field, borderColor: c.fieldLine, borderRadius: r.control }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${text}`}

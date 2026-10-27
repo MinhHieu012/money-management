@@ -198,7 +198,7 @@ function Loaded({ drafts, categories, methods }: { drafts: BankDraft[]; categori
                 onPress={() => setPicks((current) => ({ ...current, [draft.id]: !picked }))}
                 style={styles.check}
               >
-                <View style={[styles.box, { borderColor: picked ? c.fg : c.line, backgroundColor: picked ? c.fg : c.field, borderRadius: r.inner }]}>
+                <View style={[styles.box, { borderColor: picked ? c.fg : c.fieldLine, backgroundColor: picked ? c.fg : c.field, borderRadius: r.inner }]}>
                   {picked && <Check size={16} color={c.bg} />}
                 </View>
               </Pressable>

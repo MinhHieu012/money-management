@@ -41,7 +41,7 @@ function ThemePreview({ id }: { id: ThemeId }) {
         </span>
         <span className="flex gap-1">
           <span className="h-3 w-8 rounded-lg bg-accent" />
-          <span className="h-3 w-8 rounded-lg border border-line bg-field" />
+          <span className="h-3 w-8 rounded-lg border border-field-line bg-field" />
         </span>
       </span>
     </span>

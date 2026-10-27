@@ -18,17 +18,19 @@
   --surface-2: #f0f2f5;
   --pop: #ffffff;
   --field: #ffffff;
+  /* Dividers use `line`; the border that marks a form control is `field-line`, 3:1 against the field. */
   --line: #e4e7ec;
+  --field-line: #8e929a;
   --card-line: #e4e7ec;
   --fg: #1b212d;
-  --muted: #667085;
+  --muted: #636d82;
   --accent: #c8ee44;
   --accent-fg: #1b212d;
   --accent-edge: #6f8c0e;
-  --income: #15803d;
+  --income: #157d3c;
   --expense: #c2372d;
   --on-expense: #ffffff;
-  --warning: #b45309;
+  --warning: #b05109;
   --ring: #1b212d;
   --scrim: #00000080;
   --shade: #0000001a;
@@ -75,6 +77,7 @@
   --pop: #1a1f29;
   --field: #1a1f29;
   --line: #2e3542;
+  --field-line: #676c76;
   --card-line: #2e3542;
   --fg: #f2f4f7;
   --muted: #98a2b3;
@@ -109,6 +112,7 @@
   --pop: #faf8f1;
   --field: #fffdf7;
   --line: #b9b39c;
+  --field-line: #908e7b;
   --card-line: #b9b39c;
   --fg: #1c261d;
   --muted: #56604f;
@@ -146,6 +150,7 @@
   --pop: #0f1511;
   --field: #0a0e0b;
   --line: #2a4732;
+  --field-line: #506b57;
   --card-line: #2a4732;
   --fg: #d6ead8;
   --muted: #84a08b;
@@ -169,6 +174,7 @@
   --pop: #ffffff;
   --field: #ffffff;
   --line: #dcdce0;
+  --field-line: #8b8b8e;
   --card-line: #00000000;
   --fg: #111113;
   --muted: #62626b;
@@ -201,6 +207,7 @@
   --pop: #161618;
   --field: #0c0c0d;
   --line: #2e2e33;
+  --field-line: #656569;
   --card-line: #00000000;
   --fg: #f4f4f5;
   --muted: #a0a0ab;
@@ -226,6 +233,7 @@
   --pop: #f8fafff2;
   --field: #ffffffa6;
   --line: #1f2a5c2e;
+  --field-line: #878b9b;
   --card-line: #ffffffb3;
   --fg: #141a33;
   --muted: #474f6e;
@@ -264,6 +272,7 @@
   --pop: #161a33f2;
   --field: #ffffff0f;
   --line: #ffffff33;
+  --field-line: #787a86;
   --card-line: #ffffff2e;
   --fg: #f2f4ff;
   --muted: #b6bcdc;
@@ -323,6 +332,7 @@
   --pop: #fffdfb;
   --field: #faf7f3;
   --line: #e0d9cf;
+  --field-line: #918b8a;
   --card-line: #00000000;
   --fg: #37323c;
   --muted: #6b6470;
@@ -330,7 +340,7 @@
   --accent-fg: #ffffff;
   --accent-edge: #6a5ae0;
   --income: #17764b;
-  --expense: #c0304a;
+  --expense: #bc2f48;
   --on-expense: #ffffff;
   --warning: #915208;
   --ring: #6a5ae0;
@@ -356,6 +366,7 @@
   --pop: #2c2933;
   --field: #221f28;
   --line: #423d4a;
+  --field-line: #75707c;
   --card-line: #00000000;
   --fg: #f1eef5;
   --muted: #b0a9b8;

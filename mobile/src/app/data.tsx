@@ -80,7 +80,7 @@ function Option({ label, value, onChange }: { label: string; value: boolean; onC
       <T size="sm" style={styles.grow}>
         {label}
       </T>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: c.income, false: c.line }} />
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: c.income, false: c.fieldLine }} />
     </View>
   )
 }

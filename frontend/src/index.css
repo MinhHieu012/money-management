@@ -20,6 +20,7 @@
   --color-pop: var(--pop);
   --color-field: var(--field);
   --color-line: var(--line);
+  --color-field-line: var(--field-line);
   --color-card-line: var(--card-line);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
@@ -110,6 +111,32 @@ body::before {
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+/* A field reached with Tab scrolls clear of the sticky header and, on phones, of the bottom
+   bar; inside a bottom sheet, clear of its pinned actions. */
+html {
+  scroll-padding-top: 5rem;
+}
+
+@media (width < 48rem) {
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  dialog {
+    scroll-padding-bottom: 6rem;
+  }
+}
+
+/* Tailwind resets buttons to the arrow cursor; everything clickable shows the hand. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select:not(:disabled),
+  summary,
+  label:has(> input:is([type='radio'], [type='checkbox']):not(:disabled)) {
+    cursor: pointer;
+  }
 }
 
 /* Money columns line up when digits share a width. */

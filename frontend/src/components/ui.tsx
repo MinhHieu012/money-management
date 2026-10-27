@@ -15,7 +15,7 @@ import { formatNumber, formatPercent, formatSigned, parseDecimalInput, parseMone
 
 const BUTTON_VARIANTS = {
   primary: 'border border-accent-edge bg-accent text-accent-fg hover:brightness-95',
-  secondary: 'border border-line bg-field text-fg hover:bg-surface-2',
+  secondary: 'border border-field-line bg-field text-fg hover:bg-surface-2',
   ghost: 'text-fg hover:bg-surface-2',
   danger: 'bg-expense text-on-expense hover:brightness-95',
 }
@@ -81,7 +81,7 @@ export function IconButton({
 
 // text-base on phones: iOS Safari zooms the page when a focused field has text under 16px.
 const CONTROL =
-  'h-11 w-full rounded-xl border border-line bg-field px-3 text-base text-fg md:text-sm placeholder:text-muted disabled:opacity-60 aria-[invalid=true]:border-expense'
+  'h-11 w-full rounded-xl border border-field-line bg-field px-3 text-base text-fg md:text-sm placeholder:text-muted disabled:opacity-60 aria-[invalid=true]:border-expense'
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={clsx(CONTROL, className)} {...props} />

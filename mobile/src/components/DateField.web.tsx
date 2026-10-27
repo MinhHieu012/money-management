@@ -20,7 +20,7 @@ export function DateField({ mode, value, onChange, label }: DateFieldProps) {
       color: c.fg,
       colorScheme: resolved,
       backgroundColor: c.field,
-      border: `1px solid ${c.line}`,
+      border: `1px solid ${c.fieldLine}`,
       borderRadius: r.control,
     },
   })
