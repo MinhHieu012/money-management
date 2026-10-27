@@ -149,3 +149,12 @@ describe('POST /funds/:id/portfolio', () => {
     expect((await ask('POST', `/funds/${fundId}/portfolio`, { reports, period: null })).status).toBe(400)
   })
 })
+
+describe('POST /funds/:id/performance, the default range', () => {
+  it('draws the default range when none is sent', async () => {
+    const { ask, fundId } = await oneFund()
+    const { body } = await ask('POST', `/funds/${fundId}/performance`, { navs, indexes: null, range: null, mode: 'PERCENT', compare: [] })
+    expect(body.defaultRange).toBe('1Y')
+    expect(body.from).toBe('2025-10-23')
+  })
+})

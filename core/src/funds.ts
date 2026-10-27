@@ -393,7 +393,7 @@ const withoutNull = (indexes: { VNINDEX?: IndexPoint[] | null; VN30?: IndexPoint
 const performanceFields = {
   navs: navList,
   indexes: indexFields,
-  range: rangeRule,
+  range: optional(rangeRule),
   mode: oneOf(CHART_MODES),
   compare: listOf(oneOf(INDEX_CODES), 0, INDEX_CODES.length),
 }
@@ -402,7 +402,7 @@ const performanceFields = {
 export function fundPerformanceOf(data: Data, fundId: number, body: unknown) {
   const input = parse(body, performanceFields)
   const navs = historyOf(data, fundId, input.navs)
-  const result = fundPerformance({ ...input, navs, indexes: withoutNull(input.indexes) })
+  const result = fundPerformance({ ...input, range: input.range ?? null, navs, indexes: withoutNull(input.indexes) })
   return { hasHistory: navs.length >= 2, ...result }
 }
 

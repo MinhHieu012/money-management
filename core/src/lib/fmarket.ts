@@ -222,3 +222,40 @@ export async function fetchFmarketHistory(
     };
   }
 }
+
+/** A fund's NAV history kept on the device, next to the app's data but not part of it. */
+export interface NavHistoryCache {
+  /** YYYY-MM-DD, the last day Fmarket was checked. */
+  checkedOn: string;
+  unavailable: boolean;
+  points: NavPoint[];
+}
+
+export interface NavHistoryRefresh {
+  /** The copy to keep and show: the new one, or the old one when the read failed. */
+  cache: NavHistoryCache | null;
+  error: string | null;
+}
+
+/**
+ * The history to keep after checking Fmarket on `today`. A copy already
+ * checked today is kept unless `force`; a failed read keeps the old copy.
+ */
+export async function refreshNavHistory(
+  fetch: typeof globalThis.fetch,
+  cached: NavHistoryCache | null,
+  code: string,
+  today: string,
+  force: boolean,
+): Promise<NavHistoryRefresh> {
+  if (cached && cached.checkedOn === today && !force) {
+    return { cache: cached, error: null };
+  }
+  const { points, unavailable, error } = await fetchFmarketHistory(
+    fetch,
+    code,
+    today,
+  );
+  if (error) return { cache: cached, error };
+  return { cache: { checkedOn: today, unavailable, points }, error: null };
+}

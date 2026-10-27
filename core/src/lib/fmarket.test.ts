@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchFmarketHistory, fetchFmarketNavs } from './fmarket';
+import { fetchFmarketHistory, fetchFmarketNavs, refreshNavHistory } from './fmarket';
 
 const FILTER_URL = 'https://api.fmarket.vn/res/products/filter';
 const HISTORY_URL = 'https://api.fmarket.vn/res/product/get-nav-history';
@@ -231,6 +231,36 @@ describe('fetchFmarketHistory', () => {
     });
     const result = await fetchFmarketHistory(fetch, 'VESAF', TODAY);
     expect(result.points).toEqual([]);
+    expect(result.error).toEqual(expect.any(String));
+  });
+});
+
+describe('refreshNavHistory', () => {
+  const kept = { checkedOn: '2026-10-19', unavailable: false, points: [{ date: '2026-10-16', nav: 1 }] };
+
+  it('keeps a copy checked today without asking, unless forced', async () => {
+    const today = { ...kept, checkedOn: TODAY };
+    const first = fakeFetch();
+    expect(await refreshNavHistory(first.fetch, today, 'VESAF', TODAY, false)).toEqual({ cache: today, error: null });
+    expect(first.calls).toHaveLength(0);
+    const forced = fakeFetch();
+    const { cache } = await refreshNavHistory(forced.fetch, today, 'VESAF', TODAY, true);
+    expect(forced.calls).toHaveLength(2);
+    expect(cache?.points).toHaveLength(3);
+  });
+
+  it('reads the whole history again on a new day', async () => {
+    const { fetch } = fakeFetch();
+    const { cache, error } = await refreshNavHistory(fetch, kept, 'VESAF', TODAY, false);
+    expect(error).toBeNull();
+    expect(cache).toEqual({ checkedOn: TODAY, unavailable: false, points: expect.any(Array) });
+    expect(cache?.points).toHaveLength(3);
+  });
+
+  it('keeps the old copy, still unchecked today, with the reason when the read fails', async () => {
+    const { fetch } = fakeFetch({ filterStatus: 500 });
+    const result = await refreshNavHistory(fetch, kept, 'VESAF', TODAY, false);
+    expect(result.cache).toBe(kept);
     expect(result.error).toEqual(expect.any(String));
   });
 });

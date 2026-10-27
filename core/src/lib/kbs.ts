@@ -88,3 +88,36 @@ export async function fetchIndexHistory(
     return { series: null, error: readError('KBS', error) };
   }
 }
+
+/** The first day asked for: both indexes have closes from 2016-01-04. */
+const FIRST_DAY = '2016-01-01';
+
+/** The index closes kept on the device, next to the app's data but not part of it. */
+export interface IndexHistoryCache {
+  /** YYYY-MM-DD, the last day KBS was checked. */
+  checkedOn: string;
+  series: Record<IndexCode, IndexPoint[]>;
+}
+
+export interface IndexHistoryRefresh {
+  cache: IndexHistoryCache | null;
+  error: string | null;
+}
+
+/**
+ * The closes to keep after checking KBS on `today`. A copy already checked
+ * today is kept unless `force`; a failed read keeps the old copy.
+ */
+export async function refreshIndexHistory(
+  fetch: typeof globalThis.fetch,
+  cached: IndexHistoryCache | null,
+  today: string,
+  force: boolean,
+): Promise<IndexHistoryRefresh> {
+  if (cached && cached.checkedOn === today && !force) {
+    return { cache: cached, error: null };
+  }
+  const { series, error } = await fetchIndexHistory(fetch, FIRST_DAY, today);
+  if (!series) return { cache: cached, error };
+  return { cache: { checkedOn: today, series }, error: null };
+}

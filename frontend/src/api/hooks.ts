@@ -4,7 +4,7 @@ import { fundMatchKey } from '../../../core/src/lib/fund-allocation'
 import type { DateRange } from '../lib/date'
 import { nowTime, today } from '../lib/date'
 import type { DownloadedFile } from './client'
-import { api, apiDownload, fetchFundNavs, refreshFundReports } from './client'
+import { api, apiDownload, fetchFundNavs, refreshFundNavHistory, refreshFundReports, refreshMarketIndexes } from './client'
 import type {
   Account,
   AccountInput,
@@ -14,6 +14,8 @@ import type {
   Category,
   CategoryComparison,
   CategoryStats,
+  ChartMode,
+  ChartRange,
   ExcelExportQuery,
   ExcelImportOptions,
   ExcelReport,
@@ -22,6 +24,9 @@ import type {
   FundDetail,
   FundInput,
   FundList,
+  FundMetrics,
+  FundPerformance,
+  FundPortfolio,
   FundTrade,
   FundTradeInput,
   NavInput,
@@ -31,6 +36,7 @@ import type {
   GoalDetail,
   GoalInput,
   Granularity,
+  IndexCode,
   PaymentMethod,
   Reminder,
   ReminderInput,
@@ -55,8 +61,14 @@ import type {
 
 const NAV_FETCH = 'fundNavFetch'
 const FUND_REPORTS = 'fundReports'
+const NAV_HISTORY = 'fundNavHistory'
+const MARKET_INDEXES = 'marketIndexes'
+/** Reads that copy public figures onto this device: a write never repeats them. */
+const DOWNLOADS = new Set<unknown>([NAV_FETCH, FUND_REPORTS, NAV_HISTORY, MARKET_INDEXES])
 /** Set by `refresh()` for the next read of the reports; module-wide because every view of them shares one query. */
 let forceReports = false
+let forceNavHistory = false
+let forceIndexes = false
 
 export function useCategories(options: { type?: TransactionType; includeArchived?: boolean; sort?: 'usage' } = {}) {
   return useQuery({
@@ -254,6 +266,91 @@ export function useFundAllocation(funds: Pick<Fund, 'code'>[], cache: HoldingsCa
   })
 }
 
+/**
+ * What the fund insights read from outside: the fund's whole NAV history, the VN-Index and VN30
+ * closes, and the portfolio reports, each kept on this device and checked at most once a day.
+ * `refresh()` checks all three again. The NAV and index reads never fail: the copy kept, or none,
+ * comes back with the reason, so the fund's own figures show whatever the indexes do.
+ */
+export function useFundInsightSources(code: string | undefined) {
+  const navs = useQuery({
+    queryKey: [NAV_HISTORY, code],
+    staleTime: 0,
+    enabled: code !== undefined,
+    queryFn: () => {
+      const forced = forceNavHistory
+      forceNavHistory = false
+      return refreshFundNavHistory(code!, today(), forced)
+    },
+  })
+  const indexes = useQuery({
+    queryKey: [MARKET_INDEXES],
+    staleTime: 0,
+    queryFn: () => {
+      const forced = forceIndexes
+      forceIndexes = false
+      return refreshMarketIndexes(today(), forced)
+    },
+  })
+  const reports = useFundReports(code !== undefined)
+  const refresh = async () => {
+    forceNavHistory = true
+    forceIndexes = true
+    await Promise.all([navs.refetch(), indexes.refetch(), reports.refresh()])
+  }
+  return { navs, indexes, reports: reports.query, refresh }
+}
+
+type InsightSources = ReturnType<typeof useFundInsightSources>
+
+/** The bodies the insight endpoints take from the copies kept on this device. */
+const historyBody = (sources: InsightSources) => ({
+  navs: sources.navs.data?.cache?.points ?? [],
+  indexes: sources.indexes.data?.cache?.series ?? null,
+})
+const sourcesVersion = (sources: InsightSources) => [sources.navs.dataUpdatedAt, sources.indexes.dataUpdatedAt]
+
+/** The price chart. `range` null asks for the default range. Its key starts with `funds`, so a new NAV redraws it. */
+export function useFundPerformance(
+  fundId: number,
+  sources: InsightSources,
+  options: { range: ChartRange | { from: string; to: string } | null; mode: ChartMode; compare: IndexCode[] },
+) {
+  return useQuery({
+    queryKey: ['funds', fundId, 'performance', ...sourcesVersion(sources), options],
+    enabled: !sources.navs.isPending && !sources.indexes.isPending,
+    placeholderData: keepPreviousData,
+    queryFn: () => api<FundPerformance>(`/funds/${fundId}/performance`, { method: 'POST', body: { ...historyBody(sources), ...options } }),
+  })
+}
+
+export function useFundMetrics(fundId: number, sources: InsightSources) {
+  return useQuery({
+    queryKey: ['funds', fundId, 'metrics', ...sourcesVersion(sources)],
+    enabled: !sources.navs.isPending && !sources.indexes.isPending,
+    queryFn: () => api<FundMetrics>(`/funds/${fundId}/metrics`, { method: 'POST', body: historyBody(sources) }),
+  })
+}
+
+/** The month tables, sector columns and the holdings table of `period` (the newest when null). */
+export function useFundPortfolio(fundId: number, code: string | undefined, sources: InsightSources, period: string | null) {
+  const cache = sources.reports.data?.cache
+  return useQuery({
+    queryKey: ['funds', fundId, 'portfolio', sources.reports.dataUpdatedAt, period],
+    enabled: cache !== undefined && code !== undefined,
+    placeholderData: keepPreviousData,
+    queryFn: () => {
+      const key = fundMatchKey(code!)
+      // The endpoint takes up to 60 months, the newest.
+      const reports = cache!.reports
+        .filter((report) => fundMatchKey(report.code) === key)
+        .sort((a, b) => (a.period < b.period ? 1 : -1))
+        .slice(0, 60)
+      return api<FundPortfolio>(`/funds/${fundId}/portfolio`, { method: 'POST', body: { reports, period } })
+    },
+  })
+}
+
 export function useReminders() {
   return useQuery({ queryKey: ['reminders'], queryFn: () => api<Reminder[]>('/reminders') })
 }
@@ -283,7 +380,7 @@ function useApiMutation<TVariables, TResult = unknown>(fn: (variables: TVariable
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== NAV_FETCH && query.queryKey[0] !== FUND_REPORTS }),
+    onSuccess: () => queryClient.invalidateQueries({ predicate: (query) => !DOWNLOADS.has(query.queryKey[0]) }),
   })
 }
 

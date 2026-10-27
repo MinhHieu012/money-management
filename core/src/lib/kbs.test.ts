@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchIndexHistory } from './kbs';
+import { fetchIndexHistory, refreshIndexHistory } from './kbs';
 
 const url = (code: string) =>
   `https://kbbuddywts.kbsec.com.vn/iis-server/investment/index/${code}/data_day?sdate=01-01-2016&edate=23-10-2026`;
@@ -62,6 +62,29 @@ describe('fetchIndexHistory', () => {
     const { fetch } = fakeFetch({ days: { VN30: [day] } });
     const result = await fetchIndexHistory(fetch, '2016-01-01', '2026-10-23');
     expect(result.series).toBeNull();
+    expect(result.error).toEqual(expect.any(String));
+  });
+});
+
+describe('refreshIndexHistory', () => {
+  const kept = { checkedOn: '2026-10-22', series: { VNINDEX: [], VN30: [] } };
+
+  it('asks from 2016-01-01 to today, once a day unless forced', async () => {
+    const { fetch, urls } = fakeFetch();
+    const { cache } = await refreshIndexHistory(fetch, kept, '2026-10-23', false);
+    expect(urls.sort()).toEqual([url('VN30'), url('VNINDEX')]);
+    expect(cache?.checkedOn).toBe('2026-10-23');
+    const again = fakeFetch();
+    await refreshIndexHistory(again.fetch, cache, '2026-10-23', false);
+    expect(again.urls).toEqual([]);
+    await refreshIndexHistory(again.fetch, cache, '2026-10-23', true);
+    expect(again.urls).toHaveLength(2);
+  });
+
+  it('keeps the old copy with the reason when KBS fails', async () => {
+    const { fetch } = fakeFetch({ status: { VNINDEX: 500 } });
+    const result = await refreshIndexHistory(fetch, kept, '2026-10-23', false);
+    expect(result.cache).toBe(kept);
     expect(result.error).toEqual(expect.any(String));
   });
 });

@@ -79,7 +79,8 @@ export interface PerformanceInput {
   /** The fund's NAVs. */
   navs: NavPoint[];
   indexes: IndexSeries | null;
-  range: Range | { from: string; to: string };
+  /** Null for the default range. */
+  range: Range | { from: string; to: string } | null;
   mode: ChartMode;
   /** The indexes drawn next to the fund, in PERCENT mode. */
   compare: IndexCode[];
@@ -114,10 +115,11 @@ export function fundPerformance(input: PerformanceInput): Performance {
   if (navs.length < 2) return empty;
   const first = navs[0].date;
   const last = navs[navs.length - 1].date;
+  const range = input.range ?? defaultRange;
   const { from, to } =
-    typeof input.range === 'string'
-      ? { from: rangeStart(input.range, first, last), to: last }
-      : input.range;
+    typeof range === 'string'
+      ? { from: rangeStart(range, first, last), to: last }
+      : range;
   const shown =
     input.mode === 'NAV'
       ? []
