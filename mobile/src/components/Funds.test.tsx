@@ -51,8 +51,10 @@ function fmarketKnowsVesaf(nav: number) {
 
 const DIGIWEALTH = 'https://congcu.digiwealth.vn'
 const holding = (...cells: unknown[]) => JSON.stringify(cells)
-/** VESAF's September report, with twelve stocks so the list has more rows than it shows at first. */
+/** VESAF's August and September reports, September with twelve stocks so the list has more rows than it shows at first. */
 const REPORTS = [
+  // An older month, listed first: the allocation still reads September.
+  { id: 'VESAF_2026-08', data: { kyBaoCao: '2026-08', quyName: 'VESAF', danhSachCoPhieu: [holding('Cổ phiếu', 'FPT', 1, 1, 1, 100)] } },
   {
     id: 'VESAF_2026-09',
     data: {
@@ -351,7 +353,13 @@ describe('the portfolio allocation', () => {
     mockDisk.holdings = {
       revision: 'r0',
       checkedOn: '2000-01-01',
-      reports: [{ code: 'VESAF', period: '2026-08', holdings: [{ assetClass: 'STOCK', ticker: 'FPT', percent: 100 }] }],
+      reports: [
+        {
+          code: 'VESAF',
+          period: '2026-08',
+          holdings: [{ assetClass: 'STOCK', ticker: 'FPT', name: null, sector: null, units: 1, value: 1, percent: 100 }],
+        },
+      ],
     }
     digiwealth.mockRejectedValue(new TypeError('Network request failed'))
     const { fundId } = await setUp()

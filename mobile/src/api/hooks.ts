@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { HoldingsCache } from '../../../core/src/lib/digiwealth'
+import { latestReports, type HoldingsCache } from '../../../core/src/lib/digiwealth'
 import { fundMatchKey } from '../../../core/src/lib/fund-allocation'
 import { BANK_NOTIFICATIONS_SUPPORTED, capturedBetween, removeCaptured } from '../lib/bankNotifications'
 import type { DateRange } from '../lib/date'
@@ -277,11 +277,11 @@ export function useFundAllocation(funds: Pick<Fund, 'code'>[], cache: HoldingsCa
     queryKey: ['funds', 'allocation', cache?.revision, codes],
     enabled: cache !== undefined,
     placeholderData: keepPreviousData,
-    // Only the reports of the funds held are sent; the copy keeps every fund in the source.
+    // Only the newest report of each fund held is sent; the copy keeps every month of every fund.
     queryFn: () =>
       api<FundAllocation>('/funds/allocation', {
         method: 'POST',
-        body: { reports: cache!.reports.filter((report) => keys.has(fundMatchKey(report.code))) },
+        body: { reports: latestReports(cache!.reports).filter((report) => keys.has(fundMatchKey(report.code))) },
       }),
   })
 }

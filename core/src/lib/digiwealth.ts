@@ -4,7 +4,12 @@
 // about the user: the manifest and the snapshot files are the same for everyone.
 
 import { MONTH_RE } from './date.util';
-import { isObject, normalizeFundCode, ShapeError } from './fmarket';
+import {
+  isObject,
+  normalizeFundCode,
+  readError,
+  ShapeError,
+} from './fmarket';
 
 const ORIGIN = 'https://congcu.digiwealth.vn';
 const MANIFEST_URL = `${ORIGIN}/data/manifest.json`;
@@ -20,6 +25,8 @@ const BASE_RE = /^\/data\/snapshots\/[A-Za-z0-9_-]+\/$/;
 /** What `POST /funds/allocation` accepts, checked here too so a bigger snapshot never replaces a copy the API can use. */
 export const MAX_REPORTS = 200;
 export const MAX_HOLDINGS = 500;
+/** Reports kept on the device: every month of every fund, room for 35 funds × 60 months. */
+export const MAX_CACHED_REPORTS = 2100;
 
 export const ASSET_CLASSES = ['STOCK', 'CASH', 'BOND', 'OTHER'] as const;
 export type AssetClass = (typeof ASSET_CLASSES)[number];
@@ -48,8 +55,26 @@ export interface FundReport {
   holdings: Holding[];
 }
 
+/** A row of a report as the copy on the device keeps it. */
+export interface ReportHolding extends Holding {
+  /** Units held; 0 for cash and other assets. */
+  units: number;
+  /** Value in VND, as the fund reported it. */
+  value: number;
+  /** The source's sector of a stock (Ngân hàng, BĐS…), when it has one. */
+  sector: string | null;
+}
+
+export interface StoredReport {
+  /** The fund code, normalized. */
+  code: string;
+  /** YYYY-MM */
+  period: string;
+  holdings: ReportHolding[];
+}
+
 /** Bumped when what a copy holds changes, so an older copy is downloaded again. */
-export const HOLDINGS_CACHE_VERSION = 2;
+export const HOLDINGS_CACHE_VERSION = 3;
 
 /** The copy kept on the device, next to the app's data but not part of it. */
 export interface HoldingsCache {
@@ -58,8 +83,8 @@ export interface HoldingsCache {
   revision: string;
   /** YYYY-MM-DD, the last day the source was checked. */
   checkedOn: string;
-  /** The newest report of every fund in the source. */
-  reports: FundReport[];
+  /** Every report of every fund in the source. */
+  reports: StoredReport[];
 }
 
 export interface HoldingsRefresh {
@@ -85,12 +110,21 @@ async function get(
   }
 }
 
+interface Company {
+  name: string | null;
+  sector: string | null;
+}
+
+const text = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+
 /**
- * The company name of each ticker. The names only make the tables easier to
- * read, so a file that is missing or not as expected gives none, never an error.
+ * The company name and sector of each ticker. They only make the tables
+ * easier to read and group, so a file that is missing or not as expected gives
+ * none, never an error.
  */
-function namesOf(data: unknown): Map<string, string> {
-  const names = new Map<string, string>();
+function namesOf(data: unknown): Map<string, Company> {
+  const names = new Map<string, Company>();
   const record = Array.isArray(data)
     ? (data as unknown[]).find((x) => isObject(x) && x.id === NAMES_RECORD)
     : undefined;
@@ -101,10 +135,10 @@ function namesOf(data: unknown): Map<string, string> {
     try {
       const cells: unknown = typeof row === 'string' ? JSON.parse(row) : row;
       if (!Array.isArray(cells)) continue;
-      const [ticker, name] = cells as unknown[];
-      const named = typeof name === 'string' && name.trim() !== '';
-      if (typeof ticker === 'string' && named) {
-        names.set(ticker.trim().toUpperCase(), name.trim());
+      const [ticker, name, sector] = cells as unknown[];
+      const company = { name: text(name), sector: text(sector) };
+      if (typeof ticker === 'string' && (company.name || company.sector)) {
+        names.set(ticker.trim().toUpperCase(), company);
       }
     } catch {
       // One unreadable row only loses its own name.
@@ -113,7 +147,13 @@ function namesOf(data: unknown): Map<string, string> {
   return names;
 }
 
-function holdingOf(cell: unknown, names: Map<string, string>): Holding {
+const isAmount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
+
+function holdingOf(
+  cell: unknown,
+  names: Map<string, Company>,
+): ReportHolding {
   if (typeof cell !== 'string') throw new ShapeError('row');
   let parsed: unknown;
   try {
@@ -124,11 +164,13 @@ function holdingOf(cell: unknown, names: Map<string, string>): Holding {
   if (!Array.isArray(parsed) || parsed.length !== 6) {
     throw new ShapeError('row');
   }
-  const [label, ticker, , , , percent] = parsed as unknown[];
+  const [label, ticker, units, , value, percent] = parsed as unknown[];
   if (
     typeof label !== 'string' ||
     typeof ticker !== 'string' ||
     ticker.trim() === '' ||
+    !isAmount(units) ||
+    !isAmount(value) ||
     typeof percent !== 'number' ||
     !Number.isFinite(percent)
   ) {
@@ -136,26 +178,30 @@ function holdingOf(cell: unknown, names: Map<string, string>): Holding {
   }
   // A label the source adds later is still shown, as other assets.
   const assetClass = CLASS_OF[label] ?? 'OTHER';
+  // Only stocks are companies; a bond code can collide with a ticker.
+  const company =
+    assetClass === 'STOCK' ? names.get(ticker.trim().toUpperCase()) : undefined;
   return {
     assetClass,
     ticker: ticker.trim(),
-    // Only stocks are companies; a bond code can collide with a ticker.
-    name:
-      assetClass === 'STOCK'
-        ? (names.get(ticker.trim().toUpperCase()) ?? null)
-        : null,
+    name: company?.name ?? null,
+    sector: company?.sector ?? null,
+    units,
+    value,
     percent,
   };
 }
 
-/** The newest report of each fund in `danhmucquy.json`. */
-function newestReports(
+/** Every report of every fund in `danhmucquy.json`, in the order listed. */
+function allReports(
   data: unknown,
-  names: Map<string, string>,
-): FundReport[] {
+  names: Map<string, Company>,
+): StoredReport[] {
   if (!Array.isArray(data)) throw new ShapeError('not a list');
-  const newest = new Map<string, { period: string; rows: unknown[] }>();
-  for (const item of data as unknown[]) {
+  if (data.length > MAX_CACHED_REPORTS) throw new ShapeError('too many reports');
+  const seen = new Set<string>();
+  const funds = new Set<string>();
+  return (data as unknown[]).map((item) => {
     const body = isObject(item) ? item.data : undefined;
     if (
       !isObject(body) ||
@@ -167,20 +213,41 @@ function newestReports(
       throw new ShapeError('report');
     }
     const code = normalizeFundCode(body.quyName);
-    const seen = newest.get(code);
-    if (!seen || seen.period < body.kyBaoCao) {
-      newest.set(code, { period: body.kyBaoCao, rows: body.danhSachCoPhieu });
-    }
-  }
-  if (newest.size > MAX_REPORTS) throw new ShapeError('too many funds');
-  return [...newest].map(([code, { period, rows }]) => {
+    const key = `${code} ${body.kyBaoCao}`;
+    if (seen.has(key)) throw new ShapeError('a report listed twice');
+    seen.add(key);
+    funds.add(code);
+    if (funds.size > MAX_REPORTS) throw new ShapeError('too many funds');
+    const rows = body.danhSachCoPhieu as unknown[];
     if (rows.length > MAX_HOLDINGS) throw new ShapeError('too many rows');
     return {
       code,
-      period,
+      period: body.kyBaoCao,
       holdings: rows.map((row) => holdingOf(row, names)),
     };
   });
+}
+
+/**
+ * The newest report of each fund, each row in the shape `POST
+ * /funds/allocation` takes (it refuses the fields it does not know).
+ */
+export function latestReports(reports: StoredReport[]): FundReport[] {
+  const newest = new Map<string, StoredReport>();
+  for (const report of reports) {
+    const seen = newest.get(report.code);
+    if (!seen || seen.period < report.period) newest.set(report.code, report);
+  }
+  return [...newest.values()].map(({ code, period, holdings }) => ({
+    code,
+    period,
+    holdings: holdings.map(({ assetClass, ticker, name, percent }) => ({
+      assetClass,
+      ticker,
+      name,
+      percent,
+    })),
+  }));
 }
 
 /**
@@ -216,23 +283,17 @@ export async function refreshFundHoldings(
     const data = await get(fetch, `${ORIGIN}${manifest.base}${REPORTS_FILE}`);
     const names = await get(fetch, `${ORIGIN}${manifest.base}${NAMES_FILE}`)
       .then(namesOf)
-      .catch(() => new Map<string, string>());
+      .catch(() => new Map<string, Company>());
     return {
       cache: {
         version: HOLDINGS_CACHE_VERSION,
         revision: manifest.revision,
         checkedOn: today,
-        reports: newestReports(data, names),
+        reports: allReports(data, names),
       },
       error: null,
     };
   } catch (error) {
-    const message =
-      error instanceof ShapeError
-        ? `DigiWealth answered in an unexpected shape (${error.message})`
-        : error instanceof Error
-          ? error.message
-          : String(error);
-    return { cache: cached, error: message };
+    return { cache: cached, error: readError('DigiWealth', error) };
   }
 }
