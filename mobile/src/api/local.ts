@@ -3,9 +3,9 @@ import type { ExcelModule } from '../../../core/src'
 import { persistence } from '../lib/persistence'
 
 // The app's API (core/src) with its data kept in SQLite on this phone, and the fund portfolio
-// reports kept next to it.
+// reports, NAV histories and index closes kept next to it.
 
-export { holdingsStore } from '../lib/persistence'
+export { holdingsStore, indexHistoryStore, navHistoryStore } from '../lib/persistence'
 
 export const localApi = createLocalApi({
   persistence,

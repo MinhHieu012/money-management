@@ -1,6 +1,8 @@
 import { SQLiteStorage } from 'expo-sqlite/kv-store'
 import type { Data, Persistence } from '../../../core/src'
 import type { HoldingsCache } from '../../../core/src/lib/digiwealth'
+import type { NavHistoryCache } from '../../../core/src/lib/fmarket'
+import type { IndexHistoryCache } from '../../../core/src/lib/kbs'
 
 // Where the money data lives: a SQLite database in the
 // app's private storage on the phone. It is not synced anywhere and goes away when the app
@@ -35,3 +37,19 @@ export const holdingsStore = {
   },
   save: (cache: HoldingsCache) => storage.setItemAsync(HOLDINGS_KEY, JSON.stringify(cache)),
 }
+
+/** One copy of public figures under `key`, next to the data like the portfolio reports. */
+function kept<T>(key: string) {
+  return {
+    load: async () => {
+      const text = await storage.getItemAsync(key)
+      return text === null ? null : (JSON.parse(text) as T)
+    },
+    save: (value: T) => storage.setItemAsync(key, JSON.stringify(value)),
+  }
+}
+
+/** VN-Index and VN30 closes (`core/src/lib/kbs.ts`). */
+export const indexHistoryStore = kept<IndexHistoryCache>('indexHistory')
+/** A fund's NAV history from Fmarket (`core/src/lib/fmarket.ts`), one copy per fund code. */
+export const navHistoryStore = (code: string) => kept<NavHistoryCache>(`fundNavHistory:${code}`)

@@ -675,6 +675,7 @@ export function FundDetail({ fundId, onGone, buy }: { fundId: number; onGone: ()
               {t('m.funds.sell')}
             </Button>
           </View>
+          <Button onPress={() => router.push({ pathname: '/fund-insights', params: { fundId: String(data.id) } })}>{t('fundInsights.open')}</Button>
 
           <Card style={styles.list}>
             <CardTitle>{t('m.funds.historyTitle')}</CardTitle>

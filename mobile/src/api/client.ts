@@ -2,7 +2,10 @@ import { File as LocalFile } from 'expo-file-system'
 import type { LocalRequest, LocalResponse } from '../../../core/src'
 import type { HoldingsRefresh } from '../../../core/src/lib/digiwealth'
 import { refreshFundHoldings } from '../../../core/src/lib/digiwealth'
-import { fetchFmarketNavs } from '../../../core/src/lib/fmarket'
+import type { NavHistoryRefresh } from '../../../core/src/lib/fmarket'
+import { fetchFmarketNavs, refreshNavHistory } from '../../../core/src/lib/fmarket'
+import type { IndexHistoryRefresh } from '../../../core/src/lib/kbs'
+import { refreshIndexHistory } from '../../../core/src/lib/kbs'
 import i18n, { currentLanguage } from '../i18n'
 import type { PickedFile } from './types'
 
@@ -118,16 +121,41 @@ export const fetchFundNavs = (codes: string[], today: string) => fetchFmarketNav
  * a day unless `force`. The request carries nothing about the user. Never throws for a failed read:
  * the copy already kept comes back with the reason in `error`.
  */
-export async function refreshFundReports(today: string, force: boolean): Promise<HoldingsRefresh> {
-  // Deferred like the data layer in api().
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { holdingsStore } = require('./local') as typeof import('./local')
-  const cached = await holdingsStore.load()
-  const result = await refreshFundHoldings(fetch, cached, today, force)
+export function refreshFundReports(today: string, force: boolean): Promise<HoldingsRefresh> {
+  return refreshKept(stores().holdingsStore, (cached) => refreshFundHoldings(fetch, cached, today, force))
+}
+
+/**
+ * The whole NAV history of one fund from Fmarket, kept on the phone and checked at most once a day
+ * unless `force`. The request carries only the fund code and the date. Never throws.
+ */
+export function refreshFundNavHistory(code: string, today: string, force: boolean): Promise<NavHistoryRefresh> {
+  return refreshKept(stores().navHistoryStore(code), (cached) => refreshNavHistory(fetch, cached, code, today, force))
+}
+
+/**
+ * VN-Index and VN30 closes from KBS, kept on the phone and checked at most once a day unless
+ * `force`. The request carries only the index codes and the dates. Never throws.
+ */
+export function refreshMarketIndexes(today: string, force: boolean): Promise<IndexHistoryRefresh> {
+  return refreshKept(stores().indexHistoryStore, (cached) => refreshIndexHistory(fetch, cached, today, force))
+}
+
+// Deferred like the data layer in api().
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const stores = () => require('./local') as typeof import('./local')
+
+/** Loads a kept copy, refreshes it and saves a new one. */
+async function refreshKept<T>(
+  store: { load: () => Promise<T | null>; save: (value: T) => Promise<void> },
+  refresh: (cached: T | null) => Promise<{ cache: T | null; error: string | null }>,
+): Promise<{ cache: T | null; error: string | null }> {
+  const cached = await store.load()
+  const result = await refresh(cached)
   if (result.cache && result.cache !== cached) {
     // A copy that could not be kept is still shown; the next open downloads it again.
     try {
-      await holdingsStore.save(result.cache)
+      await store.save(result.cache)
     } catch (error) {
       return { cache: result.cache, error: error instanceof Error ? error.message : String(error) }
     }
