@@ -210,7 +210,7 @@ function DeviceNotificationsCard({ reminders }: { reminders: Reminder[] | undefi
           accessibilityLabel={t('m.reminders.deviceTitle')}
           value={on}
           onValueChange={(next) => void toggle(next)}
-          trackColor={{ true: c.income, false: c.line }}
+          trackColor={{ true: c.income, false: c.fieldLine }}
         />
       </View>
       <T size="sm" color="muted">
@@ -283,7 +283,7 @@ export default function RemindersScreen() {
                     onValueChange={(enabled) =>
                       update.mutate({ id: reminder.id, enabled }, { onError: (error) => toast.error(errorMessage(error)) })
                     }
-                    trackColor={{ true: c.income, false: c.line }}
+                    trackColor={{ true: c.income, false: c.fieldLine }}
                   />
                 </View>
               ))}

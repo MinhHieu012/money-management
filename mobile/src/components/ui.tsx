@@ -131,7 +131,7 @@ export function Button({ children, variant = 'secondary', loading, disabled, ico
   const { c, r } = useTheme()
   const palette = {
     primary: { bg: c.accent, fg: 'accentFg', border: c.accentEdge },
-    secondary: { bg: c.field, fg: 'fg', border: c.line },
+    secondary: { bg: c.field, fg: 'fg', border: c.fieldLine },
     danger: { bg: c.expense, fg: 'onExpense', border: c.expense },
   } as const
   const { bg, fg, border } = palette[variant]
@@ -216,7 +216,7 @@ export function Input({ style, ...props }: TextInputProps) {
       {...props}
       style={[
         styles.input,
-        { color: c.fg, backgroundColor: c.field, borderColor: c.line, borderRadius: r.control, fontFamily },
+        { color: c.fg, backgroundColor: c.field, borderColor: c.fieldLine, borderRadius: r.control, fontFamily },
         style,
       ]}
     />
@@ -328,7 +328,7 @@ export function Chip({ label, icon, selected, onPress, role = 'radio', disabled 
       style={[
         styles.chip,
         disabled && styles.disabled,
-        { borderRadius: r.control, borderColor: selected ? c.fg : c.line, backgroundColor: selected ? c.fg : c.field },
+        { borderRadius: r.control, borderColor: selected ? c.fg : c.fieldLine, backgroundColor: selected ? c.fg : c.field },
       ]}
     >
       {Icon ? createElement(Icon, { size: 16, color: selected ? c.bg : c.fg }) : icon && <Text style={styles.chipIcon}>{icon}</Text>}
@@ -508,7 +508,7 @@ export function MonthSwitcher({ month, onChange, allowFuture }: { month: string;
   const { t } = useTranslation()
   const { c, r } = useTheme()
   return (
-    <View style={[styles.monthSwitcher, { backgroundColor: c.field, borderColor: c.line, borderRadius: r.control }]}>
+    <View style={[styles.monthSwitcher, { backgroundColor: c.field, borderColor: c.fieldLine, borderRadius: r.control }]}>
       <IconButton label={t('dashboard.previousMonth')} onPress={() => onChange(addMonths(month, -1))}>
         <ChevronLeft size={22} color={c.fg} />
       </IconButton>

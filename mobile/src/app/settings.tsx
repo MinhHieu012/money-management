@@ -106,7 +106,7 @@ export default function SettingsScreen() {
                 accessibilityLabel={`${t(`settings.themeName.${id}`)}: ${t(`settings.themeDescription.${id}`)}`}
                 accessibilityState={{ selected, checked: selected }}
                 onPress={() => setTheme(id)}
-                style={[styles.theme, { borderColor: selected ? c.fg : c.line, borderRadius: r.control }]}
+                style={[styles.theme, { borderColor: selected ? c.fg : c.fieldLine, borderRadius: r.control }]}
               >
                 <View style={[styles.swatch, { backgroundColor: preview.bg, borderColor: preview.line, borderRadius: THEMES[id].radius.control }]}>
                   <View style={[styles.swatchDot, { backgroundColor: preview.accent, borderRadius: THEMES[id].radius.pill }]} />

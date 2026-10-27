@@ -257,7 +257,7 @@ export default function TransactionsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={applied ? `${t('transactions.filters')}: ${applied} ${t('transactions.filtersApplied')}` : t('transactions.filters')}
                 onPress={() => setFiltersOpen(true)}
-                style={[styles.filterButton, { backgroundColor: applied ? c.fg : c.field, borderColor: applied ? c.fg : c.line, borderRadius: r.control }]}
+                style={[styles.filterButton, { backgroundColor: applied ? c.fg : c.field, borderColor: applied ? c.fg : c.fieldLine, borderRadius: r.control }]}
               >
                 <SlidersHorizontal size={20} color={applied ? c.bg : c.fg} />
                 {applied > 0 && (

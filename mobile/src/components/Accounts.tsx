@@ -149,7 +149,7 @@ function AccountForm({ account, accounts, onDone }: { account?: Account; account
           value={isDefault}
           disabled={lockedDefault}
           onValueChange={setIsDefault}
-          trackColor={{ true: c.income, false: c.line }}
+          trackColor={{ true: c.income, false: c.fieldLine }}
         />
       </View>
       {failure && <ErrorText>{failure}</ErrorText>}
