@@ -1,0 +1,1133 @@
+{
+ "revision": "fae00206f65d4e7ad040",
+ "reports": [
+  {
+   "code": "DCDS",
+   "period": "2026-08",
+   "holdings": [
+    {
+     "assetClass": "STOCK",
+     "ticker": "ABB",
+     "name": "Ngân hàng TMCP An Bình",
+     "sector": "Ngân hàng",
+     "units": 3677229,
+     "value": 63616061700,
+     "percent": 0.9990332535345301
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "ACB",
+     "name": "Ngân hàng TMCP Á Châu",
+     "sector": "Ngân hàng",
+     "units": 6188801,
+     "value": 140176342650,
+     "percent": 2.2013438732910497
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "BID",
+     "name": "Ngân hàng TMCP Đầu tư và Phát triển Việt Nam",
+     "sector": "Ngân hàng",
+     "units": 13260121,
+     "value": 488635458850,
+     "percent": 7.6735820986424494
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "BSR",
+     "name": "CTCP Lọc hóa Dầu Bình Sơn",
+     "sector": "Dầu khí",
+     "units": 1424100,
+     "value": 37881060000,
+     "percent": 0.594888108566091
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "BVH",
+     "name": "Tập đoàn Bảo Việt",
+     "sector": "Bảo hiểm",
+     "units": 178600,
+     "value": 11430400000,
+     "percent": 0.179504191175058
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "CEO",
+     "name": "CTCP Tập đoàn C.E.O",
+     "sector": "BĐS",
+     "units": 868800,
+     "value": 11294400000,
+     "percent": 0.177368433021379
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "CII",
+     "name": "CTCP Đầu tư Hạ tầng Kỹ thuật Thành phố Hồ Chí Minh",
+     "sector": "Hạ tầng",
+     "units": 1307800,
+     "value": 19224660000,
+     "percent": 0.30190606137278597
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "CTG",
+     "name": "Ngân hàng TMCP Công Thương Việt Nam",
+     "sector": "Ngân hàng",
+     "units": 3404805,
+     "value": 108783519750,
+     "percent": 1.7083477153817601
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "CTR",
+     "name": "Tổng Công ty cổ phần Công trình Viettel",
+     "sector": "Xây dựng",
+     "units": 676820,
+     "value": 52115140000,
+     "percent": 0.8184215822433959
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DGW",
+     "name": "CTCP Thế Giới Số",
+     "sector": "Bán lẻ",
+     "units": 1075400,
+     "value": 45381880000,
+     "percent": 0.712681766465176
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DHC",
+     "name": "CTCP Đông Hải Bến Tre",
+     "sector": "Vật liệu",
+     "units": 1017860,
+     "value": 37559034000,
+     "percent": 0.589830978748469
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DMX",
+     "name": null,
+     "sector": null,
+     "units": 1618300,
+     "value": 129302170000,
+     "percent": 2.0305747343076197
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DPG",
+     "name": "CTCP Tập đoàn Đạt Phương",
+     "sector": "Xây dựng",
+     "units": 391100,
+     "value": 11596115000,
+     "percent": 0.182106596781211
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DPM",
+     "name": "Tổng Công ty Phân bón và Hóa chất Dầu khí - CTCP",
+     "sector": "Vật liệu",
+     "units": 1859200,
+     "value": 40902400000,
+     "percent": 0.642335546360468
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DXG",
+     "name": "CTCP Tập đoàn Đất Xanh",
+     "sector": "BĐS",
+     "units": 5261400,
+     "value": 63662940000,
+     "percent": 0.999769435236409
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DXS",
+     "name": "CTCP Dịch vụ Bất động sản Đất Xanh",
+     "sector": "BĐS",
+     "units": 460100,
+     "value": 2792807000,
+     "percent": 0.0438585317786814
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "FPT",
+     "name": "CTCP FPT",
+     "sector": "Công nghệ",
+     "units": 2560200,
+     "value": 187406640000,
+     "percent": 2.94305337818758
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "GAS",
+     "name": "Tổng Công ty Khí Việt Nam - CTCP",
+     "sector": "Dầu khí",
+     "units": 286100,
+     "value": 24089620000,
+     "percent": 0.378305899514847
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "GEL",
+     "name": "CTCP Hạ tầng GELEX",
+     "sector": "Vật liệu",
+     "units": 637000,
+     "value": 18568550000,
+     "percent": 0.29160244165065297
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "GEX",
+     "name": "CTCP Tập đoàn GELEX",
+     "sector": "Hạ tầng",
+     "units": 3076100,
+     "value": 81362845000,
+     "percent": 1.27773058540616
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "GMD",
+     "name": "CTCP Gemadept",
+     "sector": "Hạ tầng",
+     "units": 1455700,
+     "value": 115728150000,
+     "percent": 1.81740691156353
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "HDB",
+     "name": "Ngân hàng TMCP Phát triển Thành phố Hồ Chí Minh",
+     "sector": "Ngân hàng",
+     "units": 7696024,
+     "value": 213949467200,
+     "percent": 3.35988469887936
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "HHS",
+     "name": "CTCP Đầu tư Dịch vụ Hoàng Huy",
+     "sector": "Ô tô",
+     "units": 2819800,
+     "value": 31158790000,
+     "percent": 0.489320880891612
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "HPG",
+     "name": "CTCP Tập đoàn Hòa Phát",
+     "sector": "Vật liệu",
+     "units": 10805378,
+     "value": 238798853800,
+     "percent": 3.7501220521504
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "HVN",
+     "name": "Tổng Công ty Hàng không Việt Nam - CTCP",
+     "sector": "Vận tải",
+     "units": 394631,
+     "value": 9056781450,
+     "percent": 0.14222863844060699
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "KDH",
+     "name": "CTCP Đầu tư và Kinh doanh Nhà Khang Điền",
+     "sector": "BĐS",
+     "units": 392400,
+     "value": 7141680000,
+     "percent": 0.112153685962966
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "LPS",
+     "name": null,
+     "sector": null,
+     "units": 148800,
+     "value": 3898560000,
+     "percent": 0.061223391967685704
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "MBB",
+     "name": "Ngân hàng TMCP Quân đội",
+     "sector": "Ngân hàng",
+     "units": 8512425,
+     "value": 179186546250,
+     "percent": 2.81396417046283
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "MBS",
+     "name": "CTCP Chứng khoán MB",
+     "sector": "Chứng khoán",
+     "units": 189700,
+     "value": 3395630000,
+     "percent": 0.053325326907174106
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "MCH",
+     "name": "CTCP Hàng tiêu dùng Masan",
+     "sector": "Bán lẻ",
+     "units": 106800,
+     "value": 15272400000,
+     "percent": 0.239839359016479
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "MSB",
+     "name": "Ngân hàng TMCP Hàng hải Việt Nam",
+     "sector": "Ngân hàng",
+     "units": 4719600,
+     "value": 63006660000,
+     "percent": 0.9894631458165839
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "MSN",
+     "name": "CTCP Tập đoàn Masan",
+     "sector": "Thực phẩm",
+     "units": 1015800,
+     "value": 71309160000,
+     "percent": 1.11984646986744
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "MSR",
+     "name": "CTCP Masan High-Tech Materials",
+     "sector": "Vật liệu",
+     "units": 844500,
+     "value": 39860400000,
+     "percent": 0.625971869918313
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "MWG",
+     "name": "CTCP Đầu tư Thế giới Di động",
+     "sector": "Bán lẻ",
+     "units": 5492300,
+     "value": 411922500000,
+     "percent": 6.46887380925496
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "NLG",
+     "name": "CTCP Đầu tư Nam Long",
+     "sector": "BĐS",
+     "units": 98000,
+     "value": 2381400000,
+     "percent": 0.037397753435075204
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PC1",
+     "name": "CTCP Tập Đoàn PC1",
+     "sector": "Hạ tầng",
+     "units": 2326200,
+     "value": 48152340000,
+     "percent": 0.756189358630179
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PDR",
+     "name": "CTCP Phát triển Bất động sản Phát Đạt",
+     "sector": "BĐS",
+     "units": 2518300,
+     "value": 31226920000,
+     "percent": 0.490390801501981
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PET",
+     "name": "Tổng Công ty cổ phần Dịch vụ Tổng hợp Dầu khí",
+     "sector": "Bán lẻ",
+     "units": 804690,
+     "value": 31302441000,
+     "percent": 0.49157679114554
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PHP",
+     "name": "CTCP Cảng Hải Phòng",
+     "sector": "Hạ tầng",
+     "units": 226400,
+     "value": 10640800000,
+     "percent": 0.167104230600465
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PNJ",
+     "name": "CTCP Vàng bạc Đá quý Phú Nhuận",
+     "sector": "Bán lẻ",
+     "units": 690000,
+     "value": 29049000000,
+     "percent": 0.45618851916330705
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "POW",
+     "name": "Tổng Công ty Điện lực Dầu khí Việt Nam - CTCP",
+     "sector": "Điện",
+     "units": 1948700,
+     "value": 25527970000,
+     "percent": 0.400893897605608
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PVD",
+     "name": "Tổng Công ty cổ phần Khoan và Dịch vụ khoan Dầu khí",
+     "sector": "Dầu khí",
+     "units": 889836,
+     "value": 17040359400,
+     "percent": 0.267603577427675
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PVS",
+     "name": "Tổng Công ty cổ phần Dịch vụ Kỹ thuật Dầu khí Việt Nam",
+     "sector": "Dầu khí",
+     "units": 3000200,
+     "value": 118807920000,
+     "percent": 1.8657719401587902
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PVT",
+     "name": "Tổng Công ty cổ phần Vận tải Dầu khí",
+     "sector": "Dầu khí",
+     "units": 818500,
+     "value": 16533700000,
+     "percent": 0.25964694548143996
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "SHB",
+     "name": "Ngân hàng TMCP Sài Gòn - Hà Nội",
+     "sector": "Ngân hàng",
+     "units": 682546,
+     "value": 8327061200,
+     "percent": 0.13076903569177
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "SSI",
+     "name": "CTCP Chứng khoán SSI",
+     "sector": "Chứng khoán",
+     "units": 3020280,
+     "value": 64482978000,
+     "percent": 1.01264739733072
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "STB",
+     "name": "Ngân hàng TMCP Sài Gòn Thương Tín",
+     "sector": "Ngân hàng",
+     "units": 1694900,
+     "value": 127964950000,
+     "percent": 2.00957489226158
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "TAL",
+     "name": "CTCP Đầu tư Bất động sản Taseco",
+     "sector": "BĐS",
+     "units": 1641520,
+     "value": 40873848000,
+     "percent": 0.641887162781028
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "TCB",
+     "name": "Ngân hàng TMCP Kỹ thương Việt Nam",
+     "sector": "Ngân hàng",
+     "units": 8702000,
+     "value": 290646800000,
+     "percent": 4.56434759515143
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "TCH",
+     "name": "CTCP Đầu tư Dịch vụ Tài chính Hoàng Huy",
+     "sector": "Ô tô",
+     "units": 3790100,
+     "value": 50787340000,
+     "percent": 0.7975696728577021
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "TCX",
+     "name": "CTCP Chứng khoán Kỹ Thương",
+     "sector": "Chứng khoán",
+     "units": 259300,
+     "value": 10579440000,
+     "percent": 0.166140626774658
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "TVN",
+     "name": null,
+     "sector": null,
+     "units": 955900,
+     "value": 9081050000,
+     "percent": 0.142609754275464
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VCB",
+     "name": "Ngân hàng TMCP Ngoại thương Việt Nam",
+     "sector": "Ngân hàng",
+     "units": 1644400,
+     "value": 98828440000,
+     "percent": 1.552012106951
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VCI",
+     "name": "CTCP Chứng khoán Vietcap",
+     "sector": "Chứng khoán",
+     "units": 1884000,
+     "value": 43049400000,
+     "percent": 0.676052257801262
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VGI",
+     "name": "Tổng Công ty cổ phần Đầu tư Quốc tế Viettel",
+     "sector": "Viễn thông",
+     "units": 259300,
+     "value": 22896190000,
+     "percent": 0.359564150593195
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VHM",
+     "name": "CTCP Vinhomes",
+     "sector": "BĐS",
+     "units": 5093200,
+     "value": 371803600000,
+     "percent": 5.83884242843425
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VIC",
+     "name": "Tập đoàn VINGROUP - CTCP",
+     "sector": "BĐS",
+     "units": 2841300,
+     "value": 670546800000,
+     "percent": 10.5303367317875
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VIX",
+     "name": "CTCP Chứng khoán VIX",
+     "sector": "Chứng khoán",
+     "units": 3778365,
+     "value": 53274946500,
+     "percent": 0.8366353042218109
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VNM",
+     "name": "CTCP Sữa Việt Nam",
+     "sector": "Thực phẩm",
+     "units": 1874300,
+     "value": 116768890000,
+     "percent": 1.83375080083456
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VPB",
+     "name": "Ngân hàng TMCP Việt Nam Thịnh Vượng",
+     "sector": "Ngân hàng",
+     "units": 10778550,
+     "value": 299643690000,
+     "percent": 4.7056356920282605
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VPX",
+     "name": "CTCP Chứng khoán VPBank",
+     "sector": "Chứng khoán",
+     "units": 4586300,
+     "value": 120390375000,
+     "percent": 1.89062297816672
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VRE",
+     "name": "CTCP Vincom Retail",
+     "sector": "BĐS",
+     "units": 968800,
+     "value": 25285680000,
+     "percent": 0.397088950230206
+    },
+    {
+     "assetClass": "BOND",
+     "ticker": "BOND",
+     "name": null,
+     "sector": null,
+     "units": 533824,
+     "value": 53382400000,
+     "percent": 0.838322765168622
+    },
+    {
+     "assetClass": "CASH",
+     "ticker": "CASH",
+     "name": null,
+     "sector": null,
+     "units": 0,
+     "value": 380255041907,
+     "percent": 5.971564751693189
+    },
+    {
+     "assetClass": "OTHER",
+     "ticker": "OTHER",
+     "name": null,
+     "sector": null,
+     "units": 0,
+     "value": 199629187925,
+     "percent": 3.1349975428165977
+    }
+   ]
+  },
+  {
+   "code": "DCDS",
+   "period": "2026-09",
+   "holdings": [
+    {
+     "assetClass": "STOCK",
+     "ticker": "ABB",
+     "name": "Ngân hàng TMCP An Bình",
+     "sector": "Ngân hàng",
+     "units": 2789429,
+     "value": 50488664900,
+     "percent": 0.821775111986033
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "ACB",
+     "name": "Ngân hàng TMCP Á Châu",
+     "sector": "Ngân hàng",
+     "units": 5373101,
+     "value": 113372431100,
+     "percent": 1.8452981960972998
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "BID",
+     "name": "Ngân hàng TMCP Đầu tư và Phát triển Việt Nam",
+     "sector": "Ngân hàng",
+     "units": 13212121,
+     "value": 474975749950,
+     "percent": 7.730908529249129
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "BSR",
+     "name": "CTCP Lọc hóa Dầu Bình Sơn",
+     "sector": "Dầu khí",
+     "units": 1995100,
+     "value": 62646140000,
+     "percent": 1.01965537840936
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "BVH",
+     "name": "Tập đoàn Bảo Việt",
+     "sector": "Bảo hiểm",
+     "units": 1137800,
+     "value": 84766100000,
+     "percent": 1.37968931161258
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "CTG",
+     "name": "Ngân hàng TMCP Công Thương Việt Nam",
+     "sector": "Ngân hàng",
+     "units": 2734205,
+     "value": 82026150000,
+     "percent": 1.33509271309793
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "CTR",
+     "name": "Tổng Công ty cổ phần Công trình Viettel",
+     "sector": "Xây dựng",
+     "units": 670920,
+     "value": 48037872000,
+     "percent": 0.7818849581497
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DCM",
+     "name": "CTCP - Tổng công ty Phân bón Dầu khí Cà Mau",
+     "sector": "Vật liệu",
+     "units": 624400,
+     "value": 20917400000,
+     "percent": 0.340460552116058
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DGW",
+     "name": "CTCP Thế Giới Số",
+     "sector": "Bán lẻ",
+     "units": 901500,
+     "value": 40747800000,
+     "percent": 0.663228627148437
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DHC",
+     "name": "CTCP Đông Hải Bến Tre",
+     "sector": "Vật liệu",
+     "units": 1338560,
+     "value": 53073904000,
+     "percent": 0.8638535696977
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DMX",
+     "name": null,
+     "sector": null,
+     "units": 1475300,
+     "value": 113745630000,
+     "percent": 1.85137254107054
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DPG",
+     "name": "CTCP Tập đoàn Đạt Phương",
+     "sector": "Xây dựng",
+     "units": 562800,
+     "value": 15420720000,
+     "percent": 0.250994236627264
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DPM",
+     "name": "Tổng Công ty Phân bón và Hóa chất Dầu khí - CTCP",
+     "sector": "Vật liệu",
+     "units": 582400,
+     "value": 13045760000,
+     "percent": 0.21233837151718601
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DRI",
+     "name": null,
+     "sector": null,
+     "units": 208800,
+     "value": 3278160000,
+     "percent": 0.053356734753113505
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "DXG",
+     "name": "CTCP Tập đoàn Đất Xanh",
+     "sector": "BĐS",
+     "units": 3567200,
+     "value": 36207080000,
+     "percent": 0.589321925636565
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "FPT",
+     "name": "CTCP FPT",
+     "sector": "Công nghệ",
+     "units": 2600210,
+     "value": 163813230000,
+     "percent": 2.6662942205874
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "FRT",
+     "name": "CTCP Bán lẻ Kỹ thuật số FPT",
+     "sector": "Bán lẻ",
+     "units": 164800,
+     "value": 24225600000,
+     "percent": 0.394306230762082
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "GAS",
+     "name": "Tổng Công ty Khí Việt Nam - CTCP",
+     "sector": "Dầu khí",
+     "units": 266700,
+     "value": 21869400000,
+     "percent": 0.35595571143865495
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "GEE",
+     "name": "CTCP Điện lực Gelex",
+     "sector": "Sản xuất",
+     "units": 68800,
+     "value": 5208160000,
+     "percent": 0.0847702405226639
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "GEL",
+     "name": "CTCP Hạ tầng GELEX",
+     "sector": "Vật liệu",
+     "units": 1013300,
+     "value": 29892350000,
+     "percent": 0.486540678337004
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "GEX",
+     "name": "CTCP Tập đoàn GELEX",
+     "sector": "Hạ tầng",
+     "units": 2009000,
+     "value": 48416900000,
+     "percent": 0.788054180048571
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "GMD",
+     "name": "CTCP Gemadept",
+     "sector": "Hạ tầng",
+     "units": 1575700,
+     "value": 123062170000,
+     "percent": 2.00301253228414
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "HDB",
+     "name": "Ngân hàng TMCP Phát triển Thành phố Hồ Chí Minh",
+     "sector": "Ngân hàng",
+     "units": 7975024,
+     "value": 219313160000,
+     "percent": 3.56963482746027
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "HHS",
+     "name": "CTCP Đầu tư Dịch vụ Hoàng Huy",
+     "sector": "Ô tô",
+     "units": 3531900,
+     "value": 32846670000,
+     "percent": 0.534626454691977
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "HPG",
+     "name": "CTCP Tập đoàn Hòa Phát",
+     "sector": "Vật liệu",
+     "units": 8776778,
+     "value": 176852076700,
+     "percent": 2.87852006827586
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "HVN",
+     "name": "Tổng Công ty Hàng không Việt Nam - CTCP",
+     "sector": "Vận tải",
+     "units": 394631,
+     "value": 8109667050,
+     "percent": 0.131996410706895
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "IDC",
+     "name": "Tổng Công ty IDICO - CTCP",
+     "sector": "BĐS",
+     "units": 1083000,
+     "value": 36388800000,
+     "percent": 0.592279678107261
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "MBB",
+     "name": "Ngân hàng TMCP Quân đội",
+     "sector": "Ngân hàng",
+     "units": 6230775,
+     "value": 122434728750,
+     "percent": 1.9928000300422002
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "MSB",
+     "name": "Ngân hàng TMCP Hàng hải Việt Nam",
+     "sector": "Ngân hàng",
+     "units": 4719600,
+     "value": 67018320000,
+     "percent": 1.09081885076973
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "MSR",
+     "name": "CTCP Masan High-Tech Materials",
+     "sector": "Vật liệu",
+     "units": 729000,
+     "value": 40313700000,
+     "percent": 0.6561630298144671
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "MWG",
+     "name": "CTCP Đầu tư Thế giới Di động",
+     "sector": "Bán lẻ",
+     "units": 4704000,
+     "value": 340569600000,
+     "percent": 5.543256525665
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "NLG",
+     "name": "CTCP Đầu tư Nam Long",
+     "sector": "BĐS",
+     "units": 377200,
+     "value": 8204100000,
+     "percent": 0.133533441805165
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "NT2",
+     "name": "CTCP Điện lực Dầu khí Nhơn Trạch 2",
+     "sector": "Điện",
+     "units": 180000,
+     "value": 3978000000,
+     "percent": 0.0647476300265654
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "NVL",
+     "name": "CTCP Tập đoàn Đầu tư Địa ốc No Va",
+     "sector": "BĐS",
+     "units": 2888800,
+     "value": 29465760000,
+     "percent": 0.479597316976262
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PC1",
+     "name": "CTCP Tập Đoàn PC1",
+     "sector": "Hạ tầng",
+     "units": 942300,
+     "value": 19552725000,
+     "percent": 0.318248517926389
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PLX",
+     "name": "Tập đoàn Xăng Dầu Việt Nam",
+     "sector": "Dầu khí",
+     "units": 1100800,
+     "value": 39188480000,
+     "percent": 0.637848467657983
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "POW",
+     "name": "Tổng Công ty Điện lực Dầu khí Việt Nam - CTCP",
+     "sector": "Điện",
+     "units": 1189600,
+     "value": 15464800000,
+     "percent": 0.25171170156732703
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PVS",
+     "name": "Tổng Công ty cổ phần Dịch vụ Kỹ thuật Dầu khí Việt Nam",
+     "sector": "Dầu khí",
+     "units": 2651620,
+     "value": 88829270000,
+     "percent": 1.44582320499997
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "PVT",
+     "name": "Tổng Công ty cổ phần Vận tải Dầu khí",
+     "sector": "Dầu khí",
+     "units": 2161900,
+     "value": 51453220000,
+     "percent": 0.837474623488053
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "QNS",
+     "name": "CTCP Đường Quảng Ngãi",
+     "sector": "Thực phẩm",
+     "units": 320300,
+     "value": 16399360000,
+     "percent": 0.266922999988048
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "SHB",
+     "name": "Ngân hàng TMCP Sài Gòn - Hà Nội",
+     "sector": "Ngân hàng",
+     "units": 682546,
+     "value": 7815151700,
+     "percent": 0.12720275285899502
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "SSI",
+     "name": "CTCP Chứng khoán SSI",
+     "sector": "Chứng khoán",
+     "units": 307480,
+     "value": 6180348000,
+     "percent": 0.10059398837089599
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "STB",
+     "name": "Ngân hàng TMCP Sài Gòn Thương Tín",
+     "sector": "Ngân hàng",
+     "units": 1479800,
+     "value": 109505200000,
+     "percent": 1.78235348808071
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "TAL",
+     "name": "CTCP Đầu tư Bất động sản Taseco",
+     "sector": "BĐS",
+     "units": 1648020,
+     "value": 37574856000,
+     "percent": 0.611584433029027
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "TCB",
+     "name": "Ngân hàng TMCP Kỹ thương Việt Nam",
+     "sector": "Ngân hàng",
+     "units": 11038600,
+     "value": 359306430000,
+     "percent": 5.84822518748266
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "TCH",
+     "name": "CTCP Đầu tư Dịch vụ Tài chính Hoàng Huy",
+     "sector": "Ô tô",
+     "units": 2728810,
+     "value": 31517755500,
+     "percent": 0.512996473700791
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "TCX",
+     "name": "CTCP Chứng khoán Kỹ Thương",
+     "sector": "Chứng khoán",
+     "units": 81860,
+     "value": 2386219000,
+     "percent": 0.0388391214113527
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VGI",
+     "name": "Tổng Công ty cổ phần Đầu tư Quốc tế Viettel",
+     "sector": "Viễn thông",
+     "units": 220300,
+     "value": 17690090000,
+     "percent": 0.28793147371961897
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VHM",
+     "name": "CTCP Vinhomes",
+     "sector": "BĐS",
+     "units": 3529300,
+     "value": 241757050000,
+     "percent": 3.9349411839401403
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VIC",
+     "name": "Tập đoàn VINGROUP - CTCP",
+     "sector": "BĐS",
+     "units": 3019400,
+     "value": 688121260000,
+     "percent": 11.2001560472333
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VIX",
+     "name": "CTCP Chứng khoán VIX",
+     "sector": "Chứng khoán",
+     "units": 871065,
+     "value": 10714099500,
+     "percent": 0.174387267595226
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VNM",
+     "name": "CTCP Sữa Việt Nam",
+     "sector": "Thực phẩm",
+     "units": 1248400,
+     "value": 74154960000,
+     "percent": 1.20697785689159
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VPB",
+     "name": "Ngân hàng TMCP Việt Nam Thịnh Vượng",
+     "sector": "Ngân hàng",
+     "units": 16802017,
+     "value": 393167197800,
+     "percent": 6.39935753185919
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VPX",
+     "name": "CTCP Chứng khoán VPBank",
+     "sector": "Chứng khoán",
+     "units": 4555400,
+     "value": 117529320000,
+     "percent": 1.9129574983996498
+    },
+    {
+     "assetClass": "STOCK",
+     "ticker": "VRE",
+     "name": "CTCP Vincom Retail",
+     "sector": "BĐS",
+     "units": 636400,
+     "value": 15496340000,
+     "percent": 0.252225060102028
+    },
+    {
+     "assetClass": "BOND",
+     "ticker": "CII124021",
+     "name": null,
+     "sector": null,
+     "units": 746,
+     "value": 74600000000,
+     "percent": 1.2142215183463498
+    },
+    {
+     "assetClass": "BOND",
+     "ticker": "CII426028",
+     "name": null,
+     "sector": null,
+     "units": 533824,
+     "value": 58356860297,
+     "percent": 0.9498412267526689
+    },
+    {
+     "assetClass": "OTHER",
+     "ticker": "OTHER",
+     "name": null,
+     "sector": null,
+     "units": 0,
+     "value": 269242461791,
+     "percent": 4.3823055061551885
+    },
+    {
+     "assetClass": "CASH",
+     "ticker": "CASH",
+     "name": null,
+     "sector": null,
+     "units": 0,
+     "value": 683985211368,
+     "percent": 11.13283595004962
+    }
+   ]
+  }
+ ]
+}
