@@ -3,16 +3,13 @@
     "deny": [
       "Read(legacy/**)",
       "Edit(legacy/**)",
-      "Write(legacy/**)",
       "Read(mobile/*.jks)",
       "Edit(mobile/android/**)",
-      "Write(mobile/android/**)",
       "Bash(git add -f:*)",
       "Bash(git add --force:*)"
     ],
     "ask": [
-      "Edit(core/src/__fixtures__/backend-answers.json)",
-      "Write(core/src/__fixtures__/backend-answers.json)"
+      "Edit(core/src/__fixtures__/backend-answers.json)"
     ]
   },
   "hooks": {
