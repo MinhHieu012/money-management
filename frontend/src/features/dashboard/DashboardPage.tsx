@@ -355,7 +355,7 @@ export function DashboardPage() {
         title={t('dashboard.title')}
         description={t('dashboard.description')}
         actions={
-          <div className="flex items-center gap-1 rounded-xl border border-line bg-field p-1 max-md:w-full">
+          <div className="flex items-center gap-1 rounded-xl border border-field-line bg-field p-1 max-md:w-full">
             <IconButton label={t('dashboard.previousMonth')} onClick={() => setMonth(addMonths(month, -1))}>
               <ChevronLeft className="size-5" aria-hidden />
             </IconButton>

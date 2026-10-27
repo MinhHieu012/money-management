@@ -397,7 +397,7 @@ export function TransactionsPage() {
               type="button"
               aria-haspopup="dialog"
               onClick={() => setSheetOpen(true)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-field px-3 text-sm font-medium transition hover:bg-surface-2 md:min-h-9"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-field-line bg-field px-3 text-sm font-medium transition hover:bg-surface-2 md:min-h-9"
             >
               <Plus className="size-4" aria-hidden />
               {translate('transactions.filters')}
