@@ -1,8 +1,8 @@
 # Design System Master File
 
-> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.
-> If that file exists, its rules **override** this Master file.
-> If not, strictly follow the rules below.
+> **Read "Moni Note decisions" at the end first.** The rules below are the generator's raw
+> output, kept for reference. Only the parts that section adopts apply; `frontend/src/themes.css`,
+> `frontend/CLAUDE.md` and `mobile/CLAUDE.md` win wherever they disagree.
 
 ---
 
