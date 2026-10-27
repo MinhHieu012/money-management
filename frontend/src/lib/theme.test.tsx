@@ -9,7 +9,7 @@ import { ThemeProvider } from './ThemeProvider'
 // ---- The tokens in themes.css ------------------------------------------------
 
 const COLORS = [
-  'bg', 'surface', 'surface-2', 'pop', 'field', 'line', 'card-line', 'fg', 'muted', 'accent', 'accent-fg', 'accent-edge',
+  'bg', 'surface', 'surface-2', 'pop', 'field', 'line', 'field-line', 'card-line', 'fg', 'muted', 'accent', 'accent-fg', 'accent-edge',
   'income', 'expense', 'on-expense', 'warning', 'ring', 'scrim', 'shade',
 ].map((name) => `--${name}`)
 
@@ -97,9 +97,8 @@ describe('theme tokens', () => {
     for (const [on, background] of Object.entries(surfaces)) {
       for (const text of ['fg', 'muted', 'income', 'expense', 'warning']) check(text, on, background, 4.5)
     }
-    // Hovered rows, chips and tracks: the original theme's muted text sits at 4.4 here, so that is the floor.
-    check('fg', 'surface-2', over(color('surface-2'), card), 4.5)
-    check('muted', 'surface-2', over(color('surface-2'), card), 4.4)
+    // Hovered rows, chips and tracks.
+    for (const text of ['fg', 'muted', 'income', 'expense', 'warning']) check(text, 'surface-2', over(color('surface-2'), card), 4.5)
     check('accent-fg', 'accent', color('accent'), 4.5)
     check('on-expense', 'expense', color('expense'), 4.5)
     // The focus ring is not text; 3:1 is the bar for interface parts.
@@ -108,6 +107,9 @@ describe('theme tokens', () => {
     // The edge of primary buttons and the add button: a light accent alone would vanish into the page.
     check('accent-edge', 'bg', page, 3)
     check('accent-edge', 'surface', card, 3)
+    // The border that identifies a form control.
+    check('field-line', 'field', surfaces.field, 3)
+    check('field-line', 'surface', card, 3)
     expect(low).toEqual([])
   })
 })
