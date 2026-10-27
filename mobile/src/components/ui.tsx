@@ -311,19 +311,23 @@ interface ChipProps {
   onPress: () => void
   /** `checkbox` for chips that toggle on their own, `radio` for one choice among several */
   role?: 'radio' | 'checkbox'
+  /** Shown faded and not pressable, such as a range longer than the data */
+  disabled?: boolean
 }
 
-export function Chip({ label, icon, selected, onPress, role = 'radio' }: ChipProps) {
+export function Chip({ label, icon, selected, onPress, role = 'radio', disabled }: ChipProps) {
   const { c, r } = useTheme()
   const Icon = icon ? categoryIconOf(icon) : undefined
   return (
     <Pressable
       accessibilityRole={role}
       accessibilityLabel={label}
-      accessibilityState={{ selected, checked: selected }}
+      accessibilityState={{ selected, checked: selected, disabled }}
       onPress={onPress}
+      disabled={disabled}
       style={[
         styles.chip,
+        disabled && styles.disabled,
         { borderRadius: r.control, borderColor: selected ? c.fg : c.line, backgroundColor: selected ? c.fg : c.field },
       ]}
     >
@@ -550,6 +554,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderWidth: 1 },
   chipIcon: { fontSize: 16 },
+  disabled: { opacity: 0.5 },
   chipMore: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   track: { height: 8, overflow: 'hidden' },
   marker: { position: 'absolute', top: -4, bottom: -4, width: 2, marginLeft: -1 },

@@ -33,7 +33,8 @@ class Invalid extends Error {}
 /** Turns one input value into what the handler uses, or throws `Invalid`. */
 export type Rule<T> = (value: unknown) => T
 
-const invalid = (): never => {
+/** Fails the rule being checked: the field is reported as not valid. */
+export const invalid = (): never => {
   throw new Invalid()
 }
 
@@ -108,6 +109,9 @@ export const listOf =
 
 /** Any finite number, whatever its decimals. */
 export const finite: Rule<number> = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : invalid())
+
+/** A finite number above zero, whatever its decimals. */
+export const positive: Rule<number> = (value) => (finite(value) > 0 ? (value as number) : invalid())
 
 /** An object inside a body, checked field by field like the body itself. */
 export const shape =

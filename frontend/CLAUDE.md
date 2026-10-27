@@ -32,7 +32,7 @@ Before calling a change done: `npm run lint && npm run build && npm test`, and `
 - The API returns totals, percentages, budget status and due notifications. Do not recompute them here; format and display only.
 - The API is `../core`, running in the page. `client.ts` is the only door to it and `local.ts` the only file that knows where the data is stored; everything above them is written as a client of an API and must stay that way. A new rule or endpoint goes in `core/`, not in a component or hook.
 - Accounts are optional: until the user creates one, no screen shows an account field (the API then answers without `account`). Balances per account and the refusal to go below zero come from the API; a refused write is shown with `errorMessage()` like any other.
-- The data is one IndexedDB record (`local.ts`). Clearing site data deletes it, which Settings says; do not keep other copies of the data in `localStorage`. The fund portfolio reports are a second record in the same store (`holdingsStore`), outside the data and the backup.
+- The data is one IndexedDB record (`local.ts`). Clearing site data deletes it, which Settings says; do not keep other copies of the data in `localStorage`. The fund portfolio reports (`holdingsStore`), the index closes (`indexHistoryStore`) and each fund's NAV history (`navHistoryStore(code)`) are further records in the same store, outside the data and the backup.
 - Amounts are integers. Show them with `formatMoney`, `formatSigned`, `formatCompact`, `formatPercent` from `lib/money.ts`. Collect them with `MoneyInput`, which reports an integer.
 - Dates are `YYYY-MM-DD` strings end to end. Use `lib/date.ts`; do not pass them through `new Date()` for display.
 

@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
-import Svg, { Circle, Polyline } from 'react-native-svg'
-import type { CategoryStats, Granularity, SeriesPoint, SpendingPace } from '../api/types'
+import Svg, { Circle, Line, Polyline } from 'react-native-svg'
+import type { CategoryStats, ChartMode, FundPerformance, FundPortfolio, Granularity, SectorGroup, SeriesPoint, SpendingPace } from '../api/types'
 import { formatDate, formatDayShort, formatMonth, formatMonthShort } from '../lib/date'
-import { formatCompact, formatMoney } from '../lib/money'
-import { useTheme } from '../lib/theme'
+import { formatCompact, formatMoney, formatPercent } from '../lib/money'
+import { SERIES, useTheme } from '../lib/theme'
 import { T } from './ui'
 
 // Charts sized for a phone. They only draw what the statistics API returned: no totals or
 // percentages are computed here.
 
 const CHART_HEIGHT = 150
+
+const signedPercent = (percent: number) => `${percent > 0 ? '+' : ''}${formatPercent(percent, 2)}`
 
 type Series = 'income' | 'expense'
 
@@ -265,6 +267,178 @@ export function Donut({ slices, label, total }: { slices: DonutSlice[]; label: s
         <T weight="700" tabular>
           {formatCompact(total)}
         </T>
+      </View>
+    </View>
+  )
+}
+
+type FundLine = 'fund' | 'VNINDEX' | 'VN30'
+
+/**
+ * A fund's NAV, or its return next to the indexes'. Touching and dragging across the chart picks
+ * a day, written out above it with each line's value; until then the last day is shown.
+ */
+export function PriceLines({ data, mode, code, label }: { data: FundPerformance; mode: ChartMode; code: string; label: string }) {
+  const { t } = useTranslation()
+  const { c, r, resolved } = useTheme()
+  const [width, setWidth] = useState(0)
+  const [picked, setPicked] = useState<number | null>(null)
+  const points = data.points
+  const format = mode === 'NAV' ? formatMoney : signedPercent
+  const colors = { fund: SERIES[resolved][0], VNINDEX: SERIES[resolved][2], VN30: SERIES[resolved][1] }
+  const lines = ([['fund', code], ['VNINDEX', 'VN-Index'], ['VN30', 'VN30']] as const)
+    .filter(([key]) => points.some((point) => point[key] !== null))
+    .map(([key, name]) => ({ key: key as FundLine, name }))
+  const values = points.flatMap((point) => lines.map(({ key }) => point[key] ?? 0))
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = max - min || 1
+  const last = points.length - 1
+  const x = (index: number) => (last === 0 ? 0 : (index / last) * width)
+  const y = (value: number) => CHART_HEIGHT - ((value - min) / span) * CHART_HEIGHT
+  const polyline = (key: FundLine) => points.map((point, index) => `${x(index)},${y(point[key] ?? 0)}`).join(' ')
+  const selected = points[picked ?? last]
+  const pick = (locationX: number) => setPicked(Math.max(0, Math.min(last, Math.round((locationX / (width || 1)) * last))))
+
+  return (
+    <View style={styles.gap}>
+      <View accessibilityLiveRegion="polite">
+        <T size="sm" weight="600">
+          {formatDate(selected.date)}
+        </T>
+        <View style={styles.legend}>
+          {lines.map(({ key, name }) => (
+            <View key={key} style={styles.legendItem}>
+              <View style={[styles.swatch, { backgroundColor: colors[key], borderRadius: r.pill }]} />
+              <T size="sm" color="muted">
+                {name}
+              </T>
+              <T size="sm" weight="600" tabular>
+                {format(selected[key] ?? 0)}
+              </T>
+            </View>
+          ))}
+        </View>
+      </View>
+      <View
+        accessible
+        accessibilityLabel={`${label}. ${lines.map(({ key, name }) => `${name} ${format(points[last][key] ?? 0)}`).join(', ')}`}
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderGrant={(event) => pick(event.nativeEvent.locationX)}
+        onResponderMove={(event) => pick(event.nativeEvent.locationX)}
+        onResponderTerminationRequest={() => false}
+        style={[styles.lines, { borderColor: c.line }]}
+      >
+        <T size="xs" color="muted" tabular style={styles.maxLabel}>
+          {format(max)}
+        </T>
+        {width > 0 && (
+          <Svg width={width} height={CHART_HEIGHT}>
+            {mode === 'PERCENT' && min < 0 && max > 0 && <Line x1={0} x2={width} y1={y(0)} y2={y(0)} stroke={c.line} strokeWidth={1} />}
+            {lines.map(({ key }) => (
+              <Polyline key={key} points={polyline(key)} fill="none" stroke={colors[key]} strokeWidth={key === 'fund' ? 2 : 1.5} />
+            ))}
+            <Line x1={x(picked ?? last)} x2={x(picked ?? last)} y1={0} y2={CHART_HEIGHT} stroke={c.muted} strokeWidth={1} strokeDasharray="3 3" />
+          </Svg>
+        )}
+      </View>
+      <View style={styles.axis}>
+        <T size="xs" color="muted" tabular>
+          {formatDate(points[0].date)}
+        </T>
+        <T size="xs" color="muted" tabular>
+          {formatDate(points[last].date)}
+        </T>
+      </View>
+      <T size="xs" color="muted">
+        {t('m.fundInsights.dragHint')}
+      </T>
+    </View>
+  )
+}
+
+/** The sector groups in the order the chart stacks them, with their colour in SERIES. */
+const SECTOR_SERIES: [SectorGroup, number][] = [
+  ['FINANCE', 0],
+  ['REAL_ESTATE', 1],
+  ['CONSUMER_DISCRETIONARY', 2],
+  ['CASH', 3],
+  ['OTHER', 4],
+  ['INDUSTRIALS', 5],
+  ['MATERIALS', 6],
+  ['ENERGY', 7],
+  ['TECHNOLOGY', 8],
+  ['CONSUMER_STAPLES', 9],
+  ['UTILITIES', 10],
+]
+
+/**
+ * One stacked bar per report, each adding up to 100%. Tapping a bar selects it and its share of
+ * each sector group is written out above the chart; until then the newest report is shown.
+ */
+export function SectorStack({ columns }: { columns: FundPortfolio['sectors'] }) {
+  const { t } = useTranslation()
+  const { c, r, resolved } = useTheme()
+  const [picked, setPicked] = useState<string | null>(null)
+  const selected = columns.find((column) => column.period === picked) ?? columns[columns.length - 1]
+  const colorOf = new Map(SECTOR_SERIES.map(([group, index]) => [group, SERIES[resolved][index]]))
+  const order = SECTOR_SERIES.map(([group]) => group)
+  const describe = (column: FundPortfolio['sectors'][number]) =>
+    `${formatMonth(column.period)}: ${column.groups.map((g) => `${t(`fundInsights.sector.${g.group}`)} ${formatPercent(g.percent, 2)}`).join(', ')}`
+  const axis = [...new Set([0, columns.length - 1])]
+
+  return (
+    <View style={styles.gap}>
+      <View accessibilityLiveRegion="polite">
+        <T size="sm" weight="600">
+          {formatMonth(selected.period)}
+        </T>
+        <View style={styles.legend}>
+          {[...selected.groups]
+            .sort((a, b) => b.percent - a.percent)
+            .map((g) => (
+              <View key={g.group} style={styles.legendItem}>
+                <View style={[styles.dot, { backgroundColor: colorOf.get(g.group), borderRadius: r.pill }]} />
+                <T size="sm" color="muted">
+                  {t(`fundInsights.sector.${g.group}`)}
+                </T>
+                <T size="sm" weight="600" tabular>
+                  {formatPercent(g.percent, 2)}
+                </T>
+              </View>
+            ))}
+        </View>
+      </View>
+      <View style={[styles.plot, { borderColor: c.line }]}>
+        {columns.map((column) => {
+          const active = column.period === selected.period
+          const groups = [...column.groups].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group))
+          return (
+            <Pressable
+              key={column.period}
+              accessibilityRole="button"
+              accessibilityLabel={describe(column)}
+              accessibilityState={{ selected: active }}
+              onPress={() => setPicked(column.period)}
+              style={[styles.column, active && { backgroundColor: c.surface2 }]}
+            >
+              <View style={{ flex: 1, maxWidth: 24, height: CHART_HEIGHT, flexDirection: 'column-reverse', opacity: active ? 1 : 0.75 }}>
+                {groups.map((g) => (
+                  <View key={g.group} style={{ height: (g.percent / 100) * CHART_HEIGHT, backgroundColor: colorOf.get(g.group) }} />
+                ))}
+              </View>
+            </Pressable>
+          )
+        })}
+      </View>
+      <View style={styles.axis}>
+        {axis.map((index) => (
+          <T key={index} size="xs" color="muted" tabular>
+            {formatMonthShort(columns[index].period)}
+          </T>
+        ))}
       </View>
     </View>
   )

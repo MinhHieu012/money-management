@@ -40,8 +40,10 @@ type Fmarket = 'answers' | 'unlisted' | 'down'
 
 const DIGIWEALTH = 'https://congcu.digiwealth.vn'
 const holding = (...cells: unknown[]) => JSON.stringify(cells)
-/** VESAF's September report, with twelve stocks so the table has more rows than it shows at first. */
+/** VESAF's August and September reports, September with twelve stocks so the table has more rows than it shows at first. */
 const REPORTS = [
+  // An older month, listed first: the allocation still reads September.
+  { id: 'VESAF_2026-08', data: { kyBaoCao: '2026-08', quyName: 'VESAF', danhSachCoPhieu: [holding('Cổ phiếu', 'FPT', 1, 1, 1, 100)] } },
   {
     id: 'VESAF_2026-09',
     data: {
@@ -378,7 +380,13 @@ describe('FundsPage portfolio allocation', () => {
     await holdingsStore.save({
       revision: 'r0',
       checkedOn: '2000-01-01',
-      reports: [{ code: 'VESAF', period: '2026-08', holdings: [{ assetClass: 'STOCK', ticker: 'FPT', percent: 100 }] }],
+      reports: [
+        {
+          code: 'VESAF',
+          period: '2026-08',
+          holdings: [{ assetClass: 'STOCK', ticker: 'FPT', name: null, sector: null, units: 1, value: 1, percent: 100 }],
+        },
+      ],
     })
     fakeFmarket('answers', 'down')
     const { fundId } = await seed()

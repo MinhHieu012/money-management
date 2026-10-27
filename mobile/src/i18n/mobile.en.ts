@@ -220,6 +220,10 @@ export default {
     reminderHint: 'On that day the reminder opens this buy, filled in. You add the units once the order has matched.',
     recordBuy: 'Record the buy',
   },
+  fundInsights: {
+    dragHint: 'Touch and drag across the chart to see each day.',
+    pullHint: 'Pull down to refresh.',
+  },
   reminders: {
     deviceTitle: 'Notifications on this device',
     deviceDescription:

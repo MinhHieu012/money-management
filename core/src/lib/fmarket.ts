@@ -24,6 +24,36 @@ export interface FmarketResult {
   error: string | null;
 }
 
+/** One NAV of a fund's history. */
+export interface NavPoint {
+  /** YYYY-MM-DD */
+  date: string;
+  nav: number;
+}
+
+export interface FmarketHistory {
+  /** Oldest first; empty when the read failed or the fund is not listed. */
+  points: NavPoint[];
+  /** Fmarket does not list the fund. */
+  unavailable: boolean;
+  error: string | null;
+}
+
+/** One NAV of a fund's history. */
+export interface NavPoint {
+  /** YYYY-MM-DD */
+  date: string;
+  nav: number;
+}
+
+export interface FmarketHistory {
+  /** Oldest first; empty when the read failed or the fund is not listed. */
+  points: NavPoint[];
+  /** Fmarket does not list the fund. */
+  unavailable: boolean;
+  error: string | null;
+}
+
 /** The answer has a shape the reader does not expect. */
 export class ShapeError extends Error {}
 
@@ -112,6 +142,15 @@ async function lastNav(
   return { date: navDate, nav: Math.round(nav * 100) / 100 };
 }
 
+/** The text of a failed read from `source`. */
+export function readError(source: string, error: unknown): string {
+  return error instanceof ShapeError
+    ? `${source} answered in an unexpected shape (${error.message})`
+    : error instanceof Error
+      ? error.message
+      : String(error);
+}
+
 /**
  * The latest NAV of each fund in `codes`, read over the 14 days up to `today`
  * (the local date, YYYY-MM-DD). Any failure makes the whole read an error, so
@@ -138,12 +177,85 @@ export async function fetchFmarketNavs(
     const navs = found.filter((nav): nav is FmarketNav => nav !== null);
     return { navs, unavailable, error: null };
   } catch (error) {
-    const message =
-      error instanceof ShapeError
-        ? `Fmarket answered in an unexpected shape (${error.message})`
-        : error instanceof Error
-          ? error.message
-          : String(error);
-    return { navs: [], unavailable: [], error: message };
+    return { navs: [], unavailable: [], error: readError('Fmarket', error) };
   }
+}
+
+/**
+ * Every NAV Fmarket has for the fund `code`, up to `today` (YYYY-MM-DD).
+ * Any point that is not as expected makes the whole read an error.
+ */
+export async function fetchFmarketHistory(
+  fetch: typeof globalThis.fetch,
+  code: string,
+  today: string,
+): Promise<FmarketHistory> {
+  try {
+    const id = (await productIds(fetch)).get(normalizeFundCode(code));
+    if (id === undefined) return { points: [], unavailable: true, error: null };
+    const data = await post(fetch, HISTORY_URL, {
+      isAllData: 1,
+      productId: id,
+      // An empty fromDate is refused; null means from the first NAV.
+      fromDate: null,
+      toDate: today.replaceAll('-', ''),
+    });
+    if (!Array.isArray(data)) throw new ShapeError('history is not a list');
+    const points = (data as unknown[]).map((entry): NavPoint => {
+      if (!isObject(entry)) throw new ShapeError('history entry');
+      const { nav, navDate } = entry;
+      if (typeof nav !== 'number' || !Number.isFinite(nav) || nav <= 0) {
+        throw new ShapeError('nav');
+      }
+      if (typeof navDate !== 'string' || !isRealDate(navDate)) {
+        throw new ShapeError('navDate');
+      }
+      return { date: navDate, nav: Math.round(nav * 100) / 100 };
+    });
+    points.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    return { points, unavailable: false, error: null };
+  } catch (error) {
+    return {
+      points: [],
+      unavailable: false,
+      error: readError('Fmarket', error),
+    };
+  }
+}
+
+/** A fund's NAV history kept on the device, next to the app's data but not part of it. */
+export interface NavHistoryCache {
+  /** YYYY-MM-DD, the last day Fmarket was checked. */
+  checkedOn: string;
+  unavailable: boolean;
+  points: NavPoint[];
+}
+
+export interface NavHistoryRefresh {
+  /** The copy to keep and show: the new one, or the old one when the read failed. */
+  cache: NavHistoryCache | null;
+  error: string | null;
+}
+
+/**
+ * The history to keep after checking Fmarket on `today`. A copy already
+ * checked today is kept unless `force`; a failed read keeps the old copy.
+ */
+export async function refreshNavHistory(
+  fetch: typeof globalThis.fetch,
+  cached: NavHistoryCache | null,
+  code: string,
+  today: string,
+  force: boolean,
+): Promise<NavHistoryRefresh> {
+  if (cached && cached.checkedOn === today && !force) {
+    return { cache: cached, error: null };
+  }
+  const { points, unavailable, error } = await fetchFmarketHistory(
+    fetch,
+    code,
+    today,
+  );
+  if (error) return { cache: cached, error };
+  return { cache: { checkedOn: today, unavailable, points }, error: null };
 }

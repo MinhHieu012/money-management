@@ -284,3 +284,12 @@ export function useTheme() {
   if (!context) throw new Error('useTheme must be used inside ThemeProvider')
   return context
 }
+
+/**
+ * Data series: the lines of the fund chart and the sector groups, the same in every theme (the
+ * web's `--series-*` tokens).
+ */
+export const SERIES = {
+  light: ['#16a34a', '#2563eb', '#ea580c', '#7c3aed', '#dc2626', '#0891b2', '#db2777', '#a16207', '#65a30d', '#c026d3', '#64748b'],
+  dark: ['#4ade80', '#60a5fa', '#fb923c', '#a78bfa', '#f87171', '#22d3ee', '#f472b6', '#facc15', '#a3e635', '#e879f9', '#94a3b8'],
+} as const

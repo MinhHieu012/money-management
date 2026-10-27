@@ -18,6 +18,7 @@ const BudgetsPage = lazy(() => import('./features/budgets/BudgetsPage').then((m)
 const CategoriesPage = lazy(() => import('./features/categories/CategoriesPage').then((m) => ({ default: m.CategoriesPage })))
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const FundsPage = lazy(() => import('./features/funds/FundsPage').then((m) => ({ default: m.FundsPage })))
+const FundInsightsPage = lazy(() => import('./features/funds/FundInsightsPage').then((m) => ({ default: m.FundInsightsPage })))
 const GoalsPage = lazy(() => import('./features/goals/GoalsPage').then((m) => ({ default: m.GoalsPage })))
 const RemindersPage = lazy(() => import('./features/reminders/RemindersPage').then((m) => ({ default: m.RemindersPage })))
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
@@ -126,6 +127,7 @@ export default function App() {
                     <Route path="accounts" element={<AccountsPage />} />
                     <Route path="goals" element={<GoalsPage />} />
                     <Route path="funds" element={<FundsPage />} />
+                    <Route path="funds/:id/insights" element={<FundInsightsPage />} />
                     <Route path="categories" element={<CategoriesPage />} />
                     <Route path="reminders" element={<RemindersPage />} />
                     <Route path="settings" element={<SettingsPage />} />

@@ -2,12 +2,16 @@ import { accountFor, accountRef, insertTransfer } from './accounts'
 import { balance } from './handlers'
 import { MAX_AMOUNT, MAX_UNITS, MIN_NAV, MIN_UNITS, NAV_DECIMALS, NAV_SOURCES, UNIT_DECIMALS } from './lib/constants'
 import { ASSET_CLASSES, MAX_HOLDINGS, MAX_REPORTS } from './lib/digiwealth'
-import { normalizeFundCode } from './lib/fmarket'
+import { normalizeFundCode, type NavPoint } from './lib/fmarket'
 import type { FundTradeVia, NavSource } from './lib/constants'
 import { fundAllocation } from './lib/fund-allocation'
+import { CHART_MODES, fundPerformance, fundPortfolio, RANGES, type IndexSeries, type Range } from './lib/fund-insights'
 import { fundPosition, matchedNav, valuation } from './lib/fund-ledger'
+import { fundMetrics } from './lib/fund-metrics'
+import { INDEX_CODES, type IndexPoint } from './lib/kbs'
 import { t } from './lib/i18n'
-import { blankToNull, decimal, fail, finite, int, listOf, localDate, matching, month, oneOf, optional, parse, shape, text } from './http'
+import { blankToNull, decimal, fail, finite, int, invalid, listOf, localDate, matching, month, oneOf, optional, parse, positive, shape, text } from './http'
+import type { Rule } from './http'
 import type { Data, FundNavRow, FundRow, FundTradeRow } from './store'
 import { nextId } from './store'
 
@@ -355,4 +359,91 @@ export function allocateFunds(data: Data, body: unknown) {
     return { fundId: fund.id, code: fund.code, units, value }
   })
   return fundAllocation(funds, reports)
+}
+
+// ---- Insights -------------------------------------------------------------------
+
+const MAX_POINTS = 10_000
+const MAX_FUND_REPORTS = 60
+
+const navList = listOf(shape({ date: localDate, nav: positive }), 0, MAX_POINTS)
+const closeList = listOf(shape({ date: localDate, close: positive }), 0, MAX_POINTS)
+const indexFields = optional(shape({ VNINDEX: optional(closeList), VN30: optional(closeList) }))
+
+/** A preset range, or two dates in order. */
+const rangeRule: Rule<Range | { from: string; to: string }> = (value) => {
+  if (typeof value === 'string') return oneOf(RANGES)(value)
+  const range = shape({ from: localDate, to: localDate })(value)
+  return range.from <= range.to ? range : invalid()
+}
+
+/**
+ * The NAVs sent (the history from Fmarket), or the NAVs saved in the app when fewer than two
+ * were sent: a fund Fmarket does not list still has the ones entered by hand.
+ */
+function historyOf(data: Data, fundId: number, sent: NavPoint[]): NavPoint[] {
+  fundById(data, fundId)
+  if (sent.length >= 2) return sent
+  return data.fundNavs.filter((n) => n.fundId === fundId).map((n) => ({ date: n.date, nav: n.nav }))
+}
+
+const withoutNull = (indexes: { VNINDEX?: IndexPoint[] | null; VN30?: IndexPoint[] | null } | null | undefined): IndexSeries | null =>
+  indexes ? { VNINDEX: indexes.VNINDEX ?? undefined, VN30: indexes.VN30 ?? undefined } : null
+
+const performanceFields = {
+  navs: navList,
+  indexes: indexFields,
+  range: optional(rangeRule),
+  mode: oneOf(CHART_MODES),
+  compare: listOf(oneOf(INDEX_CODES), 0, INDEX_CODES.length),
+}
+
+/** The price chart of a fund against the indexes. Reads only. */
+export function fundPerformanceOf(data: Data, fundId: number, body: unknown) {
+  const input = parse(body, performanceFields)
+  const navs = historyOf(data, fundId, input.navs)
+  const result = fundPerformance({ ...input, range: input.range ?? null, navs, indexes: withoutNull(input.indexes) })
+  return { hasHistory: navs.length >= 2, ...result }
+}
+
+/** Return and risk over 1, 3 and 5 years. Reads only. */
+export function fundMetricsOf(data: Data, fundId: number, body: unknown) {
+  const input = parse(body, { navs: navList, indexes: indexFields })
+  const navs = historyOf(data, fundId, input.navs)
+  return { hasHistory: navs.length >= 2, ...fundMetrics(navs, withoutNull(input.indexes)) }
+}
+
+const reportFields = {
+  reports: listOf(
+    shape({
+      code: text(1, 20),
+      period: month,
+      holdings: listOf(
+        shape({
+          assetClass: oneOf(ASSET_CLASSES),
+          ticker: text(1, 100),
+          name: optional(text(1, 200)),
+          sector: optional(text(1, 100)),
+          units: finite,
+          value: finite,
+          percent: finite,
+        }),
+        0,
+        MAX_HOLDINGS,
+      ),
+    }),
+    0,
+    MAX_FUND_REPORTS,
+  ),
+  period: optional(month),
+}
+
+/** The month activity, sector columns and holdings table from the fund's reports. Reads only. */
+export function fundPortfolioOf(data: Data, fundId: number, body: unknown) {
+  fundById(data, fundId)
+  const { reports, period } = parse(body, reportFields)
+  return fundPortfolio(
+    reports.map((r) => ({ ...r, holdings: r.holdings.map((h) => ({ ...h, name: h.name ?? null, sector: h.sector ?? null })) })),
+    period ?? null,
+  )
 }

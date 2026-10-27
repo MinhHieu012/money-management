@@ -515,6 +515,100 @@ export interface FundAllocation {
   funds: { fundId: number; code: string; period: string | null; holdings: FundHolding[] }[]
 }
 
+export type IndexCode = 'VNINDEX' | 'VN30'
+export type ChartRange = '1M' | '3M' | 'YTD' | '1Y' | '3Y' | '5Y' | 'ALL'
+export type ChartMode = 'PERCENT' | 'NAV'
+
+/** The price chart of a fund (`POST /funds/:id/performance`) */
+export interface FundPerformance {
+  /** False when neither Fmarket nor the app has two NAVs of the fund */
+  hasHistory: boolean
+  /** The first day drawn, the base the percents count from */
+  from: string | null
+  to: string | null
+  /** The ranges the history covers */
+  ranges: ChartRange[]
+  /** 1Y, or ALL when the history is shorter than a year */
+  defaultRange: ChartRange
+  /** Percent since `from`, or the NAV in VND in NAV mode; an index not drawn is null */
+  points: { date: string; fund: number; VNINDEX: number | null; VN30: number | null }[]
+}
+
+export type MetricsWindow = '1Y' | '3Y' | '5Y'
+
+/** Return and risk over a window, in percent; `maxDrawdown` is 0 or below */
+export interface ReturnStats {
+  totalReturn: number
+  annualReturn: number
+  volatility: number
+  maxDrawdown: number
+}
+
+/** `POST /funds/:id/metrics`: a window longer than the history is null */
+export interface FundMetrics {
+  hasHistory: boolean
+  /** The newest NAV day, where every window ends */
+  asOf: string | null
+  windows: Record<
+    MetricsWindow,
+    { fund: ReturnStats | null; VNINDEX: ReturnStats | null; VN30: ReturnStats | null; beta: number | null; correlation: number | null }
+  >
+}
+
+export type SectorGroup =
+  | 'FINANCE'
+  | 'REAL_ESTATE'
+  | 'CONSUMER_DISCRETIONARY'
+  | 'CONSUMER_STAPLES'
+  | 'INDUSTRIALS'
+  | 'MATERIALS'
+  | 'ENERGY'
+  | 'UTILITIES'
+  | 'TECHNOLOGY'
+  | 'CASH'
+  | 'OTHER'
+
+/** A row of the month tables: units bought, sold, or held for the biggest holdings */
+export interface ActivityRow {
+  ticker: string
+  assetClass: AssetClass
+  units: number
+  /** Percent of NAV this month; 0 for a ticker that left */
+  percent: number
+}
+
+/** `POST /funds/:id/portfolio`: what the fund's monthly reports say */
+export interface FundPortfolio {
+  /** Every report month (YYYY-MM), newest first; empty when the source has no report of the fund */
+  periods: string[]
+  activity: {
+    period: string
+    /** The report compared with, or null when there is only one */
+    comparedTo: string | null
+    /** Months are missing between the two reports */
+    gap: boolean
+    buys: ActivityRow[] | null
+    sells: ActivityRow[] | null
+    top: ActivityRow[]
+  } | null
+  /** The newest 12 reports, each adding up to 100 */
+  sectors: { period: string; groups: { group: SectorGroup; percent: number }[] }[]
+  holdings: {
+    period: string
+    rows: {
+      ticker: string
+      name: string | null
+      group: SectorGroup
+      assetClass: AssetClass
+      units: number
+      value: number
+      percent: number
+      /** Units since the report before; null without one, or for cash and other assets */
+      change: number | null
+    }[]
+  } | null
+}
+
 export interface Settings {
   currency: string
   budgetThresholds: number[]

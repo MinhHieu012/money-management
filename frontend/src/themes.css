@@ -32,6 +32,18 @@
   --ring: #1b212d;
   --scrim: #00000080;
   --shade: #0000001a;
+  /* Data series: the lines of the fund chart and the sector groups. Every theme shares them. */
+  --series-1: #16a34a;
+  --series-2: #2563eb;
+  --series-3: #ea580c;
+  --series-4: #7c3aed;
+  --series-5: #dc2626;
+  --series-6: #0891b2;
+  --series-7: #db2777;
+  --series-8: #a16207;
+  --series-9: #65a30d;
+  --series-10: #c026d3;
+  --series-11: #64748b;
 
   --bg-image: none;
   --font-body: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -76,6 +88,17 @@
   --ring: #f2f4f7;
   --scrim: #00000080;
   --shade: #0000001a;
+  --series-1: #4ade80;
+  --series-2: #60a5fa;
+  --series-3: #fb923c;
+  --series-4: #a78bfa;
+  --series-5: #f87171;
+  --series-6: #22d3ee;
+  --series-7: #f472b6;
+  --series-8: #facc15;
+  --series-9: #a3e635;
+  --series-10: #e879f9;
+  --series-11: #94a3b8;
 }
 
 /* ---- Terminal: monospace, sharp corners, visible borders, no shadows ---- */

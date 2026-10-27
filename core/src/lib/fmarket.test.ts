@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchFmarketNavs } from './fmarket';
+import { fetchFmarketHistory, fetchFmarketNavs, refreshNavHistory } from './fmarket';
 
 const FILTER_URL = 'https://api.fmarket.vn/res/products/filter';
 const HISTORY_URL = 'https://api.fmarket.vn/res/product/get-nav-history';
@@ -182,5 +182,85 @@ describe('fetchFmarketNavs, history order', () => {
     expect(result.navs).toEqual([
       { code: 'VESAF', date: '2026-10-19', nav: 21234.56 },
     ]);
+  });
+});
+
+describe('fetchFmarketHistory', () => {
+  it('reads the whole history, oldest first, with NAVs rounded to 2 decimals', async () => {
+    const { fetch, calls } = fakeFetch({
+      history: {
+        23: [
+          { nav: 21100.456, navDate: '2026-10-16' },
+          { nav: 10000, navDate: '2004-05-20' },
+          { nav: 21000, navDate: '2026-10-15' },
+        ],
+      },
+    });
+    const result = await fetchFmarketHistory(fetch, 'vesaf', TODAY);
+    expect(result).toEqual({
+      points: [
+        { date: '2004-05-20', nav: 10000 },
+        { date: '2026-10-15', nav: 21000 },
+        { date: '2026-10-16', nav: 21100.46 },
+      ],
+      unavailable: false,
+      error: null,
+    });
+    expect(bodyOf(calls[1])).toEqual({
+      isAllData: 1,
+      productId: 23,
+      fromDate: null,
+      toDate: '20261020',
+    });
+  });
+
+  it('says the fund is unavailable when Fmarket does not list it', async () => {
+    const { fetch } = fakeFetch();
+    const result = await fetchFmarketHistory(fetch, 'VMMF', TODAY);
+    expect(result).toEqual({ points: [], unavailable: true, error: null });
+  });
+
+  it('is an error, with no point at all, when a navDate is not a date', async () => {
+    const { fetch } = fakeFetch({
+      history: {
+        23: [
+          { nav: 1, navDate: '2026-10-15' },
+          { nav: 1, navDate: '15/10/2026' },
+        ],
+      },
+    });
+    const result = await fetchFmarketHistory(fetch, 'VESAF', TODAY);
+    expect(result.points).toEqual([]);
+    expect(result.error).toEqual(expect.any(String));
+  });
+});
+
+describe('refreshNavHistory', () => {
+  const kept = { checkedOn: '2026-10-19', unavailable: false, points: [{ date: '2026-10-16', nav: 1 }] };
+
+  it('keeps a copy checked today without asking, unless forced', async () => {
+    const today = { ...kept, checkedOn: TODAY };
+    const first = fakeFetch();
+    expect(await refreshNavHistory(first.fetch, today, 'VESAF', TODAY, false)).toEqual({ cache: today, error: null });
+    expect(first.calls).toHaveLength(0);
+    const forced = fakeFetch();
+    const { cache } = await refreshNavHistory(forced.fetch, today, 'VESAF', TODAY, true);
+    expect(forced.calls).toHaveLength(2);
+    expect(cache?.points).toHaveLength(3);
+  });
+
+  it('reads the whole history again on a new day', async () => {
+    const { fetch } = fakeFetch();
+    const { cache, error } = await refreshNavHistory(fetch, kept, 'VESAF', TODAY, false);
+    expect(error).toBeNull();
+    expect(cache).toEqual({ checkedOn: TODAY, unavailable: false, points: expect.any(Array) });
+    expect(cache?.points).toHaveLength(3);
+  });
+
+  it('keeps the old copy, still unchecked today, with the reason when the read fails', async () => {
+    const { fetch } = fakeFetch({ filterStatus: 500 });
+    const result = await refreshNavHistory(fetch, kept, 'VESAF', TODAY, false);
+    expect(result.cache).toBe(kept);
+    expect(result.error).toEqual(expect.any(String));
   });
 });

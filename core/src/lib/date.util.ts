@@ -57,6 +57,13 @@ export function addMonths(month: string, count: number): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
 }
 
+/** The same day `count` months later, kept inside a shorter month (03-31 − 1 month is 02-28). */
+export function shiftMonths(date: string, count: number): string {
+  const month = addMonths(monthOf(date), count);
+  const day = Math.min(Number(date.slice(8, 10)), lastDayOfMonth(month));
+  return `${month}-${pad(day)}`;
+}
+
 export function lastDayOfMonth(month: string): number {
   const [y, m] = month.split('-').map(Number);
   return new Date(Date.UTC(y, m, 0)).getUTCDate();

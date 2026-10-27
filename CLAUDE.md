@@ -1,6 +1,6 @@
 # Money management
 
-A personal money management app for one person per device, with no login and no server. `core/` is the app's API: plain TypeScript shaped like a REST service. The web app and the phone app both run it in their own process and call it through one `api()` function. Data stays on the device: IndexedDB on the web, SQLite on the phone. The only network calls go to fund NAVs (`api.fmarket.vn`) and fund reports (`congcu.digiwealth.vn`). There are no env vars, `.env` files, Docker or CI.
+A personal money management app for one person per device, with no login and no server. `core/` is the app's API: plain TypeScript shaped like a REST service. The web app and the phone app both run it in their own process and call it through one `api()` function. Data stays on the device: IndexedDB on the web, SQLite on the phone. The only network calls go to fund NAVs (`api.fmarket.vn`), fund reports (`congcu.digiwealth.vn`) and VN-Index/VN30 closes (`kbbuddywts.kbsec.com.vn`, index codes and dates only). There are no env vars, `.env` files, Docker or CI.
 
 Each part has its own CLAUDE.md with its rules. This file covers only what spans the repo.
 

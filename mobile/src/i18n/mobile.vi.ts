@@ -221,6 +221,10 @@ const vi: typeof en = {
     reminderHint: 'Đến ngày, lời nhắc mở sẵn form mua này. Bạn chỉ cần nhập số đơn vị sau khi lệnh đã khớp.',
     recordBuy: 'Ghi lần mua',
   },
+  fundInsights: {
+    dragHint: 'Chạm và kéo trên biểu đồ để xem từng ngày.',
+    pullHint: 'Kéo xuống để làm mới.',
+  },
   reminders: {
     deviceTitle: 'Thông báo trên thiết bị này',
     deviceDescription:

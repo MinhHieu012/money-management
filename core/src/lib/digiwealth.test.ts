@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   HOLDINGS_CACHE_VERSION,
+  latestReports,
   MAX_HOLDINGS,
   MAX_REPORTS,
   refreshFundHoldings,
@@ -83,7 +84,7 @@ const CACHED: HoldingsCache = {
 };
 
 describe('refreshFundHoldings', () => {
-  it('keeps the newest report of each fund and reads its rows', async () => {
+  it('keeps every report of every fund, with units, value and sector', async () => {
     const { fetch } = fakeFetch();
     const { cache, error } = await refreshFundHoldings(fetch, null, TODAY);
     expect(error).toBeNull();
@@ -94,23 +95,68 @@ describe('refreshFundHoldings', () => {
       reports: [
         {
           code: 'VESAF',
+          period: '2026-08',
+          holdings: [
+            {
+              assetClass: 'STOCK',
+              ticker: 'FPT',
+              name: null,
+              sector: null,
+              units: 1,
+              value: 1,
+              percent: 100,
+            },
+          ],
+        },
+        {
+          code: 'VESAF',
           period: '2026-09',
           holdings: [
             {
               assetClass: 'STOCK',
               ticker: 'ACB',
               name: 'Ngân hàng TMCP Á Châu',
+              sector: 'Ngân hàng',
+              units: 4658600,
+              value: 98296460000,
               percent: 4.22,
             },
-            { assetClass: 'CASH', ticker: 'CASH', name: null, percent: 12.2 },
+            {
+              assetClass: 'CASH',
+              ticker: 'CASH',
+              name: null,
+              sector: null,
+              units: 0,
+              value: 0,
+              percent: 12.2,
+            },
             {
               assetClass: 'BOND',
               ticker: 'MSN123010',
               name: null,
+              sector: null,
+              units: 1,
+              value: 1,
               percent: 3.1,
             },
-            { assetClass: 'OTHER', ticker: 'OTHER', name: null, percent: 0.4 },
-            { assetClass: 'OTHER', ticker: 'XYZ', name: null, percent: 0.5 },
+            {
+              assetClass: 'OTHER',
+              ticker: 'OTHER',
+              name: null,
+              sector: null,
+              units: 1,
+              value: 1,
+              percent: 0.4,
+            },
+            {
+              assetClass: 'OTHER',
+              ticker: 'XYZ',
+              name: null,
+              sector: null,
+              units: 1,
+              value: 1,
+              percent: 0.5,
+            },
           ],
         },
         {
@@ -121,6 +167,9 @@ describe('refreshFundHoldings', () => {
               assetClass: 'STOCK',
               ticker: 'MBB',
               name: 'Ngân hàng TMCP Quân đội',
+              sector: 'Ngân hàng',
+              units: 1,
+              value: 1,
               percent: 7.94,
             },
           ],
@@ -129,12 +178,42 @@ describe('refreshFundHoldings', () => {
     });
   });
 
-  it('keeps the newest report whatever order the file lists them in', async () => {
-    const { fetch } = fakeFetch({ reports: [...REPORTS].reverse() });
+  it('gives no sector to a bond whose code is also a ticker', async () => {
+    const { fetch } = fakeFetch({
+      reports: [report('VESAF', '2026-09', [row('Trái phiếu', 'ACB', 1, 1, 1, 1)])],
+    });
     const { cache } = await refreshFundHoldings(fetch, null, TODAY);
-    expect(cache?.reports.find((r) => r.code === 'VESAF')?.period).toBe(
-      '2026-09',
+    expect(cache?.reports[0].holdings[0]).toMatchObject({ name: null, sector: null });
+  });
+
+  it('reads more reports than funds allowed, as long as the funds are not', async () => {
+    const months = Array.from({ length: 60 }, (_, i) =>
+      `${2021 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`,
     );
+    const reports = Array.from({ length: 35 }, (_, f) =>
+      months.map((m) => report(`F${f}`, m, [row('Cổ phiếu', 'ACB', 1, 1, 1, 1)])),
+    ).flat();
+    expect(reports.length).toBeGreaterThan(MAX_REPORTS);
+    const { fetch } = fakeFetch({ reports });
+    const { cache, error } = await refreshFundHoldings(fetch, null, TODAY);
+    expect(error).toBeNull();
+    expect(cache?.reports).toHaveLength(2100);
+  });
+
+  it('is an error, keeping the old copy, when the source has a report twice', async () => {
+    const { fetch } = fakeFetch({ reports: [...REPORTS, REPORTS[0]] });
+    const result = await refreshFundHoldings(fetch, CACHED, TODAY);
+    expect(result.cache).toBe(CACHED);
+    expect(result.error).toEqual(expect.any(String));
+  });
+
+  it('is an error, keeping the old copy, when units are text', async () => {
+    const { fetch } = fakeFetch({
+      reports: [report('VESAF', '2026-09', [row('Cổ phiếu', 'ACB', '1', 1, 1, 1)])],
+    });
+    const result = await refreshFundHoldings(fetch, CACHED, TODAY);
+    expect(result.cache).toBe(CACHED);
+    expect(result.error).toEqual(expect.any(String));
   });
 
   it('stores the fund code in upper case', async () => {
@@ -171,8 +250,8 @@ describe('refreshFundHoldings', () => {
     expect(forced.urls).toEqual([MANIFEST_URL, REPORTS_URL, NAMES_URL]);
   });
 
-  it('downloads again, even on a checked day, a copy kept before names were added', async () => {
-    const old = { ...CACHED, checkedOn: TODAY, version: undefined };
+  it.each([undefined, 2])('downloads again, even on a checked day, a copy of version %s', async (version) => {
+    const old = { ...CACHED, checkedOn: TODAY, version };
     const { fetch, urls } = fakeFetch({
       manifest: { revision: 'r1', base: BASE },
     });
@@ -192,9 +271,10 @@ describe('refreshFundHoldings', () => {
     const { fetch } = fakeFetch(o);
     const { cache, error } = await refreshFundHoldings(fetch, null, TODAY);
     expect(error).toBeNull();
-    expect(cache?.reports[0].holdings[0]).toMatchObject({
+    expect(cache?.reports[1].holdings[0]).toMatchObject({
       ticker: 'ACB',
       name: null,
+      sector: null,
     });
   });
 
@@ -267,5 +347,38 @@ describe('refreshFundHoldings', () => {
     const { fetch, urls } = fakeFetch();
     await refreshFundHoldings(fetch, CACHED, TODAY);
     expect(urls).toEqual([MANIFEST_URL, REPORTS_URL, NAMES_URL]);
+  });
+});
+
+describe('latestReports', () => {
+  const holding = (ticker: string, percent: number) => ({
+    assetClass: 'STOCK' as const,
+    ticker,
+    name: `${ticker} name`,
+    sector: 'Ngân hàng',
+    units: 10,
+    value: 100,
+    percent,
+  });
+
+  it('keeps the newest report of each fund, whatever the order, in the shape allocation takes', () => {
+    expect(
+      latestReports([
+        { code: 'DCDS', period: '2026-09', holdings: [holding('ACB', 2)] },
+        { code: 'DCDS', period: '2026-08', holdings: [holding('MBB', 1)] },
+        { code: 'VESAF', period: '2026-09', holdings: [holding('FPT', 3)] },
+      ]),
+    ).toEqual([
+      {
+        code: 'DCDS',
+        period: '2026-09',
+        holdings: [{ assetClass: 'STOCK', ticker: 'ACB', name: 'ACB name', percent: 2 }],
+      },
+      {
+        code: 'VESAF',
+        period: '2026-09',
+        holdings: [{ assetClass: 'STOCK', ticker: 'FPT', name: 'FPT name', percent: 3 }],
+      },
+    ]);
   });
 });

@@ -478,6 +478,74 @@ test('a fund in an investment account: a buy from an account, its NAV from Fmark
   await expect(ofFund.getByRole('button')).toHaveCount(0)
 })
 
+test('fund insights: the three tabs from the fund detail, at every size', async ({ page }) => {
+  test.setTimeout(120_000)
+  // The three sources are faked: two years of VESAF NAVs, two months of reports and the indexes.
+  const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toLocaleDateString('sv-SE')
+  const days = Array.from({ length: 730 }, (_, i) => i)
+  await page.route('https://api.fmarket.vn/**', (route) => {
+    const url = route.request().url()
+    if (url.endsWith('/filter')) return route.fulfill({ json: { data: { rows: [{ id: 23, code: 'VESAF', shortName: 'VESAF' }] } } })
+    const all = (route.request().postDataJSON() as { isAllData: number }).isAllData === 1
+    const navs = (all ? days : [0]).map((i) => ({ nav: 22_000 - i * 5 + (i % 7) * 40, navDate: day(i) }))
+    return route.fulfill({ json: { data: navs } })
+  })
+  const stock = (ticker: string, units: number, percent: number) => JSON.stringify(['Cổ phiếu', ticker, units, 1, units, percent])
+  const report = (period: string, rows: string[]) => ({ id: `VESAF_${period}`, data: { kyBaoCao: period, quyName: 'VESAF', danhSachCoPhieu: rows } })
+  await page.route('https://congcu.digiwealth.vn/**', (route) => {
+    const url = route.request().url()
+    if (url.endsWith('/manifest.json')) return route.fulfill({ json: { revision: 'e2e-insights', base: '/data/snapshots/e2e/' } })
+    if (url.endsWith('/metadata.json')) return route.fulfill({ json: [{ id: 'loc_vua_tay', data: { danhSachCoPhieu: [JSON.stringify(['ACB', 'Ngân hàng TMCP Á Châu', 'Ngân hàng'])] } }] })
+    return route.fulfill({
+      json: [
+        report('2026-08', [stock('ACB', 1000, 20), stock('FPT', 500, 10), JSON.stringify(['Tiền và tương đương tiền', 'CASH', 0, 0, 1, 70])]),
+        report('2026-09', [stock('ACB', 1500, 25), stock('HPG', 300, 5), JSON.stringify(['Tiền và tương đương tiền', 'CASH', 0, 0, 1, 70])]),
+      ],
+    })
+  })
+  await page.route('https://kbbuddywts.kbsec.com.vn/**', (route) =>
+    route.fulfill({ json: { symbol: 'VNINDEX', data_day: days.map((i) => ({ t: `${day(i)} 07:00`, c: String(1700 - i + (i % 5) * 3) })) } }),
+  )
+
+  await page.goto('/funds')
+  await page.getByRole('button', { name: /Chi tiết và mua bán/ }).click()
+  await page.getByRole('dialog').getByRole('link', { name: 'Phân tích quỹ' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Phân tích VESAF' })).toBeVisible()
+  // The earlier test kept a portfolio copy checked today; refreshing asks the sources again (R24).
+  await page.getByRole('button', { name: 'Làm mới' }).click()
+  const buys = page.getByRole('heading', { name: 'Top 5 mua ròng' }).locator('xpath=ancestor::section[1]')
+  await expect(buys.getByRole('row').nth(1)).toContainText('ACB')
+  await expect(page.getByRole('radio', { name: '1Y' })).toBeChecked()
+
+  const tabs = ['Tổng quan', 'Danh mục nắm giữ', 'Chỉ số nâng cao']
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(viewport)
+    for (const tab of tabs) {
+      // The radio is visually hidden; its label is what gets tapped.
+      await page.getByRole('radio', { name: tab }).locator('xpath=..').click()
+      await page.waitForLoadState('networkidle')
+      // A table wider than the card scrolls inside it; the page never does.
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      expect(overflow, `${tab} at ${viewport.width}px`).toBeLessThanOrEqual(0)
+      if (viewport.width < 768) {
+        const small = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>('main button, main a[href], main select, main input:not([type=checkbox], [type=radio])')]
+            .filter((el) => el.offsetParent !== null && !el.closest('.sr-only'))
+            .map((el) => ({ el, box: el.getBoundingClientRect() }))
+            .filter(({ box }) => box.height < 40 || Math.max(box.width, box.height) < 44)
+            .map(({ el, box }) => `${el.tagName} "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(box.width)}x${Math.round(box.height)}`),
+        )
+        expect(small, `touch targets on ${tab}`).toEqual([])
+      }
+    }
+  }
+})
+
 test('the theme switches and is remembered', async ({ page }) => {
   await page.goto('/')
   const html = page.locator('html')
