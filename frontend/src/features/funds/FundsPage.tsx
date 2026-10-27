@@ -567,6 +567,13 @@ function FundDetail({
       {(data) => (
         <div className="flex flex-col gap-5">
           <FundSummary fund={data} manualOnly={manualOnly} />
+          <Link
+            to={`/funds/${data.id}/insights`}
+            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-line bg-field px-4 text-sm font-semibold hover:bg-surface-2 max-sm:w-full"
+          >
+            <ChartLine className="size-4" aria-hidden />
+            {t('fundInsights.open')}
+          </Link>
 
           {/* The key starts the form again, empty or filled, whenever what it edits changes. */}
           <TradeForm
