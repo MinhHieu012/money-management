@@ -14,8 +14,9 @@ function navs(days: number, f: (dayFromStart: number) => number): NavPoint[] {
     nav: f(i),
   }));
 }
+/** The closes of an index the NAVs follow: each NAV is dated the day after its session. */
 const closesOf = (points: NavPoint[]): IndexPoint[] =>
-  points.map((p) => ({ date: p.date, close: p.nav }));
+  points.map((p) => ({ date: addDays(p.date, -1), close: p.nav }));
 
 describe('fundMetrics', () => {
   it('gives 10% a year and no drawdown for a fund that grows 10% a year for 3 years', () => {

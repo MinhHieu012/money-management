@@ -252,7 +252,7 @@ describe('fundPerformance', () => {
     expect(result.to).toBe('2016-01-08');
     expect(result.points).toEqual([
       { date: '2016-01-05', fund: 0, VNINDEX: 0, VN30: null },
-      { date: '2016-01-08', fund: 4.76, VNINDEX: 1.96, VN30: null },
+      { date: '2016-01-08', fund: 4.76, VNINDEX: 4, VN30: null },
     ]);
   });
 
@@ -263,18 +263,18 @@ describe('fundPerformance', () => {
     expect(result.points.at(-1)?.fund).toBe(120);
   });
 
-  it('gives each weekly NAV the close of the last session not after it', () => {
+  it('gives each NAV the close of the last session before its day, weekly too', () => {
     const fridays = [
       { date: '2026-10-02', nav: 100 },
       { date: '2026-10-09', nav: 110 },
     ];
-    // 2026-10-09 is a Friday the exchange was closed: Thursday's close counts.
+    // Fmarket dates a NAV the day after the session it values: the same day's close never counts.
     const closes = [
-      { date: '2026-10-01', close: 999 },
-      { date: '2026-10-02', close: 1000 },
+      { date: '2026-10-01', close: 1000 },
+      { date: '2026-10-02', close: 1500 },
       { date: '2026-10-05', close: 1010 },
       { date: '2026-10-08', close: 1050 },
-      { date: '2026-10-12', close: 2000 },
+      { date: '2026-10-09', close: 2000 },
     ];
     const result = fundPerformance(
       input({ navs: fridays, indexes: { VNINDEX: closes, VN30: closes }, compare: ['VNINDEX', 'VN30'] }),

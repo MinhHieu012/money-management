@@ -22,8 +22,11 @@ const byDate = <T extends { date: string }>(a: T, b: T) =>
   a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
 
 /**
- * For each of `dates` (ascending), the close of the last session on or
- * before it, or null before the first session.
+ * For each NAV day in `dates` (ascending), the close of the last session
+ * before it, or null when there is none. Fmarket dates a NAV the day it is
+ * published, the session after the prices it values: a fund's daily returns
+ * follow VN-Index's from the session before (correlation about 0.9 for equity
+ * funds), not the same day's (about 0.1).
  */
 export function alignCloses(
   dates: string[],
@@ -31,7 +34,7 @@ export function alignCloses(
 ): (IndexPoint | null)[] {
   let i = -1;
   return dates.map((date) => {
-    while (i + 1 < closes.length && closes[i + 1].date <= date) i++;
+    while (i + 1 < closes.length && closes[i + 1].date < date) i++;
     return i < 0 ? null : closes[i];
   });
 }
@@ -106,7 +109,7 @@ export interface Performance {
 /**
  * The lines of the chart. In PERCENT mode every line counts from the first NAV
  * day of the range on which each index drawn has a price, and each index takes
- * the close of its last session not after the NAV day.
+ * the close of its last session before the NAV day (see `alignCloses`).
  */
 export function fundPerformance(input: PerformanceInput): Performance {
   const navs = [...input.navs].sort(byDate);
@@ -127,11 +130,13 @@ export function fundPerformance(input: PerformanceInput): Performance {
   const closes = new Map(
     shown.map((code) => [code, input.indexes?.[code] ?? []] as const),
   );
-  // Every index drawn has a price from its first session on.
-  const start = [from, ...[...closes.values()].map((c) => c[0].date)].reduce(
-    (a, b) => (a > b ? a : b),
+  // Every index drawn has a session before the first NAV day drawn.
+  const firstSession = [...closes.values()]
+    .map((c) => c[0].date)
+    .reduce((a, b) => (a > b ? a : b), '');
+  const drawn = navs.filter(
+    (p) => p.date >= from && p.date <= to && p.date > firstSession,
   );
-  const drawn = navs.filter((p) => p.date >= start && p.date <= to);
   if (drawn.length === 0) return empty;
   const dates = drawn.map((p) => p.date);
   const lines = new Map(
