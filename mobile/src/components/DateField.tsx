@@ -3,7 +3,7 @@ import { Calendar, Clock, X } from '@/components/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Platform, Pressable, StyleSheet, View } from 'react-native'
-import { formatDate, nowTime, today, toLocalDate } from '../lib/date'
+import { addDays, formatDate, nowTime, today, toLocalDate } from '../lib/date'
 import { useTheme } from '../lib/theme'
 import { Sheet } from './overlay'
 import { Button, CONTROL_HEIGHT, IconButton, T } from './ui'
@@ -17,6 +17,8 @@ export interface DateFieldProps {
   label: string
   /** Offers a button that empties the field */
   clearable?: boolean
+  /** Just the value, without a box or icon, for a row that draws its own (today and yesterday by name) */
+  bare?: boolean
 }
 
 /**
@@ -24,7 +26,7 @@ export interface DateFieldProps {
  * bottom sheet. The value stays a local calendar string end to end, so no timezone can shift it.
  * `DateField.web.tsx` is the browser version.
  */
-export function DateField({ mode, value, onChange, label, clearable }: DateFieldProps) {
+export function DateField({ mode, value, onChange, label, clearable, bare }: DateFieldProps) {
   const { t } = useTranslation()
   const { c, r, resolved } = useTheme()
   const [draft, setDraft] = useState<Date | null>(null)
@@ -41,17 +43,18 @@ export function DateField({ mode, value, onChange, label, clearable }: DateField
   }
 
   const Icon = mode === 'date' ? Calendar : Clock
-  const text = value === null ? t(mode === 'date' ? 'm.form.pickDate' : 'm.form.pickTime') : mode === 'date' ? formatDate(value) : value
+  const named = bare && mode === 'date' && value !== null ? (value === today() ? t('date.today') : value === addDays(today(), -1) ? t('date.yesterday') : undefined) : undefined
+  const text = value === null ? t(mode === 'date' ? 'm.form.pickDate' : 'm.form.pickTime') : mode === 'date' ? (named ?? formatDate(value)) : value
   return (
-    <View style={[styles.field, { backgroundColor: c.field, borderColor: c.fieldLine, borderRadius: r.control }]}>
+    <View style={bare ? styles.bare : [styles.field, { backgroundColor: c.field, borderColor: c.fieldLine, borderRadius: r.control }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${text}`}
         onPress={open}
-        style={styles.value}
+        style={bare ? styles.bareValue : styles.value}
       >
-        <Icon size={18} color={c.muted} />
-        <T tabular color={value === null ? 'muted' : 'fg'} numberOfLines={1}>
+        {!bare && <Icon size={18} color={c.muted} />}
+        <T tabular weight={bare ? '600' : '400'} color={value === null ? 'muted' : 'fg'} numberOfLines={1}>
           {text}
         </T>
       </Pressable>
@@ -97,4 +100,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   field: { minHeight: CONTROL_HEIGHT, flexDirection: 'row', alignItems: 'center', borderWidth: 1 },
   value: { flex: 1, minHeight: CONTROL_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
+  bare: { flexDirection: 'row', alignItems: 'center' },
+  bareValue: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
 })

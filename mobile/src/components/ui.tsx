@@ -229,30 +229,69 @@ interface MoneyInputProps extends Omit<TextInputProps, 'value' | 'onChange' | 'o
   onChange: (value: number | undefined) => void
   /** The large field at the top of the transaction form */
   large?: boolean
+  /** Drawn right before the digits of the large field, such as the sign of the type */
+  prefix?: ReactNode
 }
 
 /**
  * Amount entry on the number pad. The field shows grouped digits ("1.500.000") but only ever
  * reports the integer, so formatted text can never reach the API.
  */
-export function MoneyInput({ value, onChange, large, style, ...props }: MoneyInputProps) {
+export function MoneyInput({ value, onChange, large, prefix, style, ...props }: MoneyInputProps) {
+  const { c } = useTheme()
+  const [focused, setFocused] = useState(false)
+  const text = value === undefined ? '' : formatNumber(value)
+  const input = (
+    <Input
+      keyboardType="number-pad"
+      inputMode="numeric"
+      placeholder="0"
+      {...props}
+      value={text}
+      // The large field is invisible, so its cursor stays at the end, where the drawn one is.
+      selection={large ? { start: text.length, end: text.length } : undefined}
+      onChangeText={(next) => {
+        const amount = parseMoneyInput(next)
+        // Typing past the largest amount the API accepts is ignored rather than saved wrong.
+        if (amount === undefined || amount <= MAX_AMOUNT) onChange(amount)
+      }}
+      onFocus={(event) => {
+        setFocused(true)
+        props.onFocus?.(event)
+      }}
+      onBlur={(event) => {
+        setFocused(false)
+        props.onBlur?.(event)
+      }}
+      style={large ? [styles.moneyInputHidden, { color: c.surface }] : [styles.moneyInput, style]}
+    />
+  )
+  // The large one is a figure, not a box: the digits are drawn as text, sized to what they say, with
+  // the sign and the currency right against them. The real field lies over it, invisible, and takes
+  // the touches and the typing (a native field's measured width lags behind its text on Android).
+  if (large) {
+    const color = StyleSheet.flatten(style)?.color ?? c.fg
+    return (
+      <View style={styles.moneyLarge}>
+        <View style={styles.moneyFigure} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {prefix}
+          <T weight="700" tabular color={value === undefined ? 'muted' : undefined} style={[styles.moneyDigits, value !== undefined && { color }]}>
+            {text || '0'}
+          </T>
+          {focused && <View style={[styles.caret, { backgroundColor: c.accentEdge }]} />}
+          <T size="xl" weight="600" color="muted">
+            đ
+          </T>
+        </View>
+        {input}
+      </View>
+    )
+  }
   return (
     <View>
-      <Input
-        keyboardType="number-pad"
-        inputMode="numeric"
-        placeholder="0"
-        {...props}
-        value={value === undefined ? '' : formatNumber(value)}
-        onChangeText={(text) => {
-          const next = parseMoneyInput(text)
-          // Typing past the largest amount the API accepts is ignored rather than saved wrong.
-          if (next === undefined || next <= MAX_AMOUNT) onChange(next)
-        }}
-        style={[styles.moneyInput, large && styles.moneyInputLarge, style]}
-      />
+      {input}
       <View pointerEvents="none" style={styles.moneySuffix}>
-        <T size={large ? 'xl' : 'base'} weight="600" color="muted">
+        <T weight="600" color="muted">
           đ
         </T>
       </View>
@@ -547,7 +586,11 @@ const styles = StyleSheet.create({
   // 16px text: iOS zooms the screen when a focused field has smaller text.
   input: { minHeight: CONTROL_HEIGHT, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, fontSize: 16 },
   moneyInput: { paddingRight: 36, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  moneyInputLarge: { minHeight: 64, fontSize: 28 },
+  moneyLarge: { minHeight: 72, justifyContent: 'center' },
+  moneyFigure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  moneyDigits: { fontSize: 44, flexShrink: 1 },
+  caret: { width: 2, height: 40, marginLeft: -4 },
+  moneyInputHidden: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: 0 },
   moneySuffix: { position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' },
   segmented: { flexDirection: 'row', padding: 4, gap: 4 },
   segment: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingVertical: 4 },

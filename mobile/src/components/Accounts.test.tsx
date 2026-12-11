@@ -123,7 +123,8 @@ describe('forms that choose an account', () => {
 
     await fireEvent.changeText(await screen.findByLabelText('Amount'), '500000')
     await fireEvent.press(screen.getByLabelText('Ăn uống'))
-    await fireEvent.press(screen.getByLabelText('Wallet'))
+    await fireEvent.press(screen.getByLabelText(/^Account: /))
+    await fireEvent.press(await screen.findByLabelText('Wallet'))
     await fireEvent.press(screen.getByText('Save transaction'))
     expect(await screen.findByText(/"Wallet" does not hold enough/)).toBeTruthy()
     expect(onSaved).not.toHaveBeenCalled()
