@@ -109,10 +109,9 @@ describe('TransactionForm', () => {
     // The field shows grouped digits, the form holds the number.
     expect(screen.getByLabelText('Amount').props.value).toBe('150,000')
     await fireEvent.press(screen.getByLabelText('Ăn uống'))
-    // The method last used is offered alone, and the time and note wait behind Details.
-    await fireEvent.press(screen.getByText('Change method'))
-    await fireEvent.press(screen.getByLabelText('Ngân hàng'))
-    await fireEvent.press(screen.getByText('Details'))
+    // The method is chosen in a sheet opened from its line.
+    await fireEvent.press(screen.getByLabelText(/^Payment method: /))
+    await fireEvent.press(await screen.findByLabelText('Ngân hàng'))
     await fireEvent.changeText(screen.getByLabelText('Note'), ' Lunch ')
     await fireEvent.press(screen.getByText('Save transaction'))
 
@@ -150,13 +149,21 @@ describe('TransactionForm', () => {
     expect(screen.getByLabelText('Amount').props.value).toBe('20,000')
   })
 
-  it('offers the five most used categories first and the rest on request', async () => {
+  it('offers the seven most used categories first and the rest on request', async () => {
     await api('/transactions', { method: 'POST', body: { type: 'EXPENSE', amount: 1000, categoryId: 6, paymentMethodId: 1, date: '2026-10-01' } })
     await renderForm()
     await screen.findByLabelText('Giải trí')
-    expect(screen.queryByLabelText('Giáo dục')).toBeNull()
-    await fireEvent.press(screen.getByText('4 more'))
-    expect(screen.getByLabelText('Giáo dục')).toBeTruthy()
+    expect(screen.queryByLabelText('Tiết kiệm / đầu tư')).toBeNull()
+    await fireEvent.press(screen.getByText('2 more'))
+    expect(screen.getByLabelText('Tiết kiệm / đầu tư')).toBeTruthy()
+  })
+
+  it('adds the quick amounts to what is typed', async () => {
+    await renderForm()
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '5000')
+    await fireEvent.press(screen.getByLabelText('+50,000'))
+    await fireEvent.press(screen.getByLabelText('+10,000'))
+    expect(screen.getByLabelText('Amount').props.value).toBe('65,000')
   })
 
   it('saves and starts the next one in the same form', async () => {

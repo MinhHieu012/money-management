@@ -2,7 +2,7 @@
   "expo": {
     "name": "Moni Note",
     "slug": "money-management",
-    "version": "1.0.3",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "moneymanagement",

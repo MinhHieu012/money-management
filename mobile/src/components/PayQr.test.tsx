@@ -110,7 +110,7 @@ describe('PayQr', () => {
     expect(screen.getByText('MBBank · 0123456789')).toBeTruthy()
     expect(screen.getByLabelText('Amount').props.value).toBe('50,000')
     expect(screen.getByLabelText('Note').props.value).toBe('Tra tien')
-    expect(screen.getByLabelText('Ngân hàng').props.accessibilityState.checked).toBe(true)
+    expect(screen.getByLabelText('Payment method: Ngân hàng')).toBeTruthy()
   })
 
   it('records the expense only after the person comes back and says the transfer went through', async () => {
@@ -235,7 +235,7 @@ describe('PayQr', () => {
     setPref('qrAccountId', String(id))
     await renderPay()
     await scan(DYNAMIC_MB)
-    expect((await screen.findByLabelText('Wallet')).props.accessibilityState.checked).toBe(true)
+    expect(await screen.findByLabelText('Account: Wallet')).toBeTruthy()
   })
 
   it('falls back to the default account when the chosen one was deleted', async () => {
@@ -243,7 +243,7 @@ describe('PayQr', () => {
     setPref('qrAccountId', '99')
     await renderPay()
     await scan(DYNAMIC_MB)
-    expect((await screen.findByLabelText('Bank')).props.accessibilityState.checked).toBe(true)
+    expect(await screen.findByLabelText('Account: Bank')).toBeTruthy()
   })
 
   it('after a refused save, saves on another account without opening the bank app again', async () => {
@@ -263,7 +263,8 @@ describe('PayQr', () => {
     expect(await savedTransactions()).toHaveLength(0)
     expect(onUnsavedPayment).toHaveBeenLastCalledWith(true)
 
-    await fireEvent.press(screen.getByLabelText('Bank'))
+    await fireEvent.press(screen.getByLabelText('Account: Empty'))
+    await fireEvent.press(await screen.findByLabelText('Bank'))
     await fireEvent.press(screen.getByText('Save transaction'))
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     expect(Linking.openURL).toHaveBeenCalledTimes(1)
@@ -288,7 +289,7 @@ describe('PayQr', () => {
 
     expect(await screen.findByText(/No recipient was read/)).toBeTruthy()
     expect(screen.getByLabelText('Amount').props.value).toBe('')
-    expect(screen.getByLabelText('Ngân hàng').props.accessibilityState.checked).toBe(true)
+    expect(screen.getByLabelText('Payment method: Ngân hàng')).toBeTruthy()
     await fireEvent.changeText(screen.getByLabelText('Amount'), '30000')
     await fireEvent.press(screen.getByLabelText('Ăn uống'))
     await fireEvent.press(screen.getByText('Transfer'))
